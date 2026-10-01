@@ -41,11 +41,11 @@
                         <input type="text" id="input-loc-name" class="name-input" maxlength="80"
                                placeholder="Name this spot"
                                aria-describedby="loc-name-note"
-                               title="Names are looked up automatically from the map and can be wrong. Tap to correct it.">
+                               title="Tap to edit. Names are looked up automatically via OpenStreetMap and can sometimes be wrong.">
                         <span class="location-region" id="val-loc-region"></span>
                     </div>
                     <div class="location-status" id="val-loc-status">Awaiting signal...</div>
-                    <p class="name-note" id="loc-name-note">✎ Tap the name to edit it. Names are looked up automatically and can be wrong, especially on big lakes, where a nearby river or bay may be picked instead.</p>
+                    <p class="name-note" id="loc-name-note">✎ Tap the name to edit it. Names are looked up automatically via OpenStreetMap and can sometimes be wrong.</p>
                 </div>
 
                 <!-- Map picker -->
@@ -94,11 +94,25 @@
             <!-- Parameters Section -->
             <section class="card params-card">
                 <div class="card-header">
-                    <h2><span class="icon">📅</span> MISSION DATE</h2>
+                    <h2><span class="icon">📅</span> MISSION</h2>
                 </div>
-                <div class="input-group">
-                    <input type="date" id="input-date">
+                <div class="mission-inputs">
+                    <div class="input-group">
+                        <label for="input-date">DATE</label>
+                        <input type="date" id="input-date">
+                    </div>
+                    <div class="input-group">
+                        <label for="select-species">TARGET SPECIES</label>
+                        <select id="select-species">
+                            <option value="general">General (all species)</option>
+                        </select>
+                    </div>
                 </div>
+                <div class="species-info" id="species-info">
+                    <div class="species-traits" id="species-traits"></div>
+                    <div class="species-notes" id="species-notes"></div>
+                </div>
+                <div class="species-warning" id="species-warning" hidden></div>
             </section>
 
             <!-- Results Dashboard -->
@@ -110,10 +124,12 @@
 
                 <div class="dashboard">
                     <div class="rating-display">
-                        <div class="data-label">DAY RATING</div>
-                        <div class="rating-stars" id="val-rating">☆☆☆☆</div>
+                        <div class="data-label" id="val-rating-title">DAY RATING</div>
+                        <div class="rating-score"><span id="val-rating-score">--</span><span class="rating-max"> / 10</span></div>
+                        <div class="rating-stars" id="val-rating" role="img" aria-label="No rating yet"></div>
                         <div class="data-sub" id="val-rating-label">--</div>
-                        <div class="rating-notes" id="val-rating-notes"></div>
+                        <div class="rating-best" id="val-rating-best"></div>
+                        <ul class="rating-factors" id="val-rating-factors"></ul>
                     </div>
 
                     <!-- Major Periods: ~2 hours centered on lunar transits -->
@@ -126,6 +142,7 @@
                                 <div class="data-window" id="win-zenith">--:-- – --:--</div>
                                 <div class="data-weather" id="wx-zenith" hidden></div>
                                 <div class="data-badge" id="badge-zenith" hidden></div>
+                                <div class="period-score" id="score-zenith" hidden></div>
                             </div>
                             <div class="data-block nadir">
                                 <div class="data-label">NADIR (UNDERFOOT)</div>
@@ -133,6 +150,7 @@
                                 <div class="data-window" id="win-nadir">--:-- – --:--</div>
                                 <div class="data-weather" id="wx-nadir" hidden></div>
                                 <div class="data-badge" id="badge-nadir" hidden></div>
+                                <div class="period-score" id="score-nadir" hidden></div>
                             </div>
                         </div>
                     </div>
@@ -147,6 +165,7 @@
                                 <div class="data-window" id="win-moonrise">--:-- – --:--</div>
                                 <div class="data-weather" id="wx-moonrise" hidden></div>
                                 <div class="data-badge" id="badge-moonrise" hidden></div>
+                                <div class="period-score" id="score-moonrise" hidden></div>
                             </div>
                             <div class="data-block">
                                 <div class="data-label">MOONSET</div>
@@ -154,6 +173,7 @@
                                 <div class="data-window" id="win-moonset">--:-- – --:--</div>
                                 <div class="data-weather" id="wx-moonset" hidden></div>
                                 <div class="data-badge" id="badge-moonset" hidden></div>
+                                <div class="period-score" id="score-moonset" hidden></div>
                             </div>
                         </div>
                     </div>
@@ -270,7 +290,7 @@
         </main>
 
         <footer>
-            <p>Solunar Tactical Engine v1.2</p>
+            <p>Solunar Tactical Engine v1.3</p>
             <p class="credits">Weather: Open-Meteo · Water quality: USGS/EPA Water Quality Portal · Places & maps: OpenStreetMap, Esri</p>
         </footer>
     </div>
@@ -292,6 +312,8 @@
     <script src="js/solunar.js"></script>
     <script src="js/weather.js"></script>
     <script src="js/lake.js"></script>
+    <script src="js/species.js"></script>
+    <script src="js/scoring.js"></script>
     <script src="js/geocode.js"></script>
     <script src="js/spots.js"></script>
     <script src="js/map.js"></script>

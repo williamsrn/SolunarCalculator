@@ -56,7 +56,7 @@ header {
 
 .logo {
     font-family: var(--font-heading);
-    font-size: 2rem;
+    font-size: clamp(1.4rem, 7vw, 2rem); /* shrinks to fit phone screens */
     font-weight: 700;
     letter-spacing: 2px;
     margin-bottom: 5px;
@@ -504,18 +504,122 @@ button {
     box-shadow: 0 0 12px var(--accent-glow);
 }
 
-.rating-stars {
-    font-size: 2rem;
-    letter-spacing: 6px;
+.rating-score {
+    font-family: var(--font-heading);
+    font-size: 2.4rem;
     color: var(--accent-primary);
     text-shadow: 0 0 10px var(--accent-glow);
+    line-height: 1.1;
+}
+
+.rating-max {
+    font-size: 1rem;
+    color: var(--text-muted);
+    text-shadow: none;
+}
+
+.rating-stars {
+    font-size: 1.8rem;
+    letter-spacing: 6px;
     line-height: 1.2;
 }
 
-.rating-notes {
+.star.full {
+    color: var(--accent-primary);
+    text-shadow: 0 0 10px var(--accent-glow);
+}
+
+.star.empty {
+    color: var(--border-color);
+}
+
+/* Left half lit, right half unlit */
+.star.half {
+    background: linear-gradient(90deg, var(--accent-primary) 50%, var(--border-color) 50%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.rating-best {
+    font-size: 0.85rem;
+    color: var(--text-main);
+    margin-top: 6px;
+}
+
+.rating-factors {
+    list-style: none;
+    text-align: left;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
     font-size: 0.8rem;
     color: var(--text-muted);
-    margin-top: 6px;
+}
+
+.factor {
+    display: flex;
+    gap: 8px;
+}
+
+.factor-icon {
+    flex: 0 0 1em;
+    text-align: center;
+}
+
+.factor-up .factor-icon { color: var(--accent-secondary); }
+.factor-down .factor-icon { color: var(--accent-primary); }
+.factor-veto { color: var(--danger); }
+.factor-veto .factor-icon { color: var(--danger); }
+
+.period-score {
+    display: inline-block;
+    margin-top: 8px;
+    font-family: var(--font-heading);
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+.period-score.best {
+    color: var(--accent-primary);
+    text-shadow: 0 0 8px var(--accent-glow);
+}
+
+.period-score.vetoed {
+    color: var(--danger);
+}
+
+/* Mission: date and species */
+.mission-inputs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+}
+
+.species-info {
+    margin-top: 12px;
+    font-size: 0.8rem;
+}
+
+.species-traits {
+    color: var(--accent-secondary);
+}
+
+.species-notes {
+    color: var(--text-muted);
+    margin-top: 4px;
+}
+
+.species-warning {
+    margin-top: 12px;
+    padding: 8px 10px;
+    font-size: 0.8rem;
+    color: var(--accent-primary);
+    border: 1px solid var(--accent-primary);
+    border-radius: var(--radius);
 }
 
 .phase-display .data-value {
@@ -626,5 +730,8 @@ footer .credits {
     .input-group-row {
         flex-direction: column;
         align-items: stretch;
+    }
+    .mission-inputs {
+        grid-template-columns: 1fr;
     }
 }

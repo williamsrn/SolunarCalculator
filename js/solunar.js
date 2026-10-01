@@ -1,4 +1,4 @@
-// Moon/sun event calculations and the day rating. Pure functions: no DOM access.
+// Moon/sun event calculations. Pure functions: no DOM access. Scoring lives in scoring.js.
 const Solunar = (() => {
     // Solunar windows, in minutes either side of the triggering event
     const MAJOR_HALF_WINDOW = 60;     // major periods run ~2 hours
@@ -11,8 +11,6 @@ const Solunar = (() => {
         'New Moon', 'Waxing Crescent', 'First Quarter', 'Waxing Gibbous',
         'Full Moon', 'Waning Gibbous', 'Last Quarter', 'Waning Crescent'
     ];
-    const RATING_LABELS = ['POOR', 'FAIR', 'GOOD', 'VERY GOOD', 'EXCELLENT'];
-    const MAX_RATING = RATING_LABELS.length - 1;
 
     const PERIODS = {
         zenith:   { name: 'Zenith',   major: true },
@@ -44,42 +42,18 @@ const Solunar = (() => {
         return a.start < b.end && b.start < a.end;
     }
 
+    // Days to/from new and full moon are signed: negative = still ahead, positive = past
     function describePhase(date) {
         const angle = Astronomy.MoonPhase(date); // 0 new, 90 first quarter, 180 full, 270 last quarter
         const fraction = Astronomy.Illumination('Moon', date).phase_fraction;
-        const fromSyzygy = Math.min(angle % 180, 180 - (angle % 180));
         return {
             angle,
             name: PHASE_NAMES[Math.round(angle / 45) % 8],
             illumination: Math.round(fraction * 100),
             waxing: angle < 180,
-            nearest: angle < 90 || angle >= 270 ? 'New moon' : 'Full moon',
-            daysFromSyzygy: fromSyzygy / MOON_DEG_PER_DAY,
+            daysFromNew: (angle < 180 ? angle : angle - 360) / MOON_DEG_PER_DAY,
+            daysFromFull: (angle - 180) / MOON_DEG_PER_DAY,
         };
-    }
-
-    // Scores the day 0-4: up to 2 for proximity to a new/full moon, plus 1 each
-    // when a major or minor period lines up with sunrise/sunset.
-    function rateDay(phase, alignments) {
-        let score = 0;
-        const notes = [];
-
-        if (phase.daysFromSyzygy <= 1) {
-            score += 2;
-            notes.push(`${phase.nearest} within 1 day`);
-        } else if (phase.daysFromSyzygy <= 3) {
-            score += 1;
-            notes.push(`${phase.nearest} within 3 days`);
-        }
-
-        for (const major of [true, false]) {
-            const matches = alignments.filter(a => PERIODS[a.key].major === major);
-            if (matches.length) score += 1;
-            for (const a of matches) notes.push(`${PERIODS[a.key].name} period aligns with ${a.twilight}`);
-        }
-
-        score = Math.min(score, MAX_RATING);
-        return { score, max: MAX_RATING, label: RATING_LABELS[score], notes };
     }
 
     // Everything the app shows for one calendar day at one location
@@ -103,16 +77,13 @@ const Solunar = (() => {
         ].filter(t => t.window);
 
         const periods = {};
-        const alignments = [];
         for (const [key, def] of Object.entries(PERIODS)) {
             const win = makeWindow(events[key], def.major ? MAJOR_HALF_WINDOW : MINOR_HALF_WINDOW);
             const aligned = win ? twilights.find(t => overlaps(win, t.window)) : null;
             periods[key] = { ...def, window: win, alignedWith: aligned ? aligned.label : null };
-            if (aligned) alignments.push({ key, twilight: aligned.label });
         }
 
-        const phase = describePhase(noon);
-        return { periods, sunrise, sunset, phase, rating: rateDay(phase, alignments) };
+        return { periods, sunrise, sunset, phase: describePhase(noon) };
     }
 
     return { PERIODS, computeDay };

@@ -1,0 +1,264 @@
+// Day rating: scores each solunar period for a species, from the moon, sun, weather
+// and water. The best period is the day's rating. Pure functions: no DOM access.
+//
+//   period score = solunar score (1-10) × conditions multiplier (capped ×0.4 to ×1.6)
+//
+// A hard stop (lethal water temperature, very low oxygen) drops a period to 1.
+// Species settings come from data/species.json; the tuning constants below decide
+// how those settings turn into points.
+const Scoring = (() => {
+    // --- Solunar score ---
+    const PHASE_DAYS = 5;           // new/full moon influence fades to nothing this many days away
+    const PHASE_SHARE = 0.45;       // share of the solunar score from moon phase; the rest is the period itself
+    const PERIOD_BASE = 0.35;       // value of a period that doesn't line up with sunrise/sunset (of 1)
+    const ALIGN_FULL_MIN = 30;      // period center within this many minutes of sunrise/sunset: full credit
+    const ALIGN_ZERO_MIN = 120;     // ...fading to no credit at this many minutes
+    const NEUTRAL_SCORE = 5.5;      // low lunar sensitivity pulls the solunar score toward this
+
+    // --- Conditions ---
+    const ENV_MIN = 0.4;
+    const ENV_MAX = 1.6;
+    const PRESSURE_STEADY = 0.02;   // inHg change in 3 hrs below this counts as steady
+    const PRESSURE_FULL = 0.06;     // inHg change in 3 hrs that gives the full effect
+    const PRESSURE_FALL_BONUS = 0.25;
+    const PRESSURE_RISE_PENALTY = 0.3;
+    const PRESSURE_HIGH_INHG = 30.2; // high, steady pressure (bluebird post-front days)
+    const PRESSURE_HIGH_PENALTY = 0.15;
+    const WIND_IDEAL = 1.15, WIND_CALM = 0.95, WIND_STRONG_MIN = 0.8, WIND_TOO_ROUGH = 0.7;
+    const LIGHT_EFFECT = 0.2;       // overcast vs bright, scaled by lowLightPreference
+    const HEAVY_RAIN_IN_HR = 0.25, HEAVY_RAIN = 0.85;
+    const FULL_MOON_NIGHT_EFFECT = 0.3;
+    const TEMP_OPTIMAL = 1.1, TEMP_AT_LETHAL = 0.4, TEMP_COLD_FLOOR = 0.5, TEMP_COLD_SPAN_F = 25;
+    const OXYGEN_MARGIN = 1.5;      // mg/L above the species minimum before oxygen is no concern
+    const OXYGEN_NEAR_MIN = 0.85, OXYGEN_BELOW_MIN = 0.6, OXYGEN_VETO_FRACTION = 0.75;
+
+    const LABELS = [[8.5, 'EXCELLENT'], [6.5, 'VERY GOOD'], [5, 'GOOD'], [3, 'FAIR'], [0, 'POOR']];
+
+    const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+    const fmt = (v, digits = 2) => v.toFixed(digits);
+    const kindOf = mult => (mult > 1.005 ? 'up' : mult < 0.995 ? 'down' : 'info');
+    const factor = (mult, text) => ({ mult, text, kind: kindOf(mult) });
+
+    // 1 at the new/full moon, easing to 0 at PHASE_DAYS
+    function phaseCurve(days) {
+        const d = Math.abs(days);
+        return d >= PHASE_DAYS ? 0 : (1 + Math.cos(Math.PI * d / PHASE_DAYS)) / 2;
+    }
+
+    function daysText(days, event) {
+        const d = Math.round(Math.abs(days));
+        if (d === 0) return `${event} today`;
+        const unit = d === 1 ? 'day' : 'days';
+        return days < 0 ? `${event} in ${d} ${unit}` : `${event} ${d} ${unit} ago`;
+    }
+
+    function phaseFactor(species, phase) {
+        const newPart = species.lunar.newMoonWeight * phaseCurve(phase.daysFromNew);
+        const fullPart = species.lunar.fullMoonWeight * phaseCurve(phase.daysFromFull);
+        const value = Math.max(newPart, fullPart);
+        let note;
+        if (value < 0.1) note = { text: 'Quarter moon: solunar periods are weaker', kind: 'down' };
+        else if (newPart >= fullPart) note = { text: daysText(phase.daysFromNew, 'New moon'), kind: 'up' };
+        else note = { text: daysText(phase.daysFromFull, 'Full moon'), kind: 'up' };
+        return { value, note };
+    }
+
+    // How close the period center is to sunrise/sunset: 1 = right on it, 0 = 2+ hours off
+    function alignment(center, sunEvents) {
+        let best = { closeness: 0, label: null };
+        for (const event of sunEvents) {
+            const minutes = Math.abs(center - event.time) / 60000;
+            const closeness = minutes <= ALIGN_FULL_MIN ? 1
+                : minutes >= ALIGN_ZERO_MIN ? 0
+                : 1 - (minutes - ALIGN_FULL_MIN) / (ALIGN_ZERO_MIN - ALIGN_FULL_MIN);
+            if (closeness > best.closeness) best = { closeness, label: event.label };
+        }
+        return best;
+    }
+
+    // --- Condition factors (each returns { mult, text, kind } or null) ---
+    function pressureFactor(species, weather, at) {
+        const sensitivity = species.pressure.sensitivity;
+        const trend = Weather.pressureTrend(weather, at);
+        if (!trend || sensitivity === 0) return null;
+
+        const strength = Math.min(Math.abs(trend.change) / PRESSURE_FULL, 1);
+        const change = `${trend.change > 0 ? '+' : '−'}${fmt(Math.abs(trend.change))} in 3 hrs`;
+        if (trend.change <= -PRESSURE_STEADY) {
+            return factor(1 + PRESSURE_FALL_BONUS * sensitivity * strength, `Pressure falling (${change}): feeding before a front`);
+        }
+        if (trend.change >= PRESSURE_STEADY) {
+            return factor(1 - PRESSURE_RISE_PENALTY * sensitivity * strength, `Pressure rising (${change}): fish slow down after a front`);
+        }
+        if (trend.pressure >= PRESSURE_HIGH_INHG) {
+            return factor(1 - PRESSURE_HIGH_PENALTY * sensitivity, `High, steady pressure (${fmt(trend.pressure)} inHg): fish hold tight to cover`);
+        }
+        return factor(1, `Pressure steady (${fmt(trend.pressure)} inHg)`);
+    }
+
+    function windFactor(species, hour) {
+        const { idealMinMph: lo, idealMaxMph: hi, maxMph: max } = species.wind;
+        const mph = Math.round(hour.wind);
+        if (mph < lo) return factor(WIND_CALM, `Wind ${mph} mph: calmer than ideal (${lo}–${hi} mph)`);
+        if (mph <= hi) return factor(WIND_IDEAL, `Wind ${mph} mph: in the ideal ${lo}–${hi} mph range`);
+        if (mph <= max) {
+            const mult = 1 - (1 - WIND_STRONG_MIN) * (mph - hi) / Math.max(max - hi, 1);
+            return factor(mult, `Wind ${mph} mph: stronger than ideal (${lo}–${hi} mph)`);
+        }
+        return factor(WIND_TOO_ROUGH, `Wind ${mph} mph: too rough (over ${max} mph)`);
+    }
+
+    function lightFactor(species, hour) {
+        const preference = species.light.lowLightPreference;
+        if (!preference || hour.cloud == null) return null;
+        const cloud = hour.cloud / 100;
+        const mult = 1 + LIGHT_EFFECT * preference * (2 * cloud - 1);
+        const sky = cloud >= 0.7 ? 'Overcast' : cloud <= 0.3 ? 'Bright, clear sky' : 'Partly cloudy';
+        return factor(mult, `${sky} (${hour.cloud}% cloud)`);
+    }
+
+    function rainFactor(hour) {
+        if (hour.precip == null || hour.precip < HEAVY_RAIN_IN_HR) return null;
+        return factor(HEAVY_RAIN, `Heavy rain (${fmt(hour.precip)} in/hr)`);
+    }
+
+    // Night feeders gorge under a bright full moon and are sluggish the next day
+    function fullMoonFactor(species, phase, isDay, clearness) {
+        const effect = FULL_MOON_NIGHT_EFFECT * species.lunar.fullMoonNightFeeding * phaseCurve(phase.daysFromFull) * clearness;
+        if (effect < 0.02) return null;
+        return isDay
+            ? factor(1 - effect, 'Bright full-moon night: fish fed overnight and are slower by day')
+            : factor(1 + effect, 'Bright full-moon night: prime night bite');
+    }
+
+    function temperatureFactor(species, tempF) {
+        const { optimalMin, optimalMax, lethalMax } = species.waterTempF;
+        const t = Math.round(tempF);
+        if (lethalMax != null && tempF >= lethalMax) {
+            return { mult: 0, text: `Water ${t}°F is at or above the ${lethalMax}°F limit: fish are stressed, not feeding`, kind: 'veto' };
+        }
+        if (tempF >= optimalMin && tempF <= optimalMax) {
+            return factor(TEMP_OPTIMAL, `Water ${t}°F: in the ideal ${optimalMin}–${optimalMax}°F range`);
+        }
+        if (tempF > optimalMax) {
+            const span = lethalMax != null ? lethalMax - optimalMax : 30;
+            const mult = clamp(1 - (1 - TEMP_AT_LETHAL) * (tempF - optimalMax) / span, TEMP_AT_LETHAL, 1);
+            return factor(mult, `Water ${t}°F: warmer than ideal (${optimalMin}–${optimalMax}°F)`);
+        }
+        const mult = Math.max(TEMP_COLD_FLOOR, 1 - (1 - TEMP_COLD_FLOOR) * (optimalMin - tempF) / TEMP_COLD_SPAN_F);
+        return factor(mult, `Water ${t}°F: colder than ideal (${optimalMin}–${optimalMax}°F)`);
+    }
+
+    function oxygenFactor(species, mgL, source) {
+        const min = species.oxygen.minMgL;
+        const text = `Oxygen ${fmt(mgL, 1)} mg/L (${source})`;
+        if (mgL < min * OXYGEN_VETO_FRACTION) {
+            return { mult: 0, text: `${text}: far below the ${min} mg/L this species needs`, kind: 'veto' };
+        }
+        if (mgL < min) return factor(OXYGEN_BELOW_MIN, `${text}: below the ${min} mg/L this species needs`);
+        if (mgL < min + OXYGEN_MARGIN) return factor(OXYGEN_NEAR_MIN, `${text}: close to the ${min} mg/L minimum`);
+        return factor(1, `${text}: plenty`);
+    }
+
+    // --- Scoring ---
+    function scorePeriod(ctx, key, period) {
+        const { species, phaseValue, sunEvents, sunrise, sunset } = ctx;
+        const center = period.window.center;
+        const isDay = sunrise && sunset ? center >= sunrise && center < sunset : true;
+        const notes = [];
+
+        // Solunar score: phase + the period, boosted near sunrise/sunset
+        const align = alignment(center, sunEvents);
+        const typeWeight = period.major ? species.lunar.majorWeight : species.lunar.minorWeight;
+        const periodValue = typeWeight * (PERIOD_BASE + (1 - PERIOD_BASE) * align.closeness);
+        const raw = 1 + 9 * (PHASE_SHARE * phaseValue + (1 - PHASE_SHARE) * periodValue);
+        const solunar = NEUTRAL_SCORE + species.lunar.sensitivity * (raw - NEUTRAL_SCORE);
+        if (align.closeness >= 0.99) notes.push({ text: `${period.name} lines up with ${align.label}`, kind: 'up' });
+        else if (align.closeness > 0) notes.push({ text: `${period.name} is near ${align.label}`, kind: 'up' });
+
+        // Conditions
+        const factors = [];
+        const add = f => { if (f) factors.push(f); };
+        const hour = ctx.weather ? Weather.hourAt(ctx.weather, center) : null;
+        if (hour) {
+            add(pressureFactor(species, ctx.weather, center));
+            add(windFactor(species, hour));
+            if (isDay) add(lightFactor(species, hour));
+            add(rainFactor(hour));
+        }
+        const skyHour = isDay ? ctx.nightSky : hour; // the night before matters for daytime periods
+        const clearness = skyHour && skyHour.cloud != null ? 1 - skyHour.cloud / 100 : 0.7;
+        add(fullMoonFactor(species, ctx.phase, isDay, clearness));
+
+        if (species.deepWater) {
+            if (ctx.waterTempF != null || ctx.oxygen) {
+                factors.push({ mult: 1, text: 'Lives deep in summer, so surface temperature and oxygen are ignored', kind: 'info' });
+            }
+        } else {
+            if (ctx.waterTempF != null) add(temperatureFactor(species, ctx.waterTempF));
+            if (ctx.oxygen) {
+                const mgL = ctx.oxygen.measured != null
+                    ? ctx.oxygen.measured
+                    : ctx.oxygen.estimate.atHour(TimeZone.hourOf(center, ctx.tz));
+                add(oxygenFactor(species, mgL, ctx.oxygen.measured != null ? 'measured' : 'estimated'));
+            }
+        }
+
+        const vetoed = factors.some(f => f.kind === 'veto');
+        const env = clamp(factors.reduce((m, f) => m * f.mult, 1), ENV_MIN, ENV_MAX);
+        const score = vetoed ? 1 : clamp(solunar * env, 1, 10);
+        return { key, name: period.name, center, score, solunar, env, vetoed, notes, factors };
+    }
+
+    function labelFor(score) {
+        return LABELS.find(([min]) => score >= min)[1];
+    }
+
+    // Stars out of 4, in half steps
+    function starsFor(score) {
+        return Math.round(score * 0.4 * 2) / 2;
+    }
+
+    /**
+     * input: { species, solunar (Solunar.computeDay result), day, tz, weather,
+     *          waterTempF, oxygen: { measured } | { estimate } | null }
+     */
+    function scoreDay(input) {
+        const { species, solunar, day, weather } = input;
+        const { value: phaseValue, note: phaseNote } = phaseFactor(species, solunar.phase);
+        const sunEvents = [
+            { label: 'sunrise', time: solunar.sunrise },
+            { label: 'sunset', time: solunar.sunset },
+        ].filter(e => e.time);
+
+        const ctx = {
+            ...input,
+            phase: solunar.phase,
+            phaseValue,
+            sunEvents,
+            sunrise: solunar.sunrise,
+            sunset: solunar.sunset,
+            weather: weather && weather.hours ? weather : null,
+            // Cloud cover in the small hours, for the full-moon night effect on daytime periods
+            nightSky: weather && weather.hours ? Weather.hourAt(weather, new Date(day.start.getTime() + 60 * 60 * 1000)) : null,
+        };
+
+        const periods = {};
+        for (const [key, period] of Object.entries(solunar.periods)) {
+            if (period.window) periods[key] = scorePeriod(ctx, key, period);
+        }
+        const ranked = Object.values(periods).sort((a, b) => b.score - a.score);
+        const best = ranked[0] || null;
+        const score = best ? best.score : 1;
+
+        const general = [phaseNote];
+        if (species.lunar.sensitivity < 0.5) {
+            general.push({ text: `The moon matters less for ${species.name}; conditions count more`, kind: 'info' });
+        }
+        if (!ctx.weather) general.push({ text: 'No weather for this date, so the rating leaves it out', kind: 'info' });
+
+        return { score, label: labelFor(score), stars: starsFor(score), best, periods, general };
+    }
+
+    return { scoreDay, labelFor, starsFor };
+})();

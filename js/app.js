@@ -23,6 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const inputWaterTemp = $('input-water-temp');
     const inputMeasuredDo = $('input-measured-do');
     const inputLocName = $('input-loc-name');
+    const selectSpecies = $('select-species');
 
     // --- State ---
     const state = {
@@ -40,7 +41,9 @@ document.addEventListener('DOMContentLoaded', () => {
         weatherLoading: false,
         lake: null,
         lakeLoading: false,
+        rating: null,
     };
+    const SPECIES_STORAGE_KEY = 'solunar.species';
     // Bumped on every location change so late responses for an old location are ignored
     let locationToken = 0;
 
@@ -50,6 +53,7 @@ document.addEventListener('DOMContentLoaded', () => {
         setLocation(lat, lon, { name: 'Dropped pin', source: 'map', reverse: true });
     });
     renderSpotList();
+    loadSpecies();
 
     // --- Location ---
     function validateCoords(lat, lon) {
@@ -261,7 +265,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function renderSolunar() {
-        const { periods, sunrise, sunset, phase, rating } = state.solunar;
+        const { periods, sunrise, sunset, phase } = state.solunar;
         const time = date => TimeZone.formatTime(date, state.tz);
 
         for (const [key, period] of Object.entries(periods)) {
@@ -279,13 +283,151 @@ document.addEventListener('DOMContentLoaded', () => {
         valText('val-phase-name', phase.name);
         valText('val-phase', `${phase.illumination}% illuminated · ${phase.waxing ? 'waxing' : 'waning'}`);
 
-        valText('val-rating', '★'.repeat(rating.score) + '☆'.repeat(rating.max - rating.score));
-        valText('val-rating-label', rating.label);
-        valText('val-rating-notes', rating.notes.length
-            ? rating.notes.join(' · ')
-            : 'No moon-phase or sunrise/sunset boost today');
-
         valText('val-tz', `Times shown in ${state.tz} (${TimeZone.abbreviation(state.day.noon, state.tz)})`);
+        updateRating();
+    }
+
+    // --- Species ---
+    async function loadSpecies() {
+        let saved = null;
+        try {
+            saved = localStorage.getItem(SPECIES_STORAGE_KEY);
+        } catch (e) { /* storage blocked: start with General */ }
+
+        const warning = $('species-warning');
+        try {
+            const { problems } = await Species.load();
+            if (problems.length) {
+                console.warn('species.json problems:', problems);
+                warning.textContent = `species.json has ${problems.length} problem${problems.length === 1 ? '' : 's'}: ${problems.join('; ')}`;
+                warning.hidden = false;
+            }
+        } catch (e) {
+            console.error(e);
+            warning.textContent = `Couldn't load species profiles (${e.message}). Using the built-in General settings. ` +
+                'If you opened index.html straight from disk, run it from a web server instead.';
+            warning.hidden = false;
+        }
+        renderSpeciesList(saved);
+        renderSpeciesInfo();
+        updateRating();
+    }
+
+    function renderSpeciesList(selectedId) {
+        const groups = new Map();
+        for (const p of Species.list()) {
+            const group = p.group || 'Other';
+            if (!groups.has(group)) groups.set(group, []);
+            groups.get(group).push(p);
+        }
+        const options = [];
+        for (const [group, members] of groups) {
+            const el = document.createElement('optgroup');
+            el.label = group;
+            el.append(...members.map(p => new Option(p.name, p.id)));
+            options.push(el);
+        }
+        selectSpecies.replaceChildren(...options);
+        selectSpecies.value = Species.get(selectedId).id;
+    }
+
+    function currentSpecies() {
+        return Species.get(selectSpecies.value);
+    }
+
+    function renderSpeciesInfo() {
+        const sp = currentSpecies();
+        const traits = [];
+        if (sp.bladder === 'closed') traits.push('Closed swim bladder: pressure-sensitive');
+        else if (sp.bladder === 'open') traits.push('Open swim bladder: handles pressure changes');
+        traits.push(`Water ${sp.waterTempF.optimalMin}–${sp.waterTempF.optimalMax}°F`);
+        traits.push(`Wind ${sp.wind.idealMinMph}–${sp.wind.idealMaxMph} mph`);
+        traits.push(`Oxygen ${sp.oxygen.minMgL}+ mg/L`);
+        valText('species-traits', traits.join(' · '));
+        valText('species-notes', sp.notes || '');
+    }
+
+    // --- Rating ---
+    function oxygenInput() {
+        const measured = parseFloat(inputMeasuredDo.value);
+        if (Number.isFinite(measured) && measured >= 0) return { measured };
+        const tempF = parseFloat(inputWaterTemp.value);
+        const trophicKey = effectiveTrophic();
+        if (!Number.isFinite(tempF) || !trophicKey) return null;
+        const elevation = state.weather && state.weather.elevation != null ? state.weather.elevation : 0;
+        return { estimate: Lake.estimateOxygen(tempF, elevation, trophicKey) };
+    }
+
+    function updateRating() {
+        if (!state.solunar) return;
+        const species = currentSpecies();
+        const waterTempF = parseFloat(inputWaterTemp.value);
+        let rating;
+        try {
+            rating = Scoring.scoreDay({
+                species,
+                solunar: state.solunar,
+                day: state.day,
+                tz: state.tz,
+                weather: state.weather,
+                waterTempF: Number.isFinite(waterTempF) ? waterTempF : null,
+                oxygen: oxygenInput(),
+            });
+        } catch (e) {
+            console.error(e);
+            showError('Failed to calculate the rating. Check console for details.');
+            return;
+        }
+        state.rating = rating;
+        renderRating(rating, species);
+    }
+
+    function renderStars(el, stars) {
+        el.replaceChildren(...[1, 2, 3, 4].map(i => {
+            const star = document.createElement('span');
+            star.className = 'star ' + (stars >= i ? 'full' : stars >= i - 0.5 ? 'half' : 'empty');
+            star.textContent = '★';
+            return star;
+        }));
+        el.setAttribute('aria-label', `${stars} out of 4 stars`);
+    }
+
+    function renderRating(rating, species) {
+        const time = date => TimeZone.formatTime(date, state.tz);
+        valText('val-rating-title', `DAY RATING · ${species.name.toUpperCase()}`);
+        valText('val-rating-score', rating.score.toFixed(1));
+        renderStars($('val-rating'), rating.stars);
+        valText('val-rating-label', rating.label);
+
+        // When every period hits a hard stop there's no meaningful "best"
+        const best = rating.best && !rating.best.vetoed ? rating.best : null;
+        const shown = best || rating.best; // its reasons still explain the rating
+        valText('val-rating-best', best ? `Best period: ${best.name} at ${time(best.center)}`
+            : rating.best ? 'Every period is ruled out by water conditions' : 'No solunar periods this day');
+
+        // Why: phase, the best period's sun alignment, then conditions, worst problems first
+        const order = { veto: 0, down: 1, up: 2, info: 3 };
+        const items = [...rating.general, ...(shown ? shown.notes : []),
+            ...(shown ? [...shown.factors].sort((a, b) => order[a.kind] - order[b.kind]) : [])];
+        const icons = { up: '▲', down: '▼', veto: '✖', info: '•' };
+        $('val-rating-factors').replaceChildren(...items.map(item => {
+            const li = document.createElement('li');
+            li.className = `factor factor-${item.kind}`;
+            const icon = document.createElement('span');
+            icon.className = 'factor-icon';
+            icon.textContent = icons[item.kind];
+            li.append(icon, document.createTextNode(item.text));
+            return li;
+        }));
+
+        for (const key of Object.keys(Solunar.PERIODS)) {
+            const el = $(`score-${key}`);
+            const period = rating.periods[key];
+            el.hidden = !period;
+            if (!period) continue;
+            el.textContent = `${period.score.toFixed(1)} / 10${period === best ? ' · BEST' : ''}`;
+            el.className = `period-score${period === best ? ' best' : ''}${period.vetoed ? ' vetoed' : ''}`;
+        }
     }
 
     // --- Weather ---
@@ -466,6 +608,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function renderOxygen() {
+        renderOxygenCard();
+        updateRating();
+    }
+
+    function renderOxygenCard() {
         const doValue = $('val-do');
         const doStatus = $('val-do-status');
         doStatus.className = 'data-sub';
@@ -582,6 +729,14 @@ document.addEventListener('DOMContentLoaded', () => {
         setStatus('');
     });
     inputLocName.addEventListener('change', renameLocation);
+
+    selectSpecies.addEventListener('change', () => {
+        try {
+            localStorage.setItem(SPECIES_STORAGE_KEY, selectSpecies.value);
+        } catch (e) { /* storage blocked: choice lasts for this visit only */ }
+        renderSpeciesInfo();
+        updateRating();
+    });
 
     // Initial Trigger
     geolocate();
