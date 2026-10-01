@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Solunar Tactical | Major Periods Calculator</title>
     <meta name="description" content="Calculate peak solunar major periods for hunting and fishing.">
     <!-- Google Fonts for Tactical / Modern feel -->
@@ -44,6 +44,7 @@
                             <input type="text" id="input-city" placeholder="City or Zip Code">
                             <button id="btn-search-city" class="btn-primary">SEARCH</button>
                         </div>
+                        <ul id="search-results" class="search-results" hidden></ul>
                     </div>
                     <div class="input-group-row">
                         <div class="input-group">
@@ -75,42 +76,73 @@
                     <h2><span class="icon">🌕</span> SOLUNAR ACTIVITY</h2>
                 </div>
                 
+                <p class="tz-note" id="val-tz">Times shown in your local time zone</p>
+
                 <div class="dashboard">
-                    <!-- Major Periods -->
+                    <div class="rating-display">
+                        <div class="data-label">DAY RATING</div>
+                        <div class="rating-stars" id="val-rating">☆☆☆☆</div>
+                        <div class="data-sub" id="val-rating-label">--</div>
+                        <div class="rating-notes" id="val-rating-notes"></div>
+                    </div>
+
+                    <!-- Major Periods: ~2 hours centered on lunar transits -->
                     <div class="period-group major">
-                        <h3 class="group-title">MAJOR PERIODS (PEAK)</h3>
+                        <h3 class="group-title">MAJOR PERIODS (~2 HRS)</h3>
                         <div class="period-grid">
                             <div class="data-block zenith">
                                 <div class="data-label">ZENITH (OVERHEAD)</div>
                                 <div class="data-value" id="val-zenith">--:--</div>
-                                <div class="data-sub">Peak Activity</div>
+                                <div class="data-window" id="win-zenith">--:-- – --:--</div>
+                                <div class="data-badge" id="badge-zenith" hidden></div>
                             </div>
                             <div class="data-block nadir">
                                 <div class="data-label">NADIR (UNDERFOOT)</div>
                                 <div class="data-value" id="val-nadir">--:--</div>
-                                <div class="data-sub">Peak Activity</div>
+                                <div class="data-window" id="win-nadir">--:-- – --:--</div>
+                                <div class="data-badge" id="badge-nadir" hidden></div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Minor Periods -->
+                    <!-- Minor Periods: ~1 hour centered on moonrise/moonset -->
                     <div class="period-group minor">
-                        <h3 class="group-title">MINOR PERIODS (CONTEXT)</h3>
+                        <h3 class="group-title">MINOR PERIODS (~1 HR)</h3>
                         <div class="period-grid">
                             <div class="data-block">
                                 <div class="data-label">MOONRISE</div>
                                 <div class="data-value" id="val-moonrise">--:--</div>
+                                <div class="data-window" id="win-moonrise">--:-- – --:--</div>
+                                <div class="data-badge" id="badge-moonrise" hidden></div>
                             </div>
                             <div class="data-block">
                                 <div class="data-label">MOONSET</div>
                                 <div class="data-value" id="val-moonset">--:--</div>
+                                <div class="data-window" id="win-moonset">--:-- – --:--</div>
+                                <div class="data-badge" id="badge-moonset" hidden></div>
                             </div>
                         </div>
                     </div>
-                    
+
+                    <!-- Sun -->
+                    <div class="period-group sun">
+                        <h3 class="group-title">SUN</h3>
+                        <div class="period-grid">
+                            <div class="data-block">
+                                <div class="data-label">SUNRISE</div>
+                                <div class="data-value" id="val-sunrise">--:--</div>
+                            </div>
+                            <div class="data-block">
+                                <div class="data-label">SUNSET</div>
+                                <div class="data-value" id="val-sunset">--:--</div>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="phase-display">
-                        <div class="data-label">MOON ILLUMINATION</div>
-                        <div class="data-value" id="val-phase">--%</div>
+                        <div class="data-label">MOON PHASE</div>
+                        <div class="data-value" id="val-phase-name">--</div>
+                        <div class="data-sub" id="val-phase">--% illuminated</div>
                     </div>
                 </div>
                 <div id="error-message" class="error-msg" style="display: none;"></div>
@@ -118,12 +150,18 @@
         </main>
         
         <footer>
-            <p>Solunar Tactical Engine v1.0</p>
+            <p>Solunar Tactical Engine v1.1</p>
         </footer>
     </div>
 
-    <!-- Astronomy Engine library via CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/astronomy-engine/astronomy.browser.min.js"></script>
+    <!-- Astronomy Engine (pinned) for moon/sun calculations -->
+    <script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js"
+            integrity="sha384-LTVHvxfbG3XHla4Lu0C0s9U18B2sBOuzJIeOoVHm2t05SOOORvMbBMEVjXrGau9g"
+            crossorigin="anonymous"></script>
+    <!-- tz-lookup (pinned): offline lat/lon to IANA time zone -->
+    <script src="https://cdn.jsdelivr.net/npm/@photostructure/tz-lookup@11.7.0/tz.js"
+            integrity="sha384-pcNp83JCLtH2AjMn2L88ZP852oNdQA2RNmIOWED8WgkU0Kr6rkTMXunp+nlDnWGn"
+            crossorigin="anonymous"></script>
     <script src="app.js"></script>
 </body>
 </html>
