@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Solunar Tactical | Major Periods Calculator</title>
+    <meta name="description" content="Calculate peak solunar major periods for hunting and fishing.">
+    <!-- Google Fonts for Tactical / Modern feel -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <header>
+            <h1 class="logo">SOLUNAR<span class="accent">TACTICAL</span></h1>
+            <p class="subtitle">Major Periods Calculator</p>
+        </header>
+
+        <main>
+            <!-- Location Section -->
+            <section class="card location-card">
+                <div class="card-header">
+                    <h2><span class="icon">📍</span> TARGET AREA</h2>
+                    <button id="btn-geolocate" class="btn-icon" title="Use Current GPS Location">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="3"></circle></svg>
+                    </button>
+                </div>
+                
+                <div class="location-display" id="location-display">
+                    <div class="coords">
+                        <span class="coord-label">LAT</span> <span id="val-lat">--.----</span>
+                        <span class="coord-label">LON</span> <span id="val-lon">---.----</span>
+                    </div>
+                    <div class="location-name" id="val-loc-name">Awaiting signal...</div>
+                </div>
+
+                <!-- Fallback Inputs -->
+                <div class="fallback-inputs">
+                    <div class="input-group">
+                        <label for="input-city">SEARCH REGION</label>
+                        <div class="search-row">
+                            <input type="text" id="input-city" placeholder="City or Zip Code">
+                            <button id="btn-search-city" class="btn-primary">SEARCH</button>
+                        </div>
+                    </div>
+                    <div class="input-group-row">
+                        <div class="input-group">
+                            <label for="input-manual-lat">MANUAL LAT</label>
+                            <input type="number" id="input-manual-lat" step="0.0001" placeholder="e.g. 35.1234">
+                        </div>
+                        <div class="input-group">
+                            <label for="input-manual-lon">MANUAL LON</label>
+                            <input type="number" id="input-manual-lon" step="0.0001" placeholder="e.g. -80.1234">
+                        </div>
+                        <button id="btn-apply-manual" class="btn-primary btn-inline">SET</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Parameters Section -->
+            <section class="card params-card">
+                <div class="card-header">
+                    <h2><span class="icon">📅</span> MISSION DATE</h2>
+                </div>
+                <div class="input-group">
+                    <input type="date" id="input-date">
+                </div>
+            </section>
+
+            <!-- Results Dashboard -->
+            <section class="card results-card">
+                <div class="card-header">
+                    <h2><span class="icon">🌕</span> SOLUNAR ACTIVITY</h2>
+                </div>
+                
+                <div class="dashboard">
+                    <!-- Major Periods -->
+                    <div class="period-group major">
+                        <h3 class="group-title">MAJOR PERIODS (PEAK)</h3>
+                        <div class="period-grid">
+                            <div class="data-block zenith">
+                                <div class="data-label">ZENITH (OVERHEAD)</div>
+                                <div class="data-value" id="val-zenith">--:--</div>
+                                <div class="data-sub">Peak Activity</div>
+                            </div>
+                            <div class="data-block nadir">
+                                <div class="data-label">NADIR (UNDERFOOT)</div>
+                                <div class="data-value" id="val-nadir">--:--</div>
+                                <div class="data-sub">Peak Activity</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Minor Periods -->
+                    <div class="period-group minor">
+                        <h3 class="group-title">MINOR PERIODS (CONTEXT)</h3>
+                        <div class="period-grid">
+                            <div class="data-block">
+                                <div class="data-label">MOONRISE</div>
+                                <div class="data-value" id="val-moonrise">--:--</div>
+                            </div>
+                            <div class="data-block">
+                                <div class="data-label">MOONSET</div>
+                                <div class="data-value" id="val-moonset">--:--</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="phase-display">
+                        <div class="data-label">MOON ILLUMINATION</div>
+                        <div class="data-value" id="val-phase">--%</div>
+                    </div>
+                </div>
+                <div id="error-message" class="error-msg" style="display: none;"></div>
+            </section>
+        </main>
+        
+        <footer>
+            <p>Solunar Tactical Engine v1.0</p>
+        </footer>
+    </div>
+
+    <!-- Astronomy Engine library via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/astronomy-engine/astronomy.browser.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
