@@ -1,3 +1,6 @@
 # IDE settings
 .vs/
 .idea/
+
+# Local research notes (not part of the app)
+reference_only/

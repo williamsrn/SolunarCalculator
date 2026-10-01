@@ -9,6 +9,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+    <!-- Leaflet (pinned) map styles -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
+          integrity="sha384-c6Rcwz4e4CITMbu/NBmnNS8yN2sC3cUElMEMfP3vqqKFp7GOYaaBBCqmaWBjmkjb"
+          crossorigin="anonymous">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -27,13 +31,39 @@
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="3"></circle></svg>
                     </button>
                 </div>
-                
+
                 <div class="location-display" id="location-display">
                     <div class="coords">
                         <span class="coord-label">LAT</span> <span id="val-lat">--.----</span>
                         <span class="coord-label">LON</span> <span id="val-lon">---.----</span>
                     </div>
-                    <div class="location-name" id="val-loc-name">Awaiting signal...</div>
+                    <div class="location-name-row">
+                        <input type="text" id="input-loc-name" class="name-input" maxlength="80"
+                               placeholder="Name this spot"
+                               aria-describedby="loc-name-note"
+                               title="Names are looked up automatically from the map and can be wrong. Tap to correct it.">
+                        <span class="location-region" id="val-loc-region"></span>
+                    </div>
+                    <div class="location-status" id="val-loc-status">Awaiting signal...</div>
+                    <p class="name-note" id="loc-name-note">✎ Tap the name to edit it. Names are looked up automatically and can be wrong, especially on big lakes, where a nearby river or bay may be picked instead.</p>
+                </div>
+
+                <!-- Map picker -->
+                <div class="map-wrap">
+                    <div id="map" class="map" aria-label="Map: click or tap to set the location"></div>
+                    <p class="map-hint">Tap the map to drop a pin, or drag the pin. Switch layers (top right): Satellite helps find a spot on the water.</p>
+                </div>
+
+                <!-- Saved spots -->
+                <div class="input-group spot-group">
+                    <label for="select-spot">SAVED SPOTS</label>
+                    <div class="search-row">
+                        <select id="select-spot">
+                            <option value="">No spot selected</option>
+                        </select>
+                        <button id="btn-save-spot" class="btn-primary" title="Save the current location">SAVE</button>
+                        <button id="btn-delete-spot" class="btn-primary btn-danger" title="Delete the selected spot" disabled>✕</button>
+                    </div>
                 </div>
 
                 <!-- Fallback Inputs -->
@@ -41,7 +71,7 @@
                     <div class="input-group">
                         <label for="input-city">SEARCH REGION</label>
                         <div class="search-row">
-                            <input type="text" id="input-city" placeholder="City or Zip Code">
+                            <input type="text" id="input-city" placeholder="City, Zip Code or Lake">
                             <button id="btn-search-city" class="btn-primary">SEARCH</button>
                         </div>
                         <ul id="search-results" class="search-results" hidden></ul>
@@ -58,6 +88,7 @@
                         <button id="btn-apply-manual" class="btn-primary btn-inline">SET</button>
                     </div>
                 </div>
+                <div id="error-message" class="error-msg" style="display: none;"></div>
             </section>
 
             <!-- Parameters Section -->
@@ -75,7 +106,6 @@
                 <div class="card-header">
                     <h2><span class="icon">🌕</span> SOLUNAR ACTIVITY</h2>
                 </div>
-                
                 <p class="tz-note" id="val-tz">Times shown in your local time zone</p>
 
                 <div class="dashboard">
@@ -94,12 +124,14 @@
                                 <div class="data-label">ZENITH (OVERHEAD)</div>
                                 <div class="data-value" id="val-zenith">--:--</div>
                                 <div class="data-window" id="win-zenith">--:-- – --:--</div>
+                                <div class="data-weather" id="wx-zenith" hidden></div>
                                 <div class="data-badge" id="badge-zenith" hidden></div>
                             </div>
                             <div class="data-block nadir">
                                 <div class="data-label">NADIR (UNDERFOOT)</div>
                                 <div class="data-value" id="val-nadir">--:--</div>
                                 <div class="data-window" id="win-nadir">--:-- – --:--</div>
+                                <div class="data-weather" id="wx-nadir" hidden></div>
                                 <div class="data-badge" id="badge-nadir" hidden></div>
                             </div>
                         </div>
@@ -113,12 +145,14 @@
                                 <div class="data-label">MOONRISE</div>
                                 <div class="data-value" id="val-moonrise">--:--</div>
                                 <div class="data-window" id="win-moonrise">--:-- – --:--</div>
+                                <div class="data-weather" id="wx-moonrise" hidden></div>
                                 <div class="data-badge" id="badge-moonrise" hidden></div>
                             </div>
                             <div class="data-block">
                                 <div class="data-label">MOONSET</div>
                                 <div class="data-value" id="val-moonset">--:--</div>
                                 <div class="data-window" id="win-moonset">--:-- – --:--</div>
+                                <div class="data-weather" id="wx-moonset" hidden></div>
                                 <div class="data-badge" id="badge-moonset" hidden></div>
                             </div>
                         </div>
@@ -145,15 +179,106 @@
                         <div class="data-sub" id="val-phase">--% illuminated</div>
                     </div>
                 </div>
-                <div id="error-message" class="error-msg" style="display: none;"></div>
+            </section>
+
+            <!-- Weather -->
+            <section class="card weather-card">
+                <div class="card-header">
+                    <h2><span class="icon">🌦️</span> WEATHER</h2>
+                </div>
+                <p class="tz-note" id="weather-status">Set a location to load weather.</p>
+                <div class="weather-grid" id="weather-grid" hidden>
+                    <div class="period-grid">
+                        <div class="data-block">
+                            <div class="data-label">HIGH / LOW</div>
+                            <div class="data-value" id="val-temp">--</div>
+                        </div>
+                        <div class="data-block">
+                            <div class="data-label">PRECIPITATION</div>
+                            <div class="data-value" id="val-precip">--</div>
+                            <div class="data-window" id="sub-precip"></div>
+                        </div>
+                        <div class="data-block">
+                            <div class="data-label">WIND</div>
+                            <div class="data-value" id="val-wind">--</div>
+                            <div class="data-window" id="sub-wind"></div>
+                        </div>
+                        <div class="data-block">
+                            <div class="data-label">CLOUD COVER</div>
+                            <div class="data-value" id="val-clouds">--</div>
+                            <div class="data-window" id="sub-clouds"></div>
+                        </div>
+                    </div>
+                    <div class="data-block pressure-block">
+                        <div class="data-label">BAROMETRIC PRESSURE</div>
+                        <div class="data-value" id="val-pressure">--</div>
+                        <div class="data-sub" id="sub-pressure"></div>
+                        <div class="data-window" id="when-pressure"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Water body -->
+            <section class="card lake-card">
+                <div class="card-header">
+                    <h2><span class="icon">🌊</span> WATER BODY</h2>
+                </div>
+                <p class="tz-note" id="lake-status">Drop a pin on a lake to look up water quality samples.</p>
+
+                <div class="lake-summary" id="lake-summary" hidden>
+                    <div class="data-label">FROM WATER QUALITY SAMPLES</div>
+                    <div class="lake-class" id="lake-class">--</div>
+                    <div class="lake-detail" id="lake-detail"></div>
+                    <div class="lake-hint" id="lake-hint" hidden></div>
+                </div>
+
+                <div class="lake-inputs">
+                    <div class="input-group-row">
+                        <div class="input-group">
+                            <label for="select-trophic">TROPHIC STATE</label>
+                            <select id="select-trophic">
+                                <option value="auto">Auto (from samples)</option>
+                                <option value="oligotrophic">Oligotrophic: clear, nutrient-poor</option>
+                                <option value="mesotrophic">Mesotrophic: moderate, fairly clear</option>
+                                <option value="eutrophic">Eutrophic: fertile, weedy</option>
+                                <option value="hypereutrophic">Hypereutrophic: constant blooms</option>
+                                <option value="dystrophic">Dystrophic: tea-colored bog water</option>
+                            </select>
+                        </div>
+                        <a id="link-trophic-search" class="btn-primary btn-link btn-inline" target="_blank" rel="noopener" hidden>LOOK IT UP ↗</a>
+                    </div>
+                    <div class="input-group">
+                        <label for="input-water-temp">SURFACE WATER TEMP (°F)</label>
+                        <input type="number" id="input-water-temp" step="0.5" min="32" max="105" placeholder="From your fish finder or a thermometer, e.g. 68">
+                    </div>
+                    <details class="advanced">
+                        <summary>ADVANCED</summary>
+                        <div class="input-group">
+                            <label for="input-measured-do">MEASURED DISSOLVED OXYGEN (mg/L)</label>
+                            <input type="number" id="input-measured-do" step="0.1" min="0" max="20" placeholder="From a DO meter. Replaces the estimate.">
+                        </div>
+                    </details>
+                </div>
+
+                <div class="do-display" id="do-display">
+                    <div class="data-label">DISSOLVED OXYGEN (SURFACE)</div>
+                    <div class="data-value" id="val-do">--</div>
+                    <div class="data-sub" id="val-do-status"></div>
+                    <div class="lake-detail" id="val-do-detail">Pick a trophic state and enter the water temperature to estimate oxygen.</div>
+                </div>
             </section>
         </main>
-        
+
         <footer>
-            <p>Solunar Tactical Engine v1.1</p>
+            <p>Solunar Tactical Engine v1.2</p>
+            <p class="credits">Weather: Open-Meteo · Water quality: USGS/EPA Water Quality Portal · Places & maps: OpenStreetMap, Esri</p>
         </footer>
     </div>
 
+    <!-- Leaflet (pinned) for the map picker -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"
+            integrity="sha384-NElt3Op+9NBMCYaef5HxeJmU4Xeard/Lku8ek6hoPTvYkQPh3zLIrJP7KiRocsxO"
+            crossorigin="anonymous"></script>
     <!-- Astronomy Engine (pinned) for moon/sun calculations -->
     <script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js"
             integrity="sha384-LTVHvxfbG3XHla4Lu0C0s9U18B2sBOuzJIeOoVHm2t05SOOORvMbBMEVjXrGau9g"
@@ -162,6 +287,14 @@
     <script src="https://cdn.jsdelivr.net/npm/@photostructure/tz-lookup@11.7.0/tz.js"
             integrity="sha384-pcNp83JCLtH2AjMn2L88ZP852oNdQA2RNmIOWED8WgkU0Kr6rkTMXunp+nlDnWGn"
             crossorigin="anonymous"></script>
-    <script src="app.js"></script>
+    <!-- App scripts (plain scripts, so index.html also works opened straight from disk) -->
+    <script src="js/timezone.js"></script>
+    <script src="js/solunar.js"></script>
+    <script src="js/weather.js"></script>
+    <script src="js/lake.js"></script>
+    <script src="js/geocode.js"></script>
+    <script src="js/spots.js"></script>
+    <script src="js/map.js"></script>
+    <script src="js/app.js"></script>
 </body>
 </html>
