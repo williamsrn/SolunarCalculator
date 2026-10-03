@@ -11,7 +11,7 @@ const Species = (() => {
         lunar: { sensitivity: 0.7, newMoonWeight: 1.0, fullMoonWeight: 0.75, majorWeight: 0.8, minorWeight: 1.0, fullMoonNightFeeding: 0.3 },
         pressure: { sensitivity: 0.6 },
         wind: { idealMinMph: 3, idealMaxMph: 15, maxMph: 25 },
-        light: { lowLightPreference: 0.4 },
+        light: { lowLightPreference: 0.4, night: 1.0 },
         waterTempF: { optimalMin: 60, optimalMax: 78, lethalMax: 90 },
         oxygen: { minMgL: 4.0 },
         turnover: { effect: 'full' },
@@ -26,7 +26,7 @@ const Species = (() => {
         ['lunar', 'majorWeight', 0, 1], ['lunar', 'minorWeight', 0, 1], ['lunar', 'fullMoonNightFeeding', 0, 1],
         ['pressure', 'sensitivity', 0, 1],
         ['wind', 'idealMinMph', 0, 60], ['wind', 'idealMaxMph', 0, 60], ['wind', 'maxMph', 0, 80],
-        ['light', 'lowLightPreference', -1, 1],
+        ['light', 'lowLightPreference', -1, 1], ['light', 'night', 0.4, 1.5],
         ['waterTempF', 'optimalMin', 32, 110], ['waterTempF', 'optimalMax', 32, 110],
         ['oxygen', 'minMgL', 0, 15],
     ];
@@ -76,6 +76,7 @@ const Species = (() => {
                 const at = `${label}: phase ${j + 1}${ph.name ? ` (${ph.name})` : ''}`;
                 if (!ph.name) problems.push(`${at}: missing "name"`);
                 if (typeof ph.activity !== 'number' || ph.activity < 0 || ph.activity > 2) problems.push(`${at}: activity must be a number from 0 to 2`);
+                if (ph.night != null && (typeof ph.night !== 'number' || ph.night < 0.4 || ph.night > 1.5)) problems.push(`${at}: night must be a number from 0.4 to 1.5`);
                 if (ph.turnover) return; // chosen by the turnover model, not by temperature
                 if (typeof ph.tempMinF !== 'number' || typeof ph.tempMaxF !== 'number' || ph.tempMinF > ph.tempMaxF) {
                     problems.push(`${at}: tempMinF and tempMaxF must be numbers with min <= max`);

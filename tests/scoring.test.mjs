@@ -90,3 +90,51 @@ test('stars out of 5: each point of the score is half a star', () => {
     assert.equal(Scoring.starsFor(9), 4.5);
     assert.equal(Scoring.starsFor(10), 5);
 });
+
+// Clear, calm-enough weather every hour, for light-factor checks
+function clearWeather(day) {
+    const hours = [];
+    for (let t = day.start.getTime() - 6 * 3600e3; t < day.end.getTime() + 6 * 3600e3; t += 3600e3) {
+        hours.push({ time: new Date(t), cloud: 0, wind: 8, windDir: 180, precip: 0, pressure: 30.0 });
+    }
+    return { hours };
+}
+
+test('sun strength grows with the sun\'s height', () => {
+    assert.equal(Scoring.sunStrength(0), 0);
+    assert.equal(Scoring.sunStrength(-5), 0);
+    assert.ok(Scoring.sunStrength(10) < 0.3);
+    assert.equal(Scoring.sunStrength(50), 1);
+    assert.equal(Scoring.sunStrength(70), 1);
+});
+
+test('bright high sun hurts a low-light species more than bright low sun', () => {
+    const input = makeDay('2026-07-15');
+    input.weather = clearWeather(input.day);
+    input.species = { ...general, light: { ...general.light, lowLightPreference: 1 } };
+    // Sun 10° up at 07:30, 60° at 13:30
+    input.sunAltitude = date => (TimeZone.hourOf(date, TZ) < 10 ? 10 : 60);
+    const { hours } = Scoring.scoreHours(input);
+    const light = h => hours[h].factors.find(f => f.text.startsWith('Bright'));
+    assert.match(light(13).text, /sun high at 60°/);
+    assert.match(light(7).text, /sun low at 10°/);
+    assert.ok(light(13).mult < light(7).mult);
+    assert.ok(light(7).mult >= 1, 'low morning sun is not a penalty');
+    // Without the sun's height, only cloud counts (same as before)
+    delete input.sunAltitude;
+    const flat = Scoring.scoreHours(input).hours;
+    assert.equal(flat[13].factors.find(f => f.text.startsWith('Bright')).mult, flat[7].factors.find(f => f.text.startsWith('Bright')).mult);
+});
+
+test('night feeders score higher after dark; daytime feeders lower', () => {
+    const base = makeDay('2026-07-15');
+    const night = h => Scoring.scoreHours(base).hours[h];
+    const withNight = n => ({ ...base, species: { ...general, light: { ...general.light, night: n } } });
+    const plain = night(2).score;
+    assert.ok(Scoring.scoreHours(withNight(1.4)).hours[2].score > plain);
+    assert.ok(Scoring.scoreHours(withNight(0.5)).hours[2].score < plain);
+    assert.equal(Scoring.scoreHours(withNight(1.4)).hours[12].score, night(12).score, 'daytime unchanged');
+    // A phase value wins over the species value
+    const phased = { ...withNight(1.4), waterTempF: 70, seasonPhase: { name: 'Summer', activity: 1, night: 0.6 } };
+    assert.ok(Scoring.scoreHours(phased).hours[2].factors.some(f => /little after dark \(summer\)/.test(f.text)));
+});

@@ -82,11 +82,12 @@ JSON mistake.
 | `idealMinMph`, `idealMaxMph` | mph | Wind in this range raises the rating. Calmer than the minimum is slightly negative. |
 | `maxMph` | mph | Above the ideal range the rating drops gradually, and drops more past this speed. |
 
-### `light`: cloud cover
+### `light`: cloud cover, sun height and night
 
 | Field | Range | Meaning |
 |---|---|---|
-| `lowLightPreference` | -1 to 1 | 1 = loves overcast (overcast raises, bright sun lowers). 0 = indifferent. Negative values favor bright days. Applies to daytime periods only. |
+| `lowLightPreference` | -1 to 1 | 1 = loves low light (overcast raises, bright sun lowers). 0 = indifferent. Negative values favor bright days. Applies to daytime hours only. Brightness is clear sky times the sun's height, so bright sun high overhead at 1 PM counts more than bright sun low in the sky at 8 AM. |
+| `night` | 0.4 to 1.5 | How the night bite compares with daytime (sun below the horizon): 1 = no difference, 1.2 = night somewhat better, 1.4 = night is the main bite (summer walleye, flatheads, burbot), 0.5 = feeds very little after dark (perch, most sunfish). Multiplies night hours and night solunar periods. A phase can override it (see `phases`). Dawn and dusk are handled separately, and the full-moon night effect is `lunar.fullMoonNightFeeding`. |
 
 ### `waterTempF`: surface water temperature (from the Water Body card)
 
@@ -118,6 +119,7 @@ species without `phases` uses the generic list in `defaults`.
 | `thermocline` | no | `{ "aboveFt": 10, "belowFt": 0 }`: when the lake's thermocline is known or estimated, also shows "Here: about X–Y ft" (thermocline minus `aboveFt` to thermocline plus `belowFt`). |
 | `bigFish` | no | Extra line for trophy-size fish ("Big fish: …"). |
 | `closedSeason` | no | `true` shows a "check your state's regulations" note (spawning periods). |
+| `night` | no | The night bite in this phase (0.4–1.5), overriding the species' `light.night`; e.g. muskie in summer 1.25. |
 | `notes` | no | Any other tip for the phase. |
 
 ### Other species fields

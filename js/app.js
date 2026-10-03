@@ -506,6 +506,7 @@ document.addEventListener('DOMContentLoaded', () => {
             oxygen: oxygenInput(),
             seasonPhase,
             turnover,
+            sunAltitude: date => Solunar.sunHeight(state.lat, state.lon, date),
         };
         let rating, hourly;
         try {

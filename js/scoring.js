@@ -32,6 +32,8 @@ const Scoring = (() => {
     const PRESSURE_HIGH_PENALTY = 0.15;
     const WIND_IDEAL = 1.15, WIND_CALM = 0.95, WIND_STRONG_MIN = 0.8, WIND_TOO_ROUGH = 0.7;
     const LIGHT_EFFECT = 0.2;       // overcast vs bright, scaled by lowLightPreference
+    const SUN_FULL_ALT = 50;        // sun this high (degrees) or higher counts as full midday glare
+    const SUN_LOW_ALT = 20, SUN_HIGH_ALT = 40; // wording: "low sun" / "high sun"
     const HEAVY_RAIN_IN_HR = 0.25, HEAVY_RAIN = 0.85;
     const FULL_MOON_NIGHT_EFFECT = 0.3;
     const TEMP_OPTIMAL = 1.1, TEMP_AT_LETHAL = 0.4, TEMP_COLD_FLOOR = 0.5, TEMP_COLD_SPAN_F = 25;
@@ -115,13 +117,39 @@ const Scoring = (() => {
         return factor(WIND_TOO_ROUGH, `Wind ${mph} mph: too rough (over ${max} mph)`);
     }
 
-    function lightFactor(species, hour) {
+    // How strong the sunlight is from the sun's height: 0 at the horizon, 1 from SUN_FULL_ALT up
+    function sunStrength(altitude) {
+        const rad = Math.PI / 180;
+        return clamp(Math.sin(altitude * rad) / Math.sin(SUN_FULL_ALT * rad), 0, 1);
+    }
+
+    // Brightness = clear sky x sun height: bright sun at 1 PM hurts low-light species more
+    // than bright sun at 8 AM; overcast helps them all day. Without the sun's height
+    // (altitude null) only cloud counts.
+    function lightFactor(species, hour, altitude) {
         const preference = species.light.lowLightPreference;
         if (!preference || hour.cloud == null) return null;
         const cloud = hour.cloud / 100;
-        const mult = 1 + LIGHT_EFFECT * preference * (2 * cloud - 1);
-        const sky = cloud >= 0.7 ? 'Overcast' : cloud <= 0.3 ? 'Bright, clear sky' : 'Partly cloudy';
-        return factor(mult, `${sky} (${hour.cloud}% cloud)`);
+        const strength = altitude == null ? 1 : sunStrength(altitude);
+        const brightness = (1 - cloud) * strength;
+        const mult = 1 + LIGHT_EFFECT * preference * (1 - 2 * brightness);
+        if (cloud >= 0.7) return factor(mult, `Overcast (${hour.cloud}% cloud)`);
+        const sky = cloud <= 0.3 ? 'Bright, clear sky' : 'Partly cloudy';
+        let sun = '';
+        if (altitude != null) {
+            const a = Math.round(altitude);
+            sun = altitude < SUN_LOW_ALT ? `, sun low at ${a}°` : altitude >= SUN_HIGH_ALT ? `, sun high at ${a}°` : `, sun at ${a}°`;
+        }
+        return factor(mult, `${sky} (${hour.cloud}% cloud)${sun}`);
+    }
+
+    // After dark: species and seasons with a better (or weaker) night bite. The phase's
+    // "night" value wins over the species' light.night; 1 = no difference.
+    function nightFactor(species, seasonPhase) {
+        const n = seasonPhase && seasonPhase.night != null ? seasonPhase.night : species.light.night;
+        if (n == null || Math.abs(n - 1) < 0.005) return null;
+        const when = seasonPhase && seasonPhase.night != null ? ` (${seasonPhase.name.toLowerCase()})` : '';
+        return factor(n, n > 1 ? `Night: ${species.name} feed well after dark${when}` : `Night: ${species.name} feed little after dark${when}`);
     }
 
     function rainFactor(hour) {
@@ -222,12 +250,13 @@ const Scoring = (() => {
         if (hour) {
             add(pressureFactor(species, ctx.weather, time));
             add(windFactor(species, hour));
-            if (isDay) add(lightFactor(species, hour));
+            if (isDay) add(lightFactor(species, hour, ctx.sunAltitude ? ctx.sunAltitude(time) : null));
             add(rainFactor(hour));
         }
         const skyHour = isDay ? ctx.nightSky : hour; // the night before matters for daytime periods
         const clearness = skyHour && skyHour.cloud != null ? 1 - skyHour.cloud / 100 : 0.7;
         add(fullMoonFactor(species, ctx.phase, isDay, clearness));
+        if (!isDay) add(nightFactor(species, ctx.seasonPhase));
 
         if (ctx.waterTempF != null && ctx.seasonPhase) {
             add(seasonalFactor(species, ctx.seasonPhase, ctx.waterTempF));
@@ -314,7 +343,8 @@ const Scoring = (() => {
      * input: { species, solunar (Solunar.computeDay result), day, tz, weather,
      *          waterTempF, oxygen: { measured } | { estimate } | null,
      *          seasonPhase (species phase for the water temperature) | null,
-     *          turnover (Turnover.factor result) | null }
+     *          turnover (Turnover.factor result) | null,
+     *          sunAltitude (date => degrees) | null: the sun's height, for the light factor }
      */
     function buildContext(input) {
         const { species, solunar, day, weather } = input;
@@ -388,5 +418,5 @@ const Scoring = (() => {
         return runs.sort((a, b) => b.peak - a.peak).slice(0, 3).sort((a, b) => a.start - b.start);
     }
 
-    return { scoreDay, scoreHours, labelFor, starsFor };
+    return { scoreDay, scoreHours, labelFor, starsFor, sunStrength };
 })();

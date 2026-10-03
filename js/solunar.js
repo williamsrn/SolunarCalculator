@@ -153,5 +153,10 @@ const Solunar = (() => {
         };
     }
 
-    return { PERIODS, computeDay };
+    // The sun's height in degrees at a place and time (for the light factor)
+    function sunHeight(lat, lon, date) {
+        return sunAltitude(new Astronomy.Observer(lat, lon, 0), date);
+    }
+
+    return { PERIODS, computeDay, sunHeight };
 })();

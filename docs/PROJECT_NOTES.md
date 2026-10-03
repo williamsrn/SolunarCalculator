@@ -239,7 +239,11 @@ All three have SRI hashes.
   - pressure (3-hour change; steady below 0.02 in, full effect at 0.06 in;
     post-front high pressure at 30.20+)
   - wind vs. the species' ideal range
-  - cloud × `lowLightPreference` (daytime only)
+  - light (daytime only): brightness = clear sky × sun height (full glare from 50° up), ×
+    `lowLightPreference`; bright high sun at 1 PM hurts light-shy fish more than bright low
+    sun at 8 AM (v1.9)
+  - night (after sunset): the phase's `night` value, else the species' `light.night`
+    (1 = no difference; v1.9, research in `reference_only/research/research-night-feeding.md`)
   - heavy rain (0.25 in/hr or more)
   - full-moon night shift
   - **seasonal phase activity**
@@ -485,7 +489,7 @@ All three have SRI hashes.
 8. **Hosting:** a backend for accounts and syncing spots/logs, and possibly an
    Esri key for production map use.
 9. **Measured-trend turnover confidence** score from the spot log.
-10. **Day/night preference per phase** for the hourly chart (night bites).
+10. ~~Day/night preference per phase~~ (done in v1.9).
 11. **More tests:** Solunar (needs Astronomy Engine in Node), oxygen estimate, LAGOS tile
     decoding.
 
@@ -512,13 +516,11 @@ Recorded so they don't get lost; not started unless noted.
       eggs (pike spawn first). Agencies record it under several names (MidFish has
       `tiger_muskellunge`, `northern_pike_x_muskellunge` and `northern_pike_x_musky`,
       plus `muskie` vs `muskellunge`), so the build must merge the aliases.
-13. **Day/night preference per phase:** a field like `"night": 0.6` (0 = day only,
+13. ~~**Day/night preference per phase:**~~ (done in v1.9) a field like `"night": 0.6` (0 = day only,
     1 = night as good as day) so the hourly chart and rating boost night hours. Muskie
     feed at night, especially midsummer but other seasons too; summer walleye and
     catfish too.
-14. **Sun height in the light factor:** bright midday sun hurts low-light species more
-    than bright early morning; scale the light factor by the sun's altitude. (Solar noon
-    is now shown, v1.6. Solar midnight has no known fishing effect; skipped.)
+14. ~~Sun height in the light factor~~ (done in v1.9).
 15. **Forecast confidence:** weather skill falls off with lead time. Show a note and
     lower the weight of weather factors for far-out dates, e.g. days 1–3 reliable,
     4–7 fair, 8–15 rough (trend only); for past dates, note that it's archive data.
@@ -569,3 +571,9 @@ Recorded so they don't get lost; not started unless noted.
   - Where to Look: condition tips under a "Today's conditions" heading with plain labels
   - 5-star scale (each point = half a star)
   - removed the cards' backdrop-filter blur (cards painted late, leaving blank areas)
+- **v1.9:**
+  - night bite: `light.night` per species and `night` per phase (all 30 profiles; e.g.
+    muskie 1.1, summer 1.25; summer walleye 1.4; flathead summer 1.5; perch 0.5; bluegill
+    0.55); multiplies night hours and night solunar periods
+  - light factor uses the sun's height (Solunar.sunHeight), wording "sun high at 42°"
+  - 40 tests
