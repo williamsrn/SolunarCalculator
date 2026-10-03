@@ -459,19 +459,21 @@ document.addEventListener('DOMContentLoaded', () => {
         const season = layers ? layers.season : Turnover.seasonFromDate(state.day.noon, state.lat);
         const seasonPhase = Species.phaseFor(species, surfaceF, season, !!layers && layers.phase === 'turnover');
         const turnover = layers ? Turnover.factor(layers, species, effectiveTrophic()) : null;
-        let rating;
+        const input = {
+            species,
+            solunar: state.solunar,
+            day: state.day,
+            tz: state.tz,
+            weather: state.weather,
+            waterTempF: surfaceF,
+            oxygen: oxygenInput(),
+            seasonPhase,
+            turnover,
+        };
+        let rating, hourly;
         try {
-            rating = Scoring.scoreDay({
-                species,
-                solunar: state.solunar,
-                day: state.day,
-                tz: state.tz,
-                weather: state.weather,
-                waterTempF: surfaceF,
-                oxygen: oxygenInput(),
-                seasonPhase,
-                turnover,
-            });
+            rating = Scoring.scoreDay(input);
+            hourly = Scoring.scoreHours(input);
         } catch (e) {
             console.error(e);
             showError('Failed to calculate the rating. Check console for details.');
@@ -479,7 +481,16 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         state.rating = rating;
         renderRating(rating, species);
+        renderBiteChart(hourly);
         renderWhereToLook(species, seasonPhase, surfaceF, season, layers, rating);
+    }
+
+    function renderBiteChart(hourly) {
+        const now = new Date();
+        BiteChart.render(
+            { root: $('bite-chart'), best: $('bite-best'), plot: $('bite-plot'), detail: $('bite-detail') },
+            { hours: hourly.hours, best: hourly.best, periods: state.solunar.periods, tz: state.tz,
+              now: now >= state.day.start && now < state.day.end ? now : null });
     }
 
     // --- Lake layers & turnover ---
@@ -497,7 +508,7 @@ document.addEventListener('DOMContentLoaded', () => {
             unknown: `Depth unknown: about ${Math.round(s.probability * 100)}% of lakes like this stratify`,
         }[s.cls];
         details.push(`${strat} (${s.basis})`);
-        if (layers.thermoclineFt) details.push(`Thermocline ~${layers.thermoclineFt} ft (${layers.thermoclineSource})`);
+        if (layers.thermoclineFt) details.push(`Thermocline ~${layers.thermoclineFt} ft (${layers.thermoclineSource === 'estimate' ? 'estimate for this time of year' : layers.thermoclineSource})`);
         if (s.cls !== 'mixed') {
             const own = parseFloat(inputTurnoverTemp.value) ? 'your value' : 'estimate for this latitude and depth';
             details.push(`Fall turnover around ${Math.round(layers.turnoverTempF)}°F, likely ${Math.round(layers.window[0])}–${Math.round(layers.window[1])}°F (${own})`);

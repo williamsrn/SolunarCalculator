@@ -29,6 +29,11 @@ const Turnover = (() => {
     const STRATIFY_PRIOR_BY_TSI = [[35, 0.75], [45, 0.6], [55, 0.45], [70, 0.25]];
     const PROBABILITY = { stratified: 0.95, intermittent: 0.6, mixed: 0.05 };
 
+    // The thermocline forms shallow in late spring and sinks through summer and fall until
+    // turnover. Multiplier on the late-summer estimate by day of year (northern hemisphere;
+    // ~0.6× in June to ~1.2× in September, from the turnover research)
+    const THERMOCLINE_BY_DAY = [[121, 0.5], [166, 0.65], [196, 0.85], [227, 1.0], [258, 1.15], [288, 1.3]];
+
     // How each species reacts to turnover (species.json "turnover.effect")
     const EFFECTS = { full: 1, twoThirds: 2 / 3, half: 0.5, none: 0 };
 
@@ -51,10 +56,15 @@ const Turnover = (() => {
         return Math.floor((Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()) - Date.UTC(date.getUTCFullYear(), 0, 1)) / 86400000) + 1;
     }
 
+    // Day of year, shifted 6 months in the southern hemisphere so seasons line up
+    function seasonalDay(date, lat) {
+        const doy = dayOfYear(date);
+        return lat < 0 ? ((doy + 182) % 365) || 365 : doy;
+    }
+
     // 'cooling' from about Aug 1 (Aug 15 in the south) through January; else 'warming'
     function seasonFromDate(date, lat) {
-        let doy = dayOfYear(date);
-        if (lat < 0) doy = ((doy + 182) % 365) || 365; // southern hemisphere: shift 6 months
+        const doy = seasonalDay(date, lat);
         const coolingStart = Math.abs(lat) < 36 ? 227 : 213;
         return doy >= coolingStart || doy <= 31 ? 'cooling' : 'warming';
     }
@@ -86,14 +96,20 @@ const Turnover = (() => {
         };
     }
 
-    // Late-summer thermocline depth (ft): Hanna (1990) h = 0.569·L^0.336 with L ≈ √area in
-    // metres (the full length overstates wind fetch on long, narrow lakes), capped at half
-    // the max depth; brown water makes it shallower.
-    function estimateThermoclineFt({ lengthM, areaHa, maxDepthFt, trophic }) {
+    function thermoclineMonthFactor(date, lat) {
+        return Lake.interpolate(THERMOCLINE_BY_DAY, seasonalDay(date, lat), 1);
+    }
+
+    // Thermocline depth (ft): Hanna (1990) late-summer depth h = 0.569·L^0.336 with L ≈ √area
+    // in metres (the full length overstates wind fetch on long, narrow lakes), scaled for the
+    // time of year, capped at half the max depth (more in fall as it sinks); brown water
+    // makes it shallower.
+    function estimateThermoclineFt({ lengthM, areaHa, maxDepthFt, trophic, date, lat }) {
         const L = areaHa ? Math.sqrt(areaHa * 10000) : lengthM;
         if (!L) return null;
-        let h = 0.569 * Math.pow(L, 0.336) * FT_PER_M;
-        if (maxDepthFt != null) h = Math.min(h, maxDepthFt * 0.5);
+        const month = date ? thermoclineMonthFactor(date, lat) : 1;
+        let h = 0.569 * Math.pow(L, 0.336) * FT_PER_M * month;
+        if (maxDepthFt != null) h = Math.min(h, maxDepthFt * 0.5 * Math.max(1, month));
         if (trophic && trophic.dystrophic) h *= 0.7;
         return Math.round(h);
     }
@@ -153,6 +169,12 @@ const Turnover = (() => {
             spring: 'Spring turnover',
             'mixed-spring': 'Mixed (spring)',
         };
+        // No estimated thermocline while the lake is mixed (spring, turnover and after)
+        const noLayers = ['spring', 'mixed-spring', 'turnover', 'post'].includes(phase);
+        if (noLayers && base.thermoclineSource === 'estimate') {
+            base.thermoclineFt = null;
+            base.thermoclineSource = null;
+        }
         return { ...base, phase, label: labels[phase], probability, surfaceF: s };
     }
 
@@ -194,5 +216,5 @@ const Turnover = (() => {
         return { mult: blended, text: text + suffix, kind: blended > 1.005 ? 'up' : blended < 0.995 ? 'down' : 'info' };
     }
 
-    return { assess, factor, profileSummary, seasonFromDate };
+    return { assess, factor, profileSummary, seasonFromDate, estimateThermoclineFt, thermoclineMonthFactor };
 })();

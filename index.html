@@ -132,6 +132,20 @@
                         <ul class="rating-factors" id="val-rating-factors"></ul>
                     </div>
 
+                    <!-- Hour-by-hour bite chart -->
+                    <div class="bite-chart" id="bite-chart" hidden>
+                        <h3 class="group-title">BITE BY HOUR</h3>
+                        <div class="bite-best" id="bite-best"></div>
+                        <div class="bite-plot" id="bite-plot"></div>
+                        <div class="bite-legend">
+                            <span><i class="key key-major"></i>Major</span>
+                            <span><i class="key key-minor"></i>Minor</span>
+                            <span><i class="key key-night"></i>Night</span>
+                            <span><i class="key key-now"></i>Now</span>
+                        </div>
+                        <div class="bite-detail" id="bite-detail" aria-live="polite"></div>
+                    </div>
+
                     <!-- Major Periods: ~2 hours centered on lunar transits -->
                     <div class="period-group major">
                         <h3 class="group-title">MAJOR PERIODS (~2 HRS)</h3>
@@ -355,7 +369,7 @@
         </main>
 
         <footer>
-            <p>Solunar Tactical Engine v1.4</p>
+            <p>Solunar Tactical Engine v1.5</p>
             <p class="credits">Weather: Open-Meteo · Water quality: USGS/EPA Water Quality Portal · Places &amp; maps: OpenStreetMap, Esri</p>
             <p class="credits">Lake data: LAGOS-US (DEPTH, LOCUS, LIMNO, RESERVOIR modules), Cheruvelil, Soranno et al., via the Environmental Data Initiative (outlines simplified and samples summarized for this app), licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
             <div class="footer-copy">&copy; 2026 - &micro;Tec LLC</div>
@@ -384,6 +398,7 @@
     <script src="js/species.js"></script>
     <script src="js/turnover.js"></script>
     <script src="js/scoring.js"></script>
+    <script src="js/bitechart.js"></script>
     <script src="js/geocode.js"></script>
     <script src="js/spots.js"></script>
     <script src="js/map.js"></script>

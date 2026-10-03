@@ -786,6 +786,83 @@ button {
     text-align: center;
 }
 
+/* Hour-by-hour bite chart */
+.bite-chart {
+    background: var(--bg-input);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    padding: 12px 12px 10px;
+}
+
+.bite-best {
+    font-size: 0.85rem;
+    color: var(--text-main);
+    margin-bottom: 6px;
+}
+
+.bite-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    touch-action: manipulation;
+}
+
+.bite-svg .night { fill: rgba(120, 140, 200, 0.07); }
+.bite-svg .grid { stroke: var(--border-color); stroke-width: 0.5; }
+.bite-svg .grid-good { stroke-dasharray: 3 3; }
+.bite-svg .axis { fill: var(--text-muted); font-size: 9px; font-family: var(--font-body); }
+.bite-svg .axis-x { text-anchor: middle; }
+.bite-svg .axis-y { text-anchor: end; }
+.bite-svg .bar { transition: opacity 0.15s ease; }
+.bite-svg .bar-poor { fill: #3a3f47; }
+.bite-svg .bar-fair { fill: rgba(255, 123, 0, 0.35); }
+.bite-svg .bar-good { fill: rgba(255, 123, 0, 0.65); }
+.bite-svg .bar-verygood { fill: var(--accent-primary); }
+.bite-svg .bar-excellent { fill: var(--accent-secondary); }
+.bite-svg .bar-veto { fill: rgba(255, 51, 51, 0.35); }
+.bite-svg .bar.selected { stroke: var(--text-main); stroke-width: 1; }
+.bite-svg .hit { fill: transparent; cursor: pointer; }
+.bite-svg .band-major { fill: var(--accent-primary); }
+.bite-svg .band-minor { fill: rgba(255, 123, 0, 0.45); }
+.bite-svg .now { stroke: var(--accent-secondary); stroke-width: 1.5; stroke-dasharray: 2 2; }
+
+.bite-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+.bite-legend .key {
+    display: inline-block;
+    width: 12px;
+    height: 6px;
+    border-radius: 2px;
+    margin-right: 5px;
+    vertical-align: middle;
+}
+
+.bite-legend .key-major { background: var(--accent-primary); }
+.bite-legend .key-minor { background: rgba(255, 123, 0, 0.45); }
+.bite-legend .key-night { background: rgba(120, 140, 200, 0.25); }
+.bite-legend .key-now { height: 0; border-top: 2px dashed var(--accent-secondary); border-radius: 0; }
+
+.bite-detail {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-color);
+    min-height: 2.6em;
+}
+
+.bite-detail strong {
+    color: var(--text-main);
+    font-weight: 600;
+}
+
 footer {
     text-align: center;
     color: var(--text-muted);

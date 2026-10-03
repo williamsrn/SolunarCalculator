@@ -146,5 +146,10 @@ best one becomes the day rating.
 3. **Hard stops:** water at or above `lethalMax`, or oxygen far below
    `minMgL`, drop the rating to 1.
 
+The "Bite by hour" chart scores every clock hour the same way: an hour inside a
+solunar period scores like the period, the score fades over the hour after a
+window ends, dawn and dusk add a little on their own, and each hour uses its own
+weather. The species settings above apply to every hour.
+
 The weights that turn these into a score (for example, how much of the solunar
 score comes from moon phase) live at the top of `js/scoring.js`.

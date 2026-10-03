@@ -15,6 +15,12 @@ const Scoring = (() => {
     const ALIGN_ZERO_MIN = 120;     // ...fading to no credit at this many minutes
     const NEUTRAL_SCORE = 5.5;      // low lunar sensitivity pulls the solunar score toward this
 
+    // --- Hour-by-hour chart ---
+    const MS_PER_HOUR = 60 * 60 * 1000;
+    const HOUR_FADE_MIN = 60;       // a period's pull fades to nothing this far past its window
+    const TWILIGHT_VALUE = 0.3;     // dawn/dusk without a solunar period (a period is up to 1)
+    const TWILIGHT_PHASE = 0.5;     // how much of the moon-phase boost dawn/dusk alone gets
+
     // --- Conditions ---
     const ENV_MIN = 0.4;
     const ENV_MAX = 1.6;
@@ -33,6 +39,7 @@ const Scoring = (() => {
     const OXYGEN_NEAR_MIN = 0.85, OXYGEN_BELOW_MIN = 0.6, OXYGEN_VETO_FRACTION = 0.75;
 
     const LABELS = [[8.5, 'EXCELLENT'], [6.5, 'VERY GOOD'], [5, 'GOOD'], [3, 'FAIR'], [0, 'POOR']];
+    const GOOD_SCORE = 5;
 
     const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
     const fmt = (v, digits = 2) => v.toFixed(digits);
@@ -201,12 +208,19 @@ const Scoring = (() => {
         if (align.closeness >= 0.99) notes.push({ text: `${period.name} lines up with ${align.label}`, kind: 'up' });
         else if (align.closeness > 0) notes.push({ text: `${period.name} is near ${align.label}`, kind: 'up' });
 
-        // Conditions
+        const { factors, env, vetoed } = conditionsAt(ctx, center, isDay);
+        const score = vetoed ? 1 : clamp(solunar * env, 1, 10);
+        return { key, name: period.name, center, score, solunar, env, vetoed, notes, factors };
+    }
+
+    // Weather and water factors at one instant, combined and capped
+    function conditionsAt(ctx, time, isDay) {
+        const { species } = ctx;
         const factors = [];
         const add = f => { if (f) factors.push(f); };
-        const hour = ctx.weather ? Weather.hourAt(ctx.weather, center) : null;
+        const hour = ctx.weather ? Weather.hourAt(ctx.weather, time) : null;
         if (hour) {
-            add(pressureFactor(species, ctx.weather, center));
+            add(pressureFactor(species, ctx.weather, time));
             add(windFactor(species, hour));
             if (isDay) add(lightFactor(species, hour));
             add(rainFactor(hour));
@@ -231,15 +245,60 @@ const Scoring = (() => {
             if (ctx.oxygen) {
                 const mgL = ctx.oxygen.measured != null
                     ? ctx.oxygen.measured
-                    : ctx.oxygen.estimate.atHour(TimeZone.hourOf(center, ctx.tz));
+                    : ctx.oxygen.estimate.atHour(TimeZone.hourOf(time, ctx.tz));
                 add(oxygenFactor(species, mgL, ctx.oxygen.measured != null ? 'measured' : 'estimated'));
             }
         }
 
         const vetoed = factors.some(f => f.kind === 'veto');
         const env = clamp(factors.reduce((m, f) => m * f.mult, 1), ENV_MIN, ENV_MAX);
+        return { factors, env, vetoed };
+    }
+
+    // How strongly a period covers an instant: 1 inside its window, fading to 0
+    // HOUR_FADE_MIN minutes past either edge
+    function periodReach(window, time) {
+        const pastEdge = (Math.abs(time - window.center) - (window.end - window.center)) / 60000;
+        return pastEdge <= 0 ? 1 : Math.max(0, 1 - pastEdge / HOUR_FADE_MIN);
+    }
+
+    // Score for one clock hour, sampled at its middle. Inside a solunar period it matches
+    // scorePeriod; between periods only dawn/dusk adds anything, and the moon-phase boost
+    // scales with how close a period (or twilight) is.
+    function scoreHour(ctx, start) {
+        const { species } = ctx;
+        const time = new Date(start.getTime() + MS_PER_HOUR / 2);
+        const isDay = ctx.sunrise && ctx.sunset ? time >= ctx.sunrise && time < ctx.sunset : true;
+
+        let periodValue = 0, presence = 0, source = null;
+        for (const period of Object.values(ctx.solunar.periods)) {
+            if (!period.window) continue;
+            const reach = periodReach(period.window, time);
+            if (!reach) continue;
+            const typeWeight = period.major ? species.lunar.majorWeight : species.lunar.minorWeight;
+            const align = alignment(period.window.center, ctx.sunEvents);
+            const value = reach * typeWeight * (PERIOD_BASE + (1 - PERIOD_BASE) * align.closeness);
+            if (value > periodValue) {
+                periodValue = value;
+                source = reach === 1 ? `${period.name} period` : `Near ${period.name.toLowerCase()} period`;
+            }
+            presence = Math.max(presence, reach);
+        }
+        const twilight = alignment(time, ctx.sunEvents);
+        if (TWILIGHT_VALUE * twilight.closeness > periodValue) {
+            periodValue = TWILIGHT_VALUE * twilight.closeness;
+            source = twilight.label === 'sunrise' ? 'Dawn' : 'Dusk';
+        }
+        presence = Math.max(presence, TWILIGHT_PHASE * twilight.closeness);
+
+        const raw = 1 + 9 * (PHASE_SHARE * ctx.phaseValue * presence + (1 - PHASE_SHARE) * periodValue);
+        const solunar = NEUTRAL_SCORE + species.lunar.sensitivity * (raw - NEUTRAL_SCORE);
+        const { factors, env, vetoed } = conditionsAt(ctx, time, isDay);
         const score = vetoed ? 1 : clamp(solunar * env, 1, 10);
-        return { key, name: period.name, center, score, solunar, env, vetoed, notes, factors };
+        return {
+            start, end: new Date(start.getTime() + MS_PER_HOUR), time, isDay,
+            score, label: labelFor(score), solunar, env, vetoed, source, factors,
+        };
     }
 
     function labelFor(score) {
@@ -257,7 +316,7 @@ const Scoring = (() => {
      *          seasonPhase (species phase for the water temperature) | null,
      *          turnover (Turnover.factor result) | null }
      */
-    function scoreDay(input) {
+    function buildContext(input) {
         const { species, solunar, day, weather } = input;
         const { value: phaseValue, note: phaseNote } = phaseFactor(species, solunar.phase);
         const sunEvents = [
@@ -265,7 +324,7 @@ const Scoring = (() => {
             { label: 'sunset', time: solunar.sunset },
         ].filter(e => e.time);
 
-        const ctx = {
+        return {
             ...input,
             phase: solunar.phase,
             phaseValue,
@@ -274,8 +333,14 @@ const Scoring = (() => {
             sunset: solunar.sunset,
             weather: weather && weather.hours ? weather : null,
             // Cloud cover in the small hours, for the full-moon night effect on daytime periods
-            nightSky: weather && weather.hours ? Weather.hourAt(weather, new Date(day.start.getTime() + 60 * 60 * 1000)) : null,
+            nightSky: weather && weather.hours ? Weather.hourAt(weather, new Date(day.start.getTime() + MS_PER_HOUR)) : null,
+            phaseNote,
         };
+    }
+
+    function scoreDay(input) {
+        const ctx = buildContext(input);
+        const { species, solunar, phaseNote } = ctx;
 
         const periods = {};
         for (const [key, period] of Object.entries(solunar.periods)) {
@@ -294,5 +359,34 @@ const Scoring = (() => {
         return { score, label: labelFor(score), stars: starsFor(score), best, periods, general };
     }
 
-    return { scoreDay, labelFor, starsFor };
+    /**
+     * Hour-by-hour scores for the calendar day (23 or 25 hours on clock-change days).
+     * Same input as scoreDay (documented above buildContext). Returns { hours: [{ start, end, time, isDay, score, label,
+     * source, factors, ... }], best: up to 3 stretches of top hours [{ start, end, peak }] }.
+     */
+    function scoreHours(input) {
+        const ctx = buildContext(input);
+        const hours = [];
+        for (let t = input.day.start.getTime(); t < input.day.end.getTime(); t += MS_PER_HOUR) {
+            hours.push(scoreHour(ctx, new Date(t)));
+        }
+        return { hours, best: bestStretches(hours) };
+    }
+
+    // Runs of hours within 10% of the day's top hour (and at least GOOD), in time order
+    function bestStretches(hours) {
+        const top = Math.max(...hours.map(h => h.score));
+        const cutoff = Math.max(top * 0.9, GOOD_SCORE);
+        const runs = [];
+        let run = null;
+        for (const h of hours) {
+            if (h.score >= cutoff && !h.vetoed) {
+                if (!run) runs.push(run = { start: h.start, end: h.end, peak: h.score });
+                else { run.end = h.end; run.peak = Math.max(run.peak, h.score); }
+            } else run = null;
+        }
+        return runs.sort((a, b) => b.peak - a.peak).slice(0, 3).sort((a, b) => a.start - b.start);
+    }
+
+    return { scoreDay, scoreHours, labelFor, starsFor };
 })();

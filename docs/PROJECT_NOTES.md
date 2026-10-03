@@ -1,7 +1,7 @@
 # Solunar Tactical: Project Notes
 
 A running record of what the app does, how it's built, what was decided and why,
-and what could come next. Written 2026-10-02 at version 1.4.
+and what could come next. Written 2026-10-02 at version 1.4; updated 2026-10-03 for v1.5.
 
 ---
 
@@ -37,6 +37,9 @@ work.
    - Major periods (moon overhead/underfoot, about 2 hours) and minor periods
      (moonrise/moonset, about 1 hour), each with its own score, weather and a
      "☀ Aligns with sunrise/sunset" badge.
+   - **Bite by hour (v1.5):** a bar per clock hour colored by rating, night shading, the
+     major/minor windows underneath, a "now" line on today's date and "Best hours: …".
+     Tap or hover a bar for its score and main reasons.
    - Sun times, moon phase.
 4. **Where to Look:**
    - The species' seasonal phase for the entered water temperature and the season.
@@ -99,7 +102,8 @@ work.
 | `js/lake.js` | Trophic state: LAGOS values, or the Water Quality Portal limited to sites on the matched lake (2 mi from the pin without an outline). TSI sliding scale, oxygen saturation and estimate. |
 | `js/species.js` | Loads and validates `data/species.json` (defaults merge, phases, turnover effect); `phaseFor()`. |
 | `js/turnover.js` | Stratification class, season, turnover temperature, thermocline estimate or measurement, phase label, rating factor. |
-| `js/scoring.js` | Day rating: solunar score × conditions (pressure, wind, light, rain, full-moon night shift, seasonal phase activity, turnover, spawn-moon bonus, oxygen), hard stops, labels, stars. |
+| `js/scoring.js` | Day rating: solunar score × conditions (pressure, wind, light, rain, full-moon night shift, seasonal phase activity, turnover, spawn-moon bonus, oxygen), hard stops, labels, stars. `scoreHours()` scores every clock hour for the chart. |
+| `js/bitechart.js` | Draws the hour-by-hour SVG chart (redraws at the container width on resize). |
 | `js/geocode.js` | Nominatim search and reverse lookup (throttled to 1 request/s) plus an Overpass "which lake contains this point" fallback (5 s limit). Used only when the pin isn't on a LAGOS lake. |
 | `js/spots.js` | Saved spots in localStorage (`solunar.spots.v1`): name, region, lat/lon, trophic choice, maxDepthFt, turnoverTempF, and a `log` of readings `{date, time, surfaceF, profile[{depthFt,tempF,doMgL}], thermoclineFt, notes}`; trend and latest-reading helpers. |
 | `js/map.js` | Leaflet map, draggable pin, layer switcher, lake outline. |
@@ -109,6 +113,8 @@ work.
 | `data/lakes/` | `index.json` plus 816 binary tiles (about 15.5 MB total; typical tile 7.5 KB; only the tile under the pin loads). |
 | `tools/build_lakes.py` | Builds `data/lakes/` from the LAGOS-US downloads (standard library only, about 2 minutes). |
 | `tools/read_filegdb.py` | Exports Esri file geodatabase attribute tables to CSV (standard library only). |
+| `tests/*.test.mjs` | Node built-in test runner (`npm test`, Node 18+; no dependencies). `tests/load.mjs` runs the browser scripts in a VM context with stub `fetch`/`localStorage`. Covers TSI, turnover, thermocline, phases, hourly scoring, spot log. |
+| `package.json` | Only holds the `npm test` script; the app has no build step or dependencies. |
 | `docs/PROJECT_NOTES.md` | This file. |
 
 **Pinned libraries (CDN):**
@@ -187,6 +193,15 @@ All three have SRI hashes.
   75% of the species minimum.
 - **Labels:** POOR below 3, FAIR 3–5, GOOD 5–6.5, VERY GOOD 6.5–8.5, EXCELLENT 8.5+.
   Stars = score × 0.4 in half steps.
+- **Hourly scores (`scoreHours`):** each clock hour is sampled at its middle.
+  - Period value: a period's full value inside its window, fading to 0 within 60 min
+    past either edge; the strongest period wins.
+  - Dawn/dusk without a period: 0.3 × closeness to sunrise/sunset.
+  - The moon-phase part is scaled by how close a period is (dawn/dusk alone get half),
+    so hours between periods score low.
+  - Conditions use that hour's weather and oxygen. Inside a period the hour scores the
+    same as the period (tested). The day rating still comes from the periods.
+  - "Best hours": runs of hours within 10% of the top hour and at least 5 (GOOD), up to 3.
 
 ### Trophic state on a sliding scale (`js/lake.js`)
 - **Carlson TSI:**
@@ -232,8 +247,14 @@ All three have SRI hashes.
   - Blended by the probability that the lake stratifies.
 - **Thermocline:**
   - Entered value, else the steepest drop in a depth reading (≥ 2°F per 3 ft), else
-    Hanna `0.569·L^0.336` with L = √area in metres, capped at half the max depth,
-    ×0.7 for dystrophic lakes. Geneva about 32 ft.
+    Hanna `0.569·L^0.336` with L = √area in metres (late-summer depth), ×0.7 for
+    dystrophic lakes. Geneva about 32 ft in mid-August.
+  - **Month factor (v1.5)** on the estimate, by day of year: May 1 ×0.5, mid-June ×0.65,
+    mid-July ×0.85, mid-August ×1.0, mid-September ×1.15, mid-October ×1.3 (clamped;
+    southern hemisphere shifted 6 months). Capped at half the max depth, or more in
+    fall (× the factor).
+  - No estimated thermocline during spring turnover, fall turnover or after it (an
+    entered or measured one is still shown).
 
 ### Seasonal phases (`Species.phaseFor`)
 - Picks the phase whose band contains the surface temperature and matches the
@@ -338,8 +359,12 @@ All three have SRI hashes.
 - **Browser caching during development:** reload hard after updating JS files.
 - **Saved spots and logs** are per browser (localStorage). There's no sync until a
   backend and accounts exist.
-- **Thermocline seasonal deepening** (about 0.6× in June to 1.2× in September) isn't
-  modeled; the estimate is a late-summer value.
+- **Thermocline month factor** is a smooth seasonal curve; it doesn't use the year's
+  actual weather (a hot spring stratifies early), and southern reservoirs stratify
+  earlier than the curve assumes.
+- **Hourly chart:** night-feeding species (walleye in summer, catfish) aren't boosted at
+  night beyond the full-moon effect; the phase "when" text says it instead. Could add a
+  per-phase day/night preference later.
 - **The "pre-turnover" multiplier** uses latitude only; southern creek-arm partial
   turnover isn't modeled.
 
@@ -349,8 +374,20 @@ All three have SRI hashes.
 
 1. **Fish species present per lake:** use the MGLP crosswalk (LAGOS id → WI WBIC,
    MN DOW, MI ids) to attach state agency survey data (species present, catch
-   rates, stocking) in the build. Needs a research pass on what each state publishes
-   and its terms.
+   rates, stocking) in the build. Research done 2026-10-03
+   (`reference_only/research/research-state-fish-data.md`):
+   - **MidFish** (USGS 2026, CC0, DOI 10.5066/P1337ZQC): survey CPUE and sizes for MN,
+     WI, MI, IA, IL, IN, SD, 1940–2023, over 8,000 lakes; its lake ids join the crosswalk
+     (MN 3,816/3,844, WI 1,345/1,409, MI 423/464). The 8.6 MB CPUE product covers 8
+     species. **Start here; no license risk.**
+   - **MN DNR:** richest (LakeFinder survey JSON by DOW, species list, regulations),
+     but its license bars redistributing the data "in its entirety" for commercial
+     purposes: ship derived summaries only, credit MN DNR, ask before monetizing.
+   - **WI DNR:** open ArcGIS layers by WBIC (stocking, regulations, lake class);
+     disclaimer only. Species abundance only on Find-a-Lake pages; no public CPUE.
+   - **MI DNR:** open ArcGIS layers ("no restrictions") for stocking, contours, trout
+     regs, Fish Atlas; don't scrape michigan.gov (its terms ban it). Stocking ids
+     don't join the crosswalk directly.
 2. **Option B lake coverage:** add outlines for the other ~60,000 named lakes (name,
    area, shape; no depth or trophic data) to the tiles for naming and stratification
    estimates almost everywhere.
@@ -359,17 +396,18 @@ All three have SRI hashes.
    CSV), since LAGOS excludes the Great Lakes.
 4. **Sub-basin naming:** Minnesota DNR `dnr_hydro_features_all` sub-basin polygons,
    showing "Main Lake (Sub-basin)".
-5. **Hour-by-hour bite chart** for the day (weather and oxygen are already hourly).
-6. **Spawn and seasonal alerts:** e.g. the bluegill full-moon window, a turnover
+5. **Spawn and seasonal alerts:** e.g. the bluegill full-moon window, a turnover
    watch from the spot log trend.
-7. **Wikidata enrichment:** alternate names ("Geneva Lake" vs "Lake Geneva") and
+6. **Wikidata enrichment:** alternate names ("Geneva Lake" vs "Lake Geneva") and
    Wikipedia links.
-8. **AI lake intel** (optional): summarized fishing reports per named lake, cached.
+7. **AI lake intel** (optional): summarized fishing reports per named lake, cached.
    Needs a backend.
-9. **Hosting:** a backend for accounts and syncing spots/logs, and possibly an
+8. **Hosting:** a backend for accounts and syncing spots/logs, and possibly an
    Esri key for production map use.
-10. **Thermocline month factor** and a measured-trend turnover confidence score.
-11. **Automated tests** for the models (turnover windows, phase selection, TSI).
+9. **Measured-trend turnover confidence** score from the spot log.
+10. **Day/night preference per phase** for the hourly chart (night bites).
+11. **More tests:** Solunar (needs Astronomy Engine in Node), oxygen estimate, LAGOS tile
+    decoding.
 
 ---
 
@@ -391,3 +429,8 @@ All three have SRI hashes.
   - spot log with temperatures at depth; species seasonal phases (v2 data, Hybrid
     Striped Bass); Where to Look card
   - turnover, phase, spawn-moon and release-warning factors in the rating
+- **v1.5:**
+  - hour-by-hour bite chart (Scoring.scoreHours, js/bitechart.js)
+  - thermocline month factor; no estimated thermocline while the lake is mixed
+  - automated tests (`npm test`)
+  - µTec LLC copyright and "Powered by" branding; LOCUS license confirmed CC BY 4.0
