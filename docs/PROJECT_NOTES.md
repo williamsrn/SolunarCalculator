@@ -130,7 +130,7 @@ All three have SRI hashes.
 | Nominatim | Place search, reverse names | 1 request/s policy. |
 | Overpass API | Lake containing a point | Often overloaded (504s). Only a fallback now. |
 | USGS/EPA Water Quality Portal | Trophic data for lakes without LAGOS data | CSV; CORS OK; filtered to sites on the lake outline. |
-| **LAGOS-US** (EDI) | Lake data file | DEPTH edi.1043.1, LOCUS edi.854.1, LIMNO edi.1439.5, RESERVOIR edi.1016.2. DEPTH, LIMNO and RESERVOIR are marked CC BY 4.0. **The LOCUS license is not yet confirmed** (no license file; the EDI metadata API returned 403); check the EDI page. |
+| **LAGOS-US** (EDI) | Lake data file | DEPTH edi.1043.1, LOCUS edi.854.1, LIMNO edi.1439.5, RESERVOIR edi.1016.2. All four are CC BY 4.0 (from each package's EML "Intellectual Rights"; LOCUS confirmed 2026-10-02 from `locus_metadata.xml`). Credit LAGOS-US in the footer. |
 | MGLP crosswalk (from GLAHF) | LAGOS id ↔ state lake ids | `reference_only/mglp_crosswalks_csv/` (exported with `tools/read_filegdb.py`): WI WBIC, MN DOWLKNUM, MI MDNRID, SD, IA, IN, HydroLAKES. Not used in the app yet. |
 | GLAHF hub (hub.glahf.org) | Great Lakes layers (future) | 187 datasets: spawning atlas, reefs, substrate, bathymetry, temperatures, upwelling. Download **GeoJSON** for spatial layers and **CSV** for tables; avoid Shapefile, KML and Access/FileGDB. |
 
@@ -327,7 +327,6 @@ All three have SRI hashes.
 
 ## 8. Known issues and limits
 
-- **LOCUS license:** unconfirmed. Check edi.854.1 on EDI before public release.
 - **Vermilion depth:** LAGOS says 44 ft, which looks low. The override handles it.
 - **Pins on land or on lakes not in LAGOS:** the 2-mile Water Quality Portal search
   can mix nearby lakes. Option B (all named lakes' outlines) would fix this.
