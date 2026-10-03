@@ -4,3 +4,6 @@
 
 # Local research notes (not part of the app)
 reference_only/
+
+# Build output for debugging (not shipped)
+build/
