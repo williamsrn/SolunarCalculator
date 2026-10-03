@@ -5,6 +5,7 @@ const MapPicker = (() => {
 
     let map = null;
     let marker = null;
+    let lakeOutline = null;
     let onPick = null;
 
     // Leaflet reports longitudes past ±180 once the map is panned around the globe
@@ -64,5 +65,25 @@ const MapPicker = (() => {
         map.setView([lat, lon], Math.max(map.getZoom(), FOCUS_ZOOM));
     }
 
-    return { init, show };
+    // Outlines the matched lake (rings of [lat, lon]; islands are cut out by the even-odd
+    // fill). Not clickable, so taps still drop the pin. Pass null to clear it.
+    function showLakeOutline(rings) {
+        if (!map) return;
+        if (lakeOutline) {
+            lakeOutline.remove();
+            lakeOutline = null;
+        }
+        if (!rings || !rings.length) return;
+        lakeOutline = L.polygon(rings, {
+            interactive: false,
+            fillRule: 'evenodd',
+            color: '#ff7b00',
+            weight: 2,
+            opacity: 0.9,
+            fillColor: '#ff7b00',
+            fillOpacity: 0.08,
+        }).addTo(map);
+    }
+
+    return { init, show, showLakeOutline };
 })();

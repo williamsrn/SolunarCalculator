@@ -1,8 +1,14 @@
-// Lake water quality: trophic state from the Water Quality Portal (USGS/EPA,
-// free, no API key) and a dissolved oxygen estimate from water temperature.
+// Lake water quality: trophic state from LAGOS-US lake data or, for lakes it doesn't
+// cover, the Water Quality Portal (USGS/EPA, free, no API key); and a dissolved oxygen
+// estimate from water temperature.
 const Lake = (() => {
     const WQP_URL = 'https://www.waterqualitydata.us/data';
-    const SEARCH_RADII_MI = [2, 6];
+    const SEARCH_RADIUS_MI = 2;      // without a lake outline, only sites this close to the pin
+    const MAX_LAKE_RADIUS_MI = 30;   // with an outline, search far enough to cover the lake
+    const SITE_SHORE_TOLERANCE_M = 150;
+    // Water this stained is tea-colored (humic); it behaves more like a dystrophic lake
+    const STAINED_COLOR_PCU = 40;
+    const STAINED_DOC_MGL = 10;
     const YEARS_BACK = 10;
     const SITE_TYPE = 'Lake, Reservoir, Impoundment';
     const REQUEST_TIMEOUT_MS = 45000;
@@ -138,13 +144,8 @@ const Lake = (() => {
         return 'hypereutrophic';
     }
 
-    function analyze(rows, stations, lat, lon) {
-        const samples = rows.map(toSample).filter(Boolean);
-        const byKind = kind => samples.filter(s => s.kind === kind);
-
-        const secchi = summerMedian(byKind('secchi'));
-        const chlorophyll = summerMedian(byKind('chlorophyll'));
-        const phosphorus = summerMedian(byKind('phosphorus'));
+    // Carlson TSI from summer medians (clarity m, chlorophyll and phosphorus µg/L)
+    function trophicFrom(secchi, chlorophyll, phosphorus) {
         const tsiParts = {
             secchi: secchi != null ? 60 - 14.41 * Math.log(secchi) : null,
             chlorophyll: chlorophyll != null ? 9.81 * Math.log(chlorophyll) + 30.6 : null,
@@ -164,6 +165,17 @@ const Lake = (() => {
             }
         }
         const tsi = used.length ? used.reduce((a, b) => a + b, 0) / used.length : null;
+        return { tsi, trophicKey: tsi != null ? classify(tsi) : null, hint };
+    }
+
+    function analyze(rows, stations, lat, lon) {
+        const samples = rows.map(toSample).filter(Boolean);
+        const byKind = kind => samples.filter(s => s.kind === kind);
+
+        const secchi = summerMedian(byKind('secchi'));
+        const chlorophyll = summerMedian(byKind('chlorophyll'));
+        const phosphorus = summerMedian(byKind('phosphorus'));
+        const { tsi, trophicKey, hint } = trophicFrom(secchi, chlorophyll, phosphorus);
 
         let nearest = null;
         for (const st of stations) {
@@ -180,8 +192,7 @@ const Lake = (() => {
 
         return {
             found: samples.length > 0,
-            tsi,
-            trophicKey: tsi != null ? classify(tsi) : null,
+            tsi, trophicKey,
             secchi, chlorophyll, phosphorus,
             hint,
             sampleCount: samples.length,
@@ -192,17 +203,56 @@ const Lake = (() => {
         };
     }
 
-    // Searches near the pin first, then wider (a big lake's center can be miles from
-    // any sampling site, at the risk of picking up a neighboring lake instead).
-    async function lookup(lat, lon) {
-        let result = null;
-        for (const radius of SEARCH_RADII_MI) {
-            const params = queryParams(lat, lon, radius);
-            const [rows, stations] = await Promise.all([fetchCsv('Result', params), fetchCsv('Station', params)]);
-            result = { ...analyze(rows, stations, lat, lon), radius, widened: radius !== SEARCH_RADII_MI[0] };
-            if (result.found) break;
+    // Radius (miles) from the pin that covers the whole lake outline
+    function radiusCovering(lat, lon, rings) {
+        let far = 0;
+        for (const ring of rings) for (const [pLat, pLon] of ring) far = Math.max(far, distanceMiles(lat, lon, pLat, pLon));
+        return Math.min(MAX_LAKE_RADIUS_MI, Math.max(1, Math.ceil(far + 0.25)));
+    }
+
+    function siteOnLake(station, rings) {
+        const sLat = parseFloat(station.LatitudeMeasure), sLon = parseFloat(station.LongitudeMeasure);
+        if (!Number.isFinite(sLat) || !Number.isFinite(sLon)) return false;
+        return LakeDB.pointInRings(sLat, sLon, rings) || LakeDB.distanceToRings(sLat, sLon, rings) <= SITE_SHORE_TOLERANCE_M;
+    }
+
+    // With the lake's outline, searches the whole lake but keeps only sampling sites on it,
+    // so neighboring lakes are never mixed in. Without one, uses sites near the pin only.
+    async function lookup(lat, lon, rings = null) {
+        const radius = rings ? radiusCovering(lat, lon, rings) : SEARCH_RADIUS_MI;
+        const params = queryParams(lat, lon, radius);
+        let [rows, stations] = await Promise.all([fetchCsv('Result', params), fetchCsv('Station', params)]);
+        if (rings) {
+            stations = stations.filter(st => siteOnLake(st, rings));
+            const onLake = new Set(stations.map(st => st.MonitoringLocationIdentifier));
+            rows = rows.filter(r => onLake.has(r.MonitoringLocationIdentifier));
         }
-        return result;
+        return { ...analyze(rows, stations, lat, lon), radius, onLakeOnly: !!rings };
+    }
+
+    // Same shape as lookup(), from a LAGOS-US lake record (summer medians, 2000 on)
+    function fromLagos(lagos) {
+        if (lagos.tsi == null) return null;
+        const { tsi, trophicKey, hint } = trophicFrom(lagos.secchiM, lagos.chlaUgL, lagos.tpUgL);
+        const stained = (lagos.colorPcu != null && lagos.colorPcu >= STAINED_COLOR_PCU)
+            || (lagos.docMgL != null && lagos.docMgL >= STAINED_DOC_MGL);
+        const stainNote = stained
+            ? `Tea-colored water (${[lagos.colorPcu != null ? `color ${Math.round(lagos.colorPcu)} PCU` : null,
+                lagos.docMgL != null ? `dissolved organic carbon ${lagos.docMgL.toFixed(1)} mg/L` : null].filter(Boolean).join(', ')}). ` +
+              'Stained lakes act partly dystrophic: shallower thermocline and fish sitting shallower.'
+            : null;
+        return {
+            found: true,
+            tsi, trophicKey,
+            secchi: lagos.secchiM, chlorophyll: lagos.chlaUgL, phosphorus: lagos.tpUgL,
+            hint: [hint, stainNote].filter(Boolean).join(' ') || null,
+            sampleCount: lagos.nSecchi + lagos.nChla + lagos.nTp,
+            siteCount: null,
+            nearest: null,
+            source: 'LAGOS-US (state, federal and volunteer monitoring)',
+            yearRange: lagos.yearFirst ? [lagos.yearFirst, lagos.yearLast] : null,
+            fromLagos: true,
+        };
     }
 
     // --- Dissolved oxygen estimate ---
@@ -235,5 +285,5 @@ const Lake = (() => {
         return { level: 'poor', label: 'Low: fish stressed, bite shuts down' };
     }
 
-    return { TROPHIC, SEARCH_RADII_MI, lookup, estimateOxygen, oxygenStatus };
+    return { TROPHIC, SEARCH_RADIUS_MI, lookup, fromLagos, estimateOxygen, oxygenStatus };
 })();

@@ -8,7 +8,9 @@
     --text-muted: #8b949e;
     --accent-primary: #ff7b00; /* Tactical Amber/Orange */
     --accent-glow: rgba(255, 123, 0, 0.3);
-    --accent-secondary: #00ff41; /* Tactical Green */
+    --accent-secondary: #6dc993; /* Tactical green, muted for the dark theme */
+    --accent-secondary-soft: rgba(109, 201, 147, 0.14);
+    --accent-secondary-line: rgba(109, 201, 147, 0.4);
     --danger: #ff3333;
     
     --font-heading: 'Orbitron', sans-serif;
@@ -35,7 +37,7 @@ body {
     line-height: 1.6;
     background-image: 
         radial-gradient(circle at 15% 50%, rgba(255, 123, 0, 0.05), transparent 25%),
-        radial-gradient(circle at 85% 30%, rgba(0, 255, 65, 0.03), transparent 25%);
+        radial-gradient(circle at 85% 30%, rgba(109, 201, 147, 0.03), transparent 25%);
     min-height: 100vh;
 }
 
@@ -478,10 +480,10 @@ button {
     padding: 2px 8px;
     font-size: 0.7rem;
     text-transform: uppercase;
-    color: var(--bg-base);
-    background: var(--accent-secondary);
+    color: var(--accent-secondary);
+    background: var(--accent-secondary-soft);
+    border: 1px solid var(--accent-secondary-line);
     border-radius: 999px;
-    box-shadow: 0 0 8px rgba(0, 255, 65, 0.4);
 }
 
 .tz-note {
@@ -644,6 +646,41 @@ button {
     border-radius: var(--radius);
     padding: 15px;
     margin-bottom: 15px;
+}
+
+.lagos-lake {
+    background: var(--bg-input);
+    border: 1px solid var(--border-color);
+    border-left: 3px solid var(--accent-primary);
+    border-radius: var(--radius);
+    padding: 15px;
+    margin-bottom: 15px;
+}
+
+.tsi-badge {
+    display: inline-block;
+    vertical-align: middle;
+    margin-left: 6px;
+    padding: 1px 8px;
+    font-size: 0.75rem;
+    color: var(--accent-secondary);
+    background: var(--accent-secondary-soft);
+    border: 1px solid var(--accent-secondary-line);
+    border-radius: 999px;
+}
+
+.lagos-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    margin-top: 10px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.lagos-facts .fact strong {
+    color: var(--text-main);
+    font-weight: 700;
 }
 
 .lake-class {

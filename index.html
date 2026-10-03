@@ -243,10 +243,17 @@
                 <div class="card-header">
                     <h2><span class="icon">🌊</span> WATER BODY</h2>
                 </div>
-                <p class="tz-note" id="lake-status">Drop a pin on a lake to look up water quality samples.</p>
+                <div class="lagos-lake" id="lagos-lake" hidden>
+                    <div class="data-label" id="lagos-label">LAKE DATA (LAGOS-US)</div>
+                    <div class="lake-class"><span id="lagos-name">--</span> <span class="tsi-badge" id="lagos-tsi" hidden></span></div>
+                    <div class="lake-detail" id="lagos-place"></div>
+                    <div class="lagos-facts" id="lagos-facts"></div>
+                </div>
+
+                <p class="tz-note" id="lake-status">Drop a pin on a lake to look up its depth and water quality.</p>
 
                 <div class="lake-summary" id="lake-summary" hidden>
-                    <div class="data-label">FROM WATER QUALITY SAMPLES</div>
+                    <div class="data-label" id="lake-summary-label">FROM WATER QUALITY SAMPLES</div>
                     <div class="lake-class" id="lake-class">--</div>
                     <div class="lake-detail" id="lake-detail"></div>
                     <div class="lake-hint" id="lake-hint" hidden></div>
@@ -257,7 +264,7 @@
                         <div class="input-group">
                             <label for="select-trophic">TROPHIC STATE</label>
                             <select id="select-trophic">
-                                <option value="auto">Auto (from samples)</option>
+                                <option value="auto">From samples (Auto)</option>
                                 <option value="oligotrophic">Oligotrophic: clear, nutrient-poor</option>
                                 <option value="mesotrophic">Mesotrophic: moderate, fairly clear</option>
                                 <option value="eutrophic">Eutrophic: fertile, weedy</option>
@@ -273,6 +280,10 @@
                     </div>
                     <details class="advanced">
                         <summary>ADVANCED</summary>
+                        <div class="input-group">
+                            <label for="input-max-depth">MAX DEPTH (ft)</label>
+                            <input type="number" id="input-max-depth" step="1" min="1" max="2000" placeholder="From a lake map. Overrides the lake data.">
+                        </div>
                         <div class="input-group">
                             <label for="input-measured-do">MEASURED DISSOLVED OXYGEN (mg/L)</label>
                             <input type="number" id="input-measured-do" step="0.1" min="0" max="20" placeholder="From a DO meter. Replaces the estimate.">
@@ -312,6 +323,7 @@
     <script src="js/timezone.js"></script>
     <script src="js/solunar.js"></script>
     <script src="js/weather.js"></script>
+    <script src="js/lakedb.js"></script>
     <script src="js/lake.js"></script>
     <script src="js/species.js"></script>
     <script src="js/scoring.js"></script>

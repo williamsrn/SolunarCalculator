@@ -22,6 +22,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const linkTrophicSearch = $('link-trophic-search');
     const inputWaterTemp = $('input-water-temp');
     const inputMeasuredDo = $('input-measured-do');
+    const inputMaxDepth = $('input-max-depth');
     const inputLocName = $('input-loc-name');
     const selectSpecies = $('select-species');
 
@@ -39,11 +40,26 @@ document.addEventListener('DOMContentLoaded', () => {
         solunar: null,
         weather: null,
         weatherLoading: false,
-        lake: null,
+        lagos: null,        // { lake, onShore, distanceM } from the LAGOS-US lake data, or null
+        lagosLoading: false,
+        lake: null,         // trophic state / water quality summary
         lakeLoading: false,
         rating: null,
     };
     const SPECIES_STORAGE_KEY = 'solunar.species';
+    const FT_PER_M = 3.28084;
+    const ACRES_PER_HA = 2.47105;
+    // LAGOS-US classes: RSVR_A = human-made or a lake heavily altered by a large dam;
+    // RSVR_B = human-made (angular shape, no stream connection)
+    const RESERVOIR_LABELS = { NL: 'Natural lake', RSVR_A: 'Dammed lake or reservoir', RSVR_B: 'Human-made reservoir' };
+    const CONNECTIVITY_LABELS = {
+        Isolated: 'No inlet or outlet streams',
+        Headwater: 'Outlet stream only',
+        Drainage: 'Streams flow in and out',
+        DrainageLk: 'Streams flow in and out (lakes upstream)',
+        Terminal: 'Inlet streams only',
+        TerminalLk: 'Inlet streams only (lakes upstream)',
+    };
     // Bumped on every location change so late responses for an old location are ignored
     let locationToken = 0;
 
@@ -91,14 +107,17 @@ document.addEventListener('DOMContentLoaded', () => {
         selectTrophic.value = spot && spot.trophic ? spot.trophic : 'auto';
         inputWaterTemp.value = '';
         inputMeasuredDo.value = '';
+        inputMaxDepth.value = spot && spot.maxDepthFt ? spot.maxDepthFt : '';
 
         if (source !== 'map') MapPicker.show(lat, lon);
+        MapPicker.showLakeOutline(null);
 
         const token = ++locationToken;
         updateSolunar();
         loadWeather();
-        loadLake(token);
-        if (reverse) nameLocation(token);
+        const lagos = loadLagos(token);
+        loadLake(token, lagos);
+        if (reverse) nameLocation(token, lagos);
     }
 
     function setPlaceName(name, region) {
@@ -127,7 +146,15 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    async function nameLocation(token) {
+    async function nameLocation(token, lagosPromise) {
+        // A pin on a LAGOS lake is named from the lake data; no network lookup needed
+        const match = await lagosPromise;
+        if (token !== locationToken) return;
+        if (match && match.lake.name) {
+            setStatus('');
+            if (!state.nameEdited) setPlaceName(match.lake.name, match.lake.stateName || '');
+            return;
+        }
         try {
             const place = await Geocode.reverse(state.lat, state.lon);
             if (token !== locationToken) return;
@@ -233,6 +260,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const spot = Spots.add({
             name, region: state.region, lat: state.lat, lon: state.lon,
             trophic: selectTrophic.value,
+            maxDepthFt: parseFloat(inputMaxDepth.value) || null,
         });
         if (!spot) {
             showError('Could not save the spot. Browser storage may be disabled.');
@@ -537,12 +565,106 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // --- Water body ---
-    async function loadLake(token) {
+    async function loadLagos(token) {
+        state.lagos = null;
+        state.lagosLoading = true;
+        renderLagos();
+        let match = null;
+        try {
+            match = await LakeDB.lakeAt(state.lat, state.lon);
+        } catch (e) {
+            console.warn('Lake data unavailable', e);
+        }
+        if (token !== locationToken) return null;
+        state.lagos = match;
+        state.lagosLoading = false;
+        MapPicker.showLakeOutline(match ? match.lake.rings : null);
+        renderLagos();
+        return match;
+    }
+
+    // Effective max depth in feet: the user's entry beats the lake data
+    function maxDepthFt() {
+        const typed = parseFloat(inputMaxDepth.value);
+        if (Number.isFinite(typed) && typed > 0) return { ft: typed, source: 'entered' };
+        const lake = state.lagos && state.lagos.lake;
+        if (lake && lake.maxDepthM != null) return { ft: lake.maxDepthM * FT_PER_M, source: 'lagos' };
+        return null;
+    }
+
+    function renderLagos() {
+        const box = $('lagos-lake');
+        const facts = $('lagos-facts');
+        const match = state.lagos;
+        if (state.lat === null || state.lagosLoading) {
+            box.hidden = true;
+            return;
+        }
+        box.hidden = false;
+        if (!match) {
+            valText('lagos-name', 'Not in the LAGOS-US lake data');
+            valText('lagos-place', 'It covers about 23,500 US lakes with a measured depth or water quality data. '
+                + 'Enter the max depth under Advanced if you know it.');
+            facts.replaceChildren(...factItems([depthFact()].filter(Boolean)));
+            return;
+        }
+
+        const lake = match.lake;
+        valText('lagos-name', lake.name || 'Unnamed lake');
+        const place = [lake.county ? `${lake.county} County` : null, lake.stateName].filter(Boolean).join(', ');
+        const kind = RESERVOIR_LABELS[lake.reservoir];
+        const shore = match.onShore ? `Pin is ${Math.round(match.distanceM * FT_PER_M)} ft off the shoreline` : null;
+        valText('lagos-place', [place, kind, shore].filter(Boolean).join(' · '));
+
+        const items = [depthFact()];
+        if (lake.meanDepthM != null) items.push([`${Math.round(lake.meanDepthM * FT_PER_M)} ft`, 'mean depth']);
+        if (lake.areaHa != null) items.push([Math.round(lake.areaHa * ACRES_PER_HA).toLocaleString(), 'acres']);
+        if (lake.lengthM != null) items.push([`${(lake.lengthM / 1609.34).toFixed(1)} mi`, 'long']);
+        if (lake.elevationM != null) items.push([`${Math.round(lake.elevationM * FT_PER_M).toLocaleString()} ft`, 'elevation']);
+        if (lake.shorelineDev != null && lake.shorelineDev >= 3) items.push(['Irregular', 'shoreline (many bays and arms)']);
+        if (CONNECTIVITY_LABELS[lake.connectivity]) items.push([CONNECTIVITY_LABELS[lake.connectivity], '']);
+        facts.replaceChildren(...factItems(items.filter(Boolean)));
+    }
+
+    function depthFact() {
+        const depth = maxDepthFt();
+        const lake = state.lagos && state.lagos.lake;
+        if (!depth) return ['Not measured', 'max depth'];
+        if (depth.source === 'entered' && lake && lake.maxDepthM != null) {
+            return [`${Math.round(depth.ft)} ft`, `max depth (your entry; lake data says ${Math.round(lake.maxDepthM * FT_PER_M)} ft)`];
+        }
+        return [`${Math.round(depth.ft)} ft`, depth.source === 'entered' ? 'max depth (your entry)' : 'max depth'];
+    }
+
+    function factItems(items) {
+        return items.map(([value, label]) => {
+            const el = document.createElement('span');
+            el.className = 'fact';
+            const strong = document.createElement('strong');
+            strong.textContent = value;
+            el.append(strong);
+            if (label) el.append(document.createTextNode(` ${label}`));
+            return el;
+        });
+    }
+
+    async function loadLake(token, lagosPromise) {
         state.lake = null;
         state.lakeLoading = true;
         renderLake();
+        const match = await lagosPromise;
+        if (token !== locationToken) return;
+
+        // LAGOS-US already has summer water quality for most lakes it covers
+        const fromLagos = match ? Lake.fromLagos(match.lake) : null;
+        if (fromLagos) {
+            state.lake = fromLagos;
+            state.lakeLoading = false;
+            renderLake();
+            return;
+        }
         try {
-            const lake = await Lake.lookup(state.lat, state.lon);
+            const lake = await Lake.lookup(state.lat, state.lon, match ? match.lake.rings : null);
             if (token !== locationToken) return;
             state.lake = lake;
         } catch (e) {
@@ -565,21 +687,28 @@ document.addEventListener('DOMContentLoaded', () => {
         const summary = $('lake-summary');
         summary.hidden = true;
 
-        const autoLabel = lake && lake.trophicKey ? Lake.TROPHIC[lake.trophicKey].label : state.lakeLoading ? 'looking up...' : 'no data';
-        selectTrophic.options[0].textContent = `Auto (${autoLabel})`;
+        const autoLabel = lake && lake.trophicKey ? Lake.TROPHIC[lake.trophicKey].label : state.lakeLoading ? 'Looking up...' : 'No data';
+        selectTrophic.options[0].textContent = `${autoLabel} (Auto)`;
+
+        // TSI next to the lake name, whichever source it came from
+        const tsiBadge = $('lagos-tsi');
+        tsiBadge.hidden = !(lake && lake.tsi != null);
+        if (!tsiBadge.hidden) tsiBadge.textContent = `TSI ${Math.round(lake.tsi)}`;
 
         if (state.lat === null) {
-            status.textContent = 'Drop a pin on a lake to look up water quality samples.';
+            status.textContent = 'Drop a pin on a lake to look up its depth and water quality.';
         } else if (state.lakeLoading) {
-            status.textContent = 'Looking up water quality samples...';
+            status.textContent = 'Looking up water quality...';
         } else if (!lake || lake.error) {
             status.textContent = 'Water quality lookup failed. Pick the trophic state manually or look it up.';
         } else if (!lake.found) {
-            status.textContent = `No lake sampling data within ${lake.radius} miles of the pin. Pick the trophic state manually or look it up.`;
+            status.textContent = lake.onLakeOnly
+                ? 'No water quality samples from this lake. Pick the trophic state manually or look it up.'
+                : `No lake sampling data within ${lake.radius} miles of the pin. Pick the trophic state manually or look it up.`;
         } else {
-            status.textContent = lake.widened
-                ? `Nothing sampled within ${Lake.SEARCH_RADII_MI[0]} miles, so this uses sites up to ${lake.radius} miles away. Check the nearest site below is your lake.`
-                : 'Water quality samples found near the pin.';
+            status.textContent = lake.fromLagos ? 'Water quality from the LAGOS-US lake data.'
+                : lake.onLakeOnly ? 'Water quality samples from sites on this lake (Water Quality Portal).'
+                : 'Water quality samples found near the pin (Water Quality Portal).';
             renderLakeSummary(lake);
             summary.hidden = false;
         }
@@ -587,6 +716,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function renderLakeSummary(lake) {
+        valText('lake-summary-label', lake.fromLagos ? 'SUMMER WATER SAMPLES (LAGOS-US)' : 'FROM WATER QUALITY SAMPLES');
         valText('lake-class', lake.trophicKey
             ? `${Lake.TROPHIC[lake.trophicKey].label} (TSI ${Math.round(lake.tsi)})`
             : 'Not enough data to classify');
@@ -597,7 +727,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (lake.chlorophyll != null) details.push(`chlorophyll ${lake.chlorophyll.toFixed(1)} µg/L`);
         if (lake.phosphorus != null) details.push(`phosphorus ${Math.round(lake.phosphorus)} µg/L`);
         const years = lake.yearRange ? (lake.yearRange[0] === lake.yearRange[1] ? `${lake.yearRange[0]}` : `${lake.yearRange[0]}–${lake.yearRange[1]}`) : '';
-        details.push(`${lake.sampleCount} samples from ${lake.siteCount} site${lake.siteCount === 1 ? '' : 's'}${years ? `, ${years}` : ''}`);
+        details.push(lake.siteCount != null
+            ? `${lake.sampleCount} samples from ${lake.siteCount} site${lake.siteCount === 1 ? '' : 's'}${years ? `, ${years}` : ''}`
+            : `${lake.sampleCount} summer readings${years ? `, ${years}` : ''}`);
         if (lake.nearest) details.push(`Nearest site: ${lake.nearest.name} (${lake.nearest.miles.toFixed(1)} mi)`);
         if (lake.source) details.push(`Source: ${lake.source}`);
         valText('lake-detail', details.join(' · '));
@@ -724,6 +856,10 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     inputWaterTemp.addEventListener('input', renderOxygen);
     inputMeasuredDo.addEventListener('input', renderOxygen);
+    inputMaxDepth.addEventListener('input', renderLagos);
+    inputMaxDepth.addEventListener('change', () => {
+        if (state.spot) Spots.update(state.spot.id, { maxDepthFt: parseFloat(inputMaxDepth.value) || null });
+    });
     inputLocName.addEventListener('input', () => {
         state.nameEdited = true;
         setStatus('');
