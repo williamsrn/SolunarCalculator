@@ -149,6 +149,31 @@ const Scoring = (() => {
         return factor(mult, `Water ${t}°F: colder than ideal (${optimalMin}–${optimalMax}°F)`);
     }
 
+    // With seasonal phases, the phase's activity replaces the optimal-range rule;
+    // lethal water is still a hard stop
+    function seasonalFactor(species, seasonPhase, tempF) {
+        const t = Math.round(tempF);
+        const lethal = species.waterTempF.lethalMax;
+        if (!species.deepWater && lethal != null && tempF >= lethal) {
+            return { mult: 0, text: `Water ${t}°F is at or above the ${lethal}°F limit: fish are stressed, not feeding`, kind: 'veto' };
+        }
+        return factor(seasonPhase.activity, `${seasonPhase.name} (${t}°F water)`);
+    }
+
+    function releaseWarning(species, tempF) {
+        if (!species.releaseWarningF || tempF < species.releaseWarningF) return null;
+        return { mult: 1, text: `Water ${Math.round(tempF)}°F: caught-and-released fish often die this warm; consider another species`, kind: 'down' };
+    }
+
+    // Bluegill/redear bed around the full moon once water is in the spawn band
+    function spawnMoonFactor(species, seasonPhase, phase) {
+        const bonus = species.spawnMoonBonus;
+        if (!bonus || !seasonPhase || seasonPhase.name !== bonus.phase) return null;
+        const d = phase.daysFromFull; // negative = full moon ahead
+        if (d < -bonus.daysBefore || d > bonus.daysAfter) return null;
+        return factor(bonus.bonus, 'Full-moon spawning timing: beds peak around now');
+    }
+
     function oxygenFactor(species, mgL, source) {
         const min = species.oxygen.minMgL;
         const text = `Oxygen ${fmt(mgL, 1)} mg/L (${source})`;
@@ -190,12 +215,19 @@ const Scoring = (() => {
         const clearness = skyHour && skyHour.cloud != null ? 1 - skyHour.cloud / 100 : 0.7;
         add(fullMoonFactor(species, ctx.phase, isDay, clearness));
 
+        if (ctx.waterTempF != null && ctx.seasonPhase) {
+            add(seasonalFactor(species, ctx.seasonPhase, ctx.waterTempF));
+            add(releaseWarning(species, ctx.waterTempF));
+        }
+        add(spawnMoonFactor(species, ctx.seasonPhase, ctx.phase));
+        add(ctx.turnover);
+
         if (species.deepWater) {
-            if (ctx.waterTempF != null || ctx.oxygen) {
-                factors.push({ mult: 1, text: 'Lives deep in summer, so surface temperature and oxygen are ignored', kind: 'info' });
+            if (ctx.oxygen) {
+                factors.push({ mult: 1, text: 'Lives deep in summer, so surface oxygen is ignored', kind: 'info' });
             }
         } else {
-            if (ctx.waterTempF != null) add(temperatureFactor(species, ctx.waterTempF));
+            if (ctx.waterTempF != null && !ctx.seasonPhase) add(temperatureFactor(species, ctx.waterTempF));
             if (ctx.oxygen) {
                 const mgL = ctx.oxygen.measured != null
                     ? ctx.oxygen.measured
@@ -221,7 +253,9 @@ const Scoring = (() => {
 
     /**
      * input: { species, solunar (Solunar.computeDay result), day, tz, weather,
-     *          waterTempF, oxygen: { measured } | { estimate } | null }
+     *          waterTempF, oxygen: { measured } | { estimate } | null,
+     *          seasonPhase (species phase for the water temperature) | null,
+     *          turnover (Turnover.factor result) | null }
      */
     function scoreDay(input) {
         const { species, solunar, day, weather } = input;

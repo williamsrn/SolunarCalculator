@@ -39,5 +39,47 @@ const Spots = (() => {
         write(list().filter(s => s.id !== id));
     }
 
-    return { list, get, add, update, remove };
+    // --- Reading log (per spot) ---
+    // Entry: { id, date: 'YYYY-MM-DD', time, surfaceF, profile: [{ depthFt, tempF, doMgL }],
+    //          thermoclineFt, notes }
+    function addReading(spotId, reading) {
+        const spot = get(spotId);
+        if (!spot) return null;
+        const entry = { ...reading, id: Date.now().toString(36) };
+        const log = [...(spot.log || []), entry].sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
+        update(spotId, { log });
+        return entry;
+    }
+
+    function removeReading(spotId, readingId) {
+        const spot = get(spotId);
+        if (spot) update(spotId, { log: (spot.log || []).filter(r => r.id !== readingId) });
+    }
+
+    const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+
+    // Most recent reading on or before the date, within maxDays (optionally only ones with a field)
+    function latestReading(spot, dateStr, maxDays, has = null) {
+        const log = (spot && spot.log) || [];
+        for (let i = log.length - 1; i >= 0; i--) {
+            const r = log[i];
+            const age = daysBetween(r.date, dateStr);
+            if (age < 0) continue;
+            if (age > maxDays) break;
+            if (!has || has(r)) return { ...r, ageDays: age };
+        }
+        return null;
+    }
+
+    // 'warming' / 'cooling' from surface readings in the two weeks up to the date, or null
+    function trend(spot, dateStr) {
+        const recent = ((spot && spot.log) || []).filter(r => Number.isFinite(r.surfaceF)
+            && daysBetween(r.date, dateStr) >= 0 && daysBetween(r.date, dateStr) <= 14);
+        if (recent.length < 2) return null;
+        const change = recent[recent.length - 1].surfaceF - recent[0].surfaceF;
+        if (Math.abs(change) < 2) return null;
+        return change > 0 ? 'warming' : 'cooling';
+    }
+
+    return { list, get, add, update, remove, addReading, removeReading, latestReading, trend };
 })();

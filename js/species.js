@@ -1,7 +1,9 @@
 // Species profiles from data/species.json (see data/README.md for the fields).
 const Species = (() => {
     const DATA_URL = 'data/species.json';
-    const SECTIONS = ['lunar', 'pressure', 'wind', 'light', 'waterTempF', 'oxygen'];
+    const SECTIONS = ['lunar', 'pressure', 'wind', 'light', 'waterTempF', 'oxygen', 'turnover'];
+    const DIRECTIONS = ['warming', 'cooling', 'any'];
+    const TURNOVER_EFFECTS = ['full', 'twoThirds', 'half', 'none', 'positive', 'scatterThenBreakout'];
 
     // Used when species.json can't be loaded, and to fill any setting the file's
     // defaults leave out
@@ -12,6 +14,9 @@ const Species = (() => {
         light: { lowLightPreference: 0.4 },
         waterTempF: { optimalMin: 60, optimalMax: 78, lethalMax: 90 },
         oxygen: { minMgL: 4.0 },
+        turnover: { effect: 'full' },
+        phases: [],
+        conditions: {},
     };
     const GENERAL = { id: 'general', name: 'General (all species)', group: 'General', notes: 'Built-in settings.' };
 
@@ -32,12 +37,16 @@ const Species = (() => {
     function resolve(entry) {
         const profile = { ...entry };
         for (const section of SECTIONS) profile[section] = { ...defaults[section], ...(entry[section] || {}) };
+        profile.phases = entry.phases || defaults.phases || [];
+        profile.conditions = { ...(defaults.conditions || {}), ...(entry.conditions || {}) };
         return profile;
     }
 
     function mergeDefaults(fileDefaults = {}) {
         const merged = {};
         for (const section of SECTIONS) merged[section] = { ...BUILT_IN_DEFAULTS[section], ...(fileDefaults[section] || {}) };
+        merged.phases = fileDefaults.phases || [];
+        merged.conditions = fileDefaults.conditions || {};
         return merged;
     }
 
@@ -60,6 +69,19 @@ const Species = (() => {
                     problems.push(`${label}: ${section}.${field} = ${value} is outside ${min} to ${max}`);
                 }
             }
+            if (!TURNOVER_EFFECTS.includes(p.turnover.effect)) {
+                problems.push(`${label}: turnover.effect must be one of ${TURNOVER_EFFECTS.join(', ')}`);
+            }
+            (p.phases || []).forEach((ph, j) => {
+                const at = `${label}: phase ${j + 1}${ph.name ? ` (${ph.name})` : ''}`;
+                if (!ph.name) problems.push(`${at}: missing "name"`);
+                if (typeof ph.activity !== 'number' || ph.activity < 0 || ph.activity > 2) problems.push(`${at}: activity must be a number from 0 to 2`);
+                if (ph.turnover) return; // chosen by the turnover model, not by temperature
+                if (typeof ph.tempMinF !== 'number' || typeof ph.tempMaxF !== 'number' || ph.tempMinF > ph.tempMaxF) {
+                    problems.push(`${at}: tempMinF and tempMaxF must be numbers with min <= max`);
+                }
+                if (!DIRECTIONS.includes(ph.direction)) problems.push(`${at}: direction must be warming, cooling or any`);
+            });
             const { wind, waterTempF } = p;
             if (wind.idealMinMph > wind.idealMaxMph) problems.push(`${label}: wind.idealMinMph is above idealMaxMph`);
             if (wind.idealMaxMph > wind.maxMph) problems.push(`${label}: wind.idealMaxMph is above maxMph`);
@@ -95,9 +117,32 @@ const Species = (() => {
         return profiles;
     }
 
+    /**
+     * The species' seasonal phase for a surface temperature. season is 'warming' or
+     * 'cooling'; turningOver selects the phase marked "turnover". Phases tied to the
+     * season win over "any" ones where bands overlap; outside every band, the nearest.
+     */
+    function phaseFor(profile, tempF, season, turningOver = false) {
+        const phases = profile.phases || [];
+        if (!phases.length || tempF == null) return null;
+        if (turningOver) {
+            const turnover = phases.find(p => p.turnover);
+            if (turnover) return turnover;
+        }
+        const candidates = phases.filter(p => !p.turnover && (p.direction === 'any' || p.direction === season));
+        const inside = candidates.filter(p => tempF >= p.tempMinF && tempF <= p.tempMaxF);
+        if (inside.length) return inside.find(p => p.direction === season) || inside[0];
+        let best = null, bestGap = Infinity;
+        for (const p of candidates) {
+            const gap = tempF < p.tempMinF ? p.tempMinF - tempF : tempF - p.tempMaxF;
+            if (gap < bestGap) { best = p; bestGap = gap; }
+        }
+        return best;
+    }
+
     function get(id) {
         return profiles.find(p => p.id === id) || profiles[0];
     }
 
-    return { load, list, get };
+    return { load, list, get, phaseFor };
 })();

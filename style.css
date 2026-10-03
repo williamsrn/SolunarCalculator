@@ -772,3 +772,95 @@ footer .credits {
         grid-template-columns: 1fr;
     }
 }
+
+/* Advanced: temperatures at depth and the spot log */
+.btn-small {
+    padding: 4px 10px;
+    font-size: 0.75rem;
+    align-self: flex-start;
+}
+
+.profile-table {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.profile-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr auto;
+    gap: 6px;
+}
+
+.profile-row input {
+    padding: 6px 8px;
+    min-width: 0;
+}
+
+.advanced[open] > *:not(summary) + *:not(summary) {
+    margin-top: 12px;
+}
+
+.spot-log {
+    border-top: 1px solid var(--border-color);
+    padding-top: 10px;
+}
+
+.log-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 6px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.log-list li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Lake layers and turnover */
+.layers-display {
+    background: var(--bg-input);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    padding: 15px;
+    margin-bottom: 15px;
+}
+
+/* Where to look */
+.where-phase {
+    margin-bottom: 10px;
+}
+
+.where-grid {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 6px 14px;
+    font-size: 0.9rem;
+}
+
+.where-grid dt {
+    font-family: var(--font-heading);
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    padding-top: 2px;
+}
+
+.where-grid dd {
+    color: var(--text-main);
+}
+
+.where-note {
+    margin-top: 10px;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+.where-warn {
+    color: var(--accent-primary);
+}

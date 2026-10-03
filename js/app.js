@@ -23,6 +23,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const inputWaterTemp = $('input-water-temp');
     const inputMeasuredDo = $('input-measured-do');
     const inputMaxDepth = $('input-max-depth');
+    const inputTurnoverTemp = $('input-turnover-temp');
+    const inputThermocline = $('input-thermocline');
+    const profileRows = $('profile-rows');
+    const inputReadingNotes = $('input-reading-notes');
     const inputLocName = $('input-loc-name');
     const selectSpecies = $('select-species');
 
@@ -45,7 +49,10 @@ document.addEventListener('DOMContentLoaded', () => {
         lake: null,         // trophic state / water quality summary
         lakeLoading: false,
         rating: null,
+        layers: null,       // Turnover.assess result: stratification, thermocline, turnover phase
     };
+    const LOG_TEMP_DAYS = 2;     // a logged surface temp counts for the selected date this long
+    const LOG_PROFILE_DAYS = 10; // a logged depth reading stays useful this long
     const SPECIES_STORAGE_KEY = 'solunar.species';
     const FT_PER_M = 3.28084;
     const ACRES_PER_HA = 2.47105;
@@ -108,6 +115,12 @@ document.addEventListener('DOMContentLoaded', () => {
         inputWaterTemp.value = '';
         inputMeasuredDo.value = '';
         inputMaxDepth.value = spot && spot.maxDepthFt ? spot.maxDepthFt : '';
+        inputTurnoverTemp.value = spot && spot.turnoverTempF ? spot.turnoverTempF : '';
+        inputThermocline.value = '';
+        inputReadingNotes.value = '';
+        profileRows.replaceChildren();
+        valText('reading-status', '');
+        renderLog();
 
         if (source !== 'map') MapPicker.show(lat, lon);
         MapPicker.showLakeOutline(null);
@@ -261,6 +274,7 @@ document.addEventListener('DOMContentLoaded', () => {
             name, region: state.region, lat: state.lat, lon: state.lon,
             trophic: selectTrophic.value,
             maxDepthFt: parseFloat(inputMaxDepth.value) || null,
+            turnoverTempF: parseFloat(inputTurnoverTemp.value) || null,
         });
         if (!spot) {
             showError('Could not save the spot. Browser storage may be disabled.');
@@ -376,20 +390,75 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // --- Rating ---
+    function savedSpot() {
+        return state.spot ? Spots.get(state.spot.id) : null;
+    }
+
+    // Surface temperature: typed in, else a reading logged for this spot within a couple of days
+    function currentSurfaceTemp() {
+        const typed = parseFloat(inputWaterTemp.value);
+        if (Number.isFinite(typed)) return { value: typed, source: 'entered' };
+        const logged = Spots.latestReading(savedSpot(), inputDate.value, LOG_TEMP_DAYS, r => Number.isFinite(r.surfaceF));
+        return logged ? { value: logged.surfaceF, source: 'log', date: logged.date } : null;
+    }
+
+    // Temperatures at depth: the rows being entered, else the spot's latest logged reading
+    function currentProfile() {
+        const rows = readProfileRows();
+        if (rows.length >= 2) return { summary: Turnover.profileSummary(rows), source: 'entered' };
+        const logged = Spots.latestReading(savedSpot(), inputDate.value, LOG_PROFILE_DAYS, r => (r.profile || []).length >= 2);
+        return logged ? { summary: Turnover.profileSummary(logged.profile), source: 'log', date: logged.date } : null;
+    }
+
+    function lakeElevationM() {
+        if (state.weather && state.weather.elevation != null) return state.weather.elevation;
+        const lake = state.lagos && state.lagos.lake;
+        return lake && lake.elevationM != null ? lake.elevationM : null;
+    }
+
     function oxygenInput() {
         const measured = parseFloat(inputMeasuredDo.value);
         if (Number.isFinite(measured) && measured >= 0) return { measured };
-        const tempF = parseFloat(inputWaterTemp.value);
-        const trophicKey = effectiveTrophic();
-        if (!Number.isFinite(tempF) || !trophicKey) return null;
-        const elevation = state.weather && state.weather.elevation != null ? state.weather.elevation : 0;
-        return { estimate: Lake.estimateOxygen(tempF, elevation, trophicKey) };
+        const temp = currentSurfaceTemp();
+        const trophic = effectiveTrophic();
+        if (!temp || !trophic) return null;
+        return { estimate: Lake.estimateOxygen(temp.value, lakeElevationM() || 0, trophic) };
+    }
+
+    function assessLayers() {
+        if (state.lat === null || !state.day) return null;
+        const lake = state.lagos && state.lagos.lake;
+        const depth = maxDepthFt();
+        const temp = currentSurfaceTemp();
+        const profile = currentProfile();
+        const loggedThermocline = Spots.latestReading(savedSpot(), inputDate.value, LOG_PROFILE_DAYS, r => Number.isFinite(r.thermoclineFt));
+        return Turnover.assess({
+            lat: state.lat,
+            date: state.day.noon,
+            surfaceF: temp ? temp.value : null,
+            trend: Spots.trend(savedSpot(), inputDate.value),
+            maxDepthFt: depth ? depth.ft : null,
+            areaHa: lake ? lake.areaHa : null,
+            lengthM: lake ? lake.lengthM : null,
+            trophic: effectiveTrophic(),
+            profile: profile ? profile.summary : null,
+            turnoverOverrideF: parseFloat(inputTurnoverTemp.value) || null,
+            thermoclineOverrideFt: parseFloat(inputThermocline.value) || (loggedThermocline ? loggedThermocline.thermoclineFt : null),
+        });
     }
 
     function updateRating() {
         if (!state.solunar) return;
         const species = currentSpecies();
-        const waterTempF = parseFloat(inputWaterTemp.value);
+        const temp = currentSurfaceTemp();
+        const layers = assessLayers();
+        state.layers = layers;
+        renderLayers(layers);
+
+        const surfaceF = temp ? temp.value : layers && layers.surfaceF != null ? layers.surfaceF : null;
+        const season = layers ? layers.season : Turnover.seasonFromDate(state.day.noon, state.lat);
+        const seasonPhase = Species.phaseFor(species, surfaceF, season, !!layers && layers.phase === 'turnover');
+        const turnover = layers ? Turnover.factor(layers, species, effectiveTrophic()) : null;
         let rating;
         try {
             rating = Scoring.scoreDay({
@@ -398,8 +467,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 day: state.day,
                 tz: state.tz,
                 weather: state.weather,
-                waterTempF: Number.isFinite(waterTempF) ? waterTempF : null,
+                waterTempF: surfaceF,
                 oxygen: oxygenInput(),
+                seasonPhase,
+                turnover,
             });
         } catch (e) {
             console.error(e);
@@ -408,6 +479,218 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         state.rating = rating;
         renderRating(rating, species);
+        renderWhereToLook(species, seasonPhase, surfaceF, season, layers, rating);
+    }
+
+    // --- Lake layers & turnover ---
+    function renderLayers(layers) {
+        const box = $('layers-display');
+        box.hidden = !layers;
+        if (!layers) return;
+        valText('layers-label', layers.label);
+        const s = layers.stratification;
+        const details = [];
+        const strat = {
+            stratified: 'Stratifies in summer',
+            intermittent: 'May stratify on and off in summer',
+            mixed: 'Mixes all summer (no lasting thermocline)',
+            unknown: `Depth unknown: about ${Math.round(s.probability * 100)}% of lakes like this stratify`,
+        }[s.cls];
+        details.push(`${strat} (${s.basis})`);
+        if (layers.thermoclineFt) details.push(`Thermocline ~${layers.thermoclineFt} ft (${layers.thermoclineSource})`);
+        if (s.cls !== 'mixed') {
+            const own = parseFloat(inputTurnoverTemp.value) ? 'your value' : 'estimate for this latitude and depth';
+            details.push(`Fall turnover around ${Math.round(layers.turnoverTempF)}°F, likely ${Math.round(layers.window[0])}–${Math.round(layers.window[1])}°F (${own})`);
+        }
+        const trendNote = Spots.trend(savedSpot(), inputDate.value) ? ' (from your log)' : '';
+        details.push(`Water ${layers.season === 'warming' ? 'warming (spring and summer)' : 'cooling (fall)'}${trendNote}`);
+        if (layers.measured) details.push('Using your temperatures at depth');
+        valText('layers-detail', details.join(' · '));
+    }
+
+    // --- Where to look ---
+    function renderWhereToLook(species, seasonPhase, surfaceF, season, layers, rating) {
+        const body = $('where-body');
+        const status = $('where-status');
+        if (!seasonPhase || surfaceF == null) {
+            body.hidden = true;
+            status.hidden = false;
+            status.textContent = 'Enter the surface water temperature (Water Body card) to see the seasonal pattern for the target species.';
+            return;
+        }
+        status.hidden = true;
+        body.hidden = false;
+        valText('where-phase', `${species.name}: ${seasonPhase.name}`);
+        valText('where-season', `${Math.round(surfaceF)}°F · ${season}`);
+
+        let depth = seasonPhase.depthFt;
+        const band = seasonPhase.thermocline;
+        if (band && layers && layers.thermoclineFt && layers.stratification.cls !== 'mixed') {
+            const th = layers.thermoclineFt;
+            const maxFt = maxDepthFt();
+            let lo = Math.max(1, th - (band.aboveFt || 0));
+            let hi = th + (band.belowFt || 0);
+            if (maxFt) hi = Math.min(hi, Math.round(maxFt.ft));
+            depth += ` · Here: about ${lo}–${hi} ft (thermocline ~${th} ft, ${layers.thermoclineSource})`;
+        }
+        // Typical depths can exceed a shallow lake's depth
+        const lakeMax = maxDepthFt();
+        const deepest = Math.max(0, ...(seasonPhase.depthFt.match(/\d+/g) || []).map(Number));
+        if (lakeMax && deepest > lakeMax.ft) {
+            depth += ` · This lake is only about ${Math.round(lakeMax.ft)} ft deep, so look in its deepest water`;
+        }
+        valText('where-depth', depth);
+        valText('where-where', seasonPhase.where);
+        valText('where-when', seasonPhase.when);
+        valText('where-mood', seasonPhase.mood);
+
+        const bigFish = $('where-bigfish');
+        bigFish.hidden = !seasonPhase.bigFish;
+        bigFish.textContent = seasonPhase.bigFish ? `Big fish: ${seasonPhase.bigFish}` : '';
+        $('where-regs').hidden = !seasonPhase.closedSeason;
+
+        const extras = [];
+        if (seasonPhase.notes) extras.push(seasonPhase.notes);
+        if (layers && layers.phase === 'turnover') {
+            extras.push('During turnover: fish shallow water (5 ft or less), windy banks and inflows; avoid murky, smelly water; try a part of the lake that has already turned or hasn\'t yet; cover water with moving baits.');
+        }
+        const extra = $('where-extra');
+        extra.hidden = !extras.length;
+        extra.textContent = extras.join(' ');
+
+        $('where-conditions').replaceChildren(...conditionTips(species, layers, rating).map(([label, text]) => {
+            const li = document.createElement('li');
+            li.className = 'factor factor-info';
+            const icon = document.createElement('span');
+            icon.className = 'factor-icon';
+            icon.textContent = '•';
+            const strong = document.createElement('strong');
+            strong.textContent = `${label}: `;
+            li.append(icon, strong, document.createTextNode(text));
+            return li;
+        }));
+    }
+
+    // The species' condition notes that apply to today's weather and this lake
+    function conditionTips(species, layers, rating) {
+        const c = species.conditions || {};
+        const tips = [];
+        const summary = state.weather && state.weather.hours && state.day ? Weather.summarizeDay(state.weather, state.day) : null;
+        if (summary) {
+            if (c.sun && summary.cloudAvg != null) tips.push([summary.cloudAvg < 40 ? 'Bright day' : summary.cloudAvg > 70 ? 'Overcast' : 'Sun and cloud', c.sun]);
+            if (c.wind && summary.windMax != null && summary.windMax >= Math.max(5, species.wind.idealMinMph)) tips.push([`Wind ${Math.round(summary.windMax)} mph ${summary.windDir}`, c.wind]);
+            const trend = Weather.pressureTrend(state.weather, state.day.noon);
+            if (c.front && trend && Math.abs(trend.change) >= 0.02) tips.push([trend.change > 0 ? 'Pressure rising' : 'Pressure falling', c.front]);
+            if (c.rain && summary.precipTotal >= 0.1) tips.push(['Rain', c.rain]);
+        }
+        const best = rating && rating.best;
+        const solunar = state.solunar;
+        if (c.night && best && solunar && solunar.sunrise && solunar.sunset && (best.center < solunar.sunrise || best.center >= solunar.sunset)) {
+            tips.push(['Night period', c.night]);
+        }
+        const lake = state.lagos && state.lagos.lake;
+        if (c.clarity && lake && lake.secchiM != null) tips.push([`Clarity ${Math.round(lake.secchiM * 3.28084)} ft`, c.clarity]);
+        const trophic = effectiveTrophic();
+        if (c.lowOxygen && trophic && trophic.tsi >= 50 && layers && layers.phase === 'stratified') tips.push(['Fertile lake', c.lowOxygen]);
+        return tips;
+    }
+
+    // --- Temperatures at depth and the spot log ---
+    function addProfileRow(values = {}) {
+        const row = document.createElement('div');
+        row.className = 'profile-row';
+        const field = (cls, placeholder, step, value) => {
+            const input = document.createElement('input');
+            input.type = 'number';
+            input.step = step;
+            input.className = cls;
+            input.placeholder = placeholder;
+            if (value != null) input.value = value;
+            input.addEventListener('input', updateRating);
+            return input;
+        };
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'btn-primary btn-danger btn-small';
+        remove.textContent = '✕';
+        remove.title = 'Remove this depth';
+        remove.addEventListener('click', () => { row.remove(); updateRating(); });
+        row.append(field('p-depth', 'Depth ft', '1', values.depthFt), field('p-temp', 'Temp °F', '0.5', values.tempF),
+            field('p-do', 'DO mg/L (opt.)', '0.1', values.doMgL), remove);
+        profileRows.append(row);
+    }
+
+    function readProfileRows() {
+        return [...profileRows.querySelectorAll('.profile-row')].map(row => ({
+            depthFt: parseFloat(row.querySelector('.p-depth').value),
+            tempF: parseFloat(row.querySelector('.p-temp').value),
+            doMgL: parseFloat(row.querySelector('.p-do').value),
+        })).filter(r => Number.isFinite(r.depthFt) && Number.isFinite(r.tempF))
+            .map(r => (Number.isFinite(r.doMgL) ? r : { depthFt: r.depthFt, tempF: r.tempF }));
+    }
+
+    function saveReading() {
+        const spot = savedSpot();
+        if (!spot) {
+            valText('reading-status', 'Save this spot first (Saved Spots, at the top) to keep a log for it.');
+            return;
+        }
+        const surface = parseFloat(inputWaterTemp.value);
+        const profile = readProfileRows();
+        const thermocline = parseFloat(inputThermocline.value);
+        if (!Number.isFinite(surface) && !profile.length && !Number.isFinite(thermocline)) {
+            valText('reading-status', 'Enter a surface temperature, temperatures at depth or a thermocline depth first.');
+            return;
+        }
+        const now = new Date();
+        Spots.addReading(spot.id, {
+            date: inputDate.value,
+            time: TimeZone.formatTime(now, state.tz),
+            surfaceF: Number.isFinite(surface) ? surface : null,
+            profile,
+            thermoclineFt: Number.isFinite(thermocline) ? thermocline : null,
+            notes: inputReadingNotes.value.trim() || null,
+        });
+        valText('reading-status', `Saved to the log for ${spot.name}.`);
+        // The reading now lives in the log (and is used from there for the next 10 days)
+        profileRows.replaceChildren();
+        inputThermocline.value = '';
+        inputReadingNotes.value = '';
+        renderLog();
+        updateRating();
+    }
+
+    function renderLog() {
+        const spot = savedSpot();
+        const box = $('spot-log');
+        const log = spot && spot.log ? [...spot.log].reverse() : [];
+        box.hidden = !log.length;
+        $('log-list').replaceChildren(...log.map(entry => {
+            const li = document.createElement('li');
+            const parts = [entry.date + (entry.time ? ` ${entry.time}` : '')];
+            if (Number.isFinite(entry.surfaceF)) parts.push(`${entry.surfaceF}°F surface`);
+            if ((entry.profile || []).length) {
+                const deepest = entry.profile.reduce((a, b) => (b.depthFt > a.depthFt ? b : a));
+                parts.push(`${entry.profile.length} depths (${deepest.tempF}°F at ${deepest.depthFt} ft)`);
+            }
+            if (Number.isFinite(entry.thermoclineFt)) parts.push(`thermocline ${entry.thermoclineFt} ft`);
+            if (entry.notes) parts.push(entry.notes);
+            const text = document.createElement('span');
+            text.textContent = parts.join(' · ');
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'btn-primary btn-danger btn-small';
+            remove.textContent = '✕';
+            remove.title = 'Delete this reading';
+            remove.addEventListener('click', () => {
+                if (!window.confirm('Delete this reading?')) return;
+                Spots.removeReading(spot.id, entry.id);
+                renderLog();
+                updateRating();
+            });
+            li.append(text, remove);
+            return li;
+        }));
     }
 
     function renderStars(el, stars) {
@@ -676,9 +959,13 @@ document.addEventListener('DOMContentLoaded', () => {
         renderLake();
     }
 
+    // { tsi, dystrophic, key, label, text } on the sliding scale, or null if unknown
     function effectiveTrophic() {
-        if (selectTrophic.value !== 'auto') return selectTrophic.value;
-        return state.lake && state.lake.trophicKey ? state.lake.trophicKey : null;
+        const choice = selectTrophic.value;
+        const autoTsi = state.lake && state.lake.tsi != null ? state.lake.tsi : null;
+        if (choice === 'auto') return autoTsi != null ? Lake.trophicInfo(autoTsi) : null;
+        if (choice === 'dystrophic') return Lake.trophicInfo(autoTsi != null ? autoTsi : 45, true);
+        return Lake.trophicInfo(Lake.MANUAL_TSI[choice]);
     }
 
     function renderLake() {
@@ -687,7 +974,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const summary = $('lake-summary');
         summary.hidden = true;
 
-        const autoLabel = lake && lake.trophicKey ? Lake.TROPHIC[lake.trophicKey].label : state.lakeLoading ? 'Looking up...' : 'No data';
+        const autoLabel = lake && lake.tsi != null ? Lake.trophicInfo(lake.tsi).text : state.lakeLoading ? 'Looking up...' : 'No data';
         selectTrophic.options[0].textContent = `${autoLabel} (Auto)`;
 
         // TSI next to the lake name, whichever source it came from
@@ -717,12 +1004,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function renderLakeSummary(lake) {
         valText('lake-summary-label', lake.fromLagos ? 'SUMMER WATER SAMPLES (LAGOS-US)' : 'FROM WATER QUALITY SAMPLES');
-        valText('lake-class', lake.trophicKey
-            ? `${Lake.TROPHIC[lake.trophicKey].label} (TSI ${Math.round(lake.tsi)})`
+        const info = lake.tsi != null ? Lake.trophicInfo(lake.tsi) : null;
+        valText('lake-class', info
+            ? `${info.text} (TSI ${Math.round(lake.tsi)})`
             : 'Not enough data to classify');
 
         const details = [];
-        if (lake.trophicKey) details.push(Lake.TROPHIC[lake.trophicKey].blurb);
+        if (info) details.push(info.blurb);
         if (lake.secchi != null) details.push(`Typical summer clarity ${(lake.secchi / 0.3048).toFixed(1)} ft`);
         if (lake.chlorophyll != null) details.push(`chlorophyll ${lake.chlorophyll.toFixed(1)} µg/L`);
         if (lake.phosphorus != null) details.push(`phosphorus ${Math.round(lake.phosphorus)} µg/L`);
@@ -760,20 +1048,24 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        const tempF = parseFloat(inputWaterTemp.value);
-        const hasTemp = Number.isFinite(tempF);
-        const trophicKey = effectiveTrophic();
-        if (!trophicKey || !hasTemp) {
+        const temp = currentSurfaceTemp();
+        const tempF = temp ? temp.value : null;
+        const hasTemp = temp != null;
+        const trophic = effectiveTrophic();
+        inputWaterTemp.placeholder = temp && temp.source === 'log'
+            ? `Using your log: ${temp.value}°F on ${temp.date}`
+            : 'From your fish finder or a thermometer, e.g. 68';
+        if (!trophic || !hasTemp) {
             doValue.textContent = '--';
             doStatus.textContent = '';
-            valText('val-do-detail', !trophicKey && !hasTemp
+            valText('val-do-detail', !trophic && !hasTemp
                 ? 'Pick a trophic state and enter the water temperature to estimate oxygen.'
-                : !trophicKey ? 'Pick a trophic state to estimate oxygen.' : 'Enter the surface water temperature to estimate oxygen.');
+                : !trophic ? 'Pick a trophic state to estimate oxygen.' : 'Enter the surface water temperature to estimate oxygen.');
             return;
         }
 
-        const elevation = state.weather && state.weather.elevation != null ? state.weather.elevation : null;
-        const estimate = Lake.estimateOxygen(tempF, elevation || 0, trophicKey);
+        const elevation = lakeElevationM();
+        const estimate = Lake.estimateOxygen(tempF, elevation || 0, trophic);
         const swings = estimate.afternoon - estimate.dawn >= 0.3;
         const status = Lake.oxygenStatus(estimate.dawn);
         doValue.textContent = swings
@@ -783,7 +1075,7 @@ document.addEventListener('DOMContentLoaded', () => {
         doStatus.classList.add(`do-${status.level}`);
 
         const parts = [
-            `Estimate for ${Lake.TROPHIC[trophicKey].label.toLowerCase()} water at ${Math.round(tempF)}°F`,
+            `Estimate for ${trophic.text.toLowerCase()} water (TSI ${Math.round(trophic.tsi)}) at ${Math.round(tempF)}°F`,
             `Fully saturated water would hold ${estimate.saturation.toFixed(1)} mg/L`
                 + (elevation != null ? ` at ${Math.round(elevation * 3.28084).toLocaleString()} ft elevation` : ''),
         ];
@@ -856,7 +1148,14 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     inputWaterTemp.addEventListener('input', renderOxygen);
     inputMeasuredDo.addEventListener('input', renderOxygen);
-    inputMaxDepth.addEventListener('input', renderLagos);
+    inputTurnoverTemp.addEventListener('input', updateRating);
+    inputTurnoverTemp.addEventListener('change', () => {
+        if (state.spot) Spots.update(state.spot.id, { turnoverTempF: parseFloat(inputTurnoverTemp.value) || null });
+    });
+    inputThermocline.addEventListener('input', updateRating);
+    $('btn-add-depth').addEventListener('click', () => addProfileRow());
+    $('btn-save-reading').addEventListener('click', saveReading);
+    inputMaxDepth.addEventListener('input', () => { renderLagos(); updateRating(); });
     inputMaxDepth.addEventListener('change', () => {
         if (state.spot) Spots.update(state.spot.id, { maxDepthFt: parseFloat(inputMaxDepth.value) || null });
     });

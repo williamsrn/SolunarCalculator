@@ -1,0 +1,198 @@
+// Lake stratification and turnover. Pure functions: no DOM access.
+//
+// 1. Does the lake stratify? Lathrop-Lillie ratio from max depth and area (used by
+//    Wisconsin DNR), max-depth rules of thumb, or a prior from the trophic state.
+// 2. Which half of the year: water warming (spring/summer) or cooling (fall), from the
+//    date and latitude, or from the spot's own temperature log when it shows a trend.
+// 3. Fall turnover temperature: ~53°F at 43°N, +0.5°F per degree south (-0.5 north),
+//    -1°F for very deep lakes, +1°F for shallower stratified lakes (calibrated to
+//    Geneva/Delavan, WI turning in the low-mid 50s, and the research ranges). A depth
+//    reading (surface vs bottom) or the user's own value overrides it.
+// 4. Phase label and a rating multiplier scaled by trophic state, blended by how
+//    likely the lake is to stratify at all.
+const Turnover = (() => {
+    const FT_PER_M = 3.28084;
+    const LL_STRATIFIED = 3.8;            // Lathrop-Lillie ratio: above = stratifies
+    const LL_INTERMITTENT = 3.0;
+    const TURNOVER_BASE_F = 53;           // at 43°N
+    const TURNOVER_BASE_LAT = 43;
+    const WINDOW_F = 3;                   // "turnover likely" = turnover temp ± this
+    const PRE_TURNOVER_F = 12;            // cooling and within this above: pre-turnover feed
+    const MIXED_PROFILE_F = 3;            // surface and bottom within this = mixed
+    const SPRING_TURNOVER_MAX_F = 46;
+    const ICE_LAT = 40;                   // lakes this far north usually freeze
+
+    // Rating multiplier while turnover is likely, along the TSI scale
+    const TURNOVER_BY_TSI = [[35, 0.85], [45, 0.75], [55, 0.65], [70, 0.55]];
+    const DYSTROPHIC_TURNOVER = 0.75;
+    // Chance a lake stratifies when its depth is unknown, along the TSI scale (heuristic)
+    const STRATIFY_PRIOR_BY_TSI = [[35, 0.75], [45, 0.6], [55, 0.45], [70, 0.25]];
+    const PROBABILITY = { stratified: 0.95, intermittent: 0.6, mixed: 0.05 };
+
+    // How each species reacts to turnover (species.json "turnover.effect")
+    const EFFECTS = { full: 1, twoThirds: 2 / 3, half: 0.5, none: 0 };
+
+    function stratification({ maxDepthFt, areaHa, trophic }) {
+        if (maxDepthFt != null && areaHa != null && areaHa >= 4) {
+            const zm = maxDepthFt / FT_PER_M;
+            const ll = (zm - 0.1) / Math.log10(areaHa);
+            const cls = zm < 3 ? 'mixed' : ll > LL_STRATIFIED ? 'stratified' : ll > LL_INTERMITTENT ? 'intermittent' : 'mixed';
+            return { cls, probability: PROBABILITY[cls], basis: `max depth ${Math.round(maxDepthFt)} ft and ${Math.round(areaHa * 2.47105).toLocaleString()} acres` };
+        }
+        if (maxDepthFt != null) {
+            const cls = maxDepthFt >= 30 ? 'stratified' : maxDepthFt >= 16 ? 'intermittent' : 'mixed';
+            return { cls, probability: PROBABILITY[cls], basis: `max depth ${Math.round(maxDepthFt)} ft` };
+        }
+        const p = trophic ? (trophic.dystrophic ? 0.55 : Lake.interpolate(STRATIFY_PRIOR_BY_TSI, trophic.tsi, 1)) : 0.5;
+        return { cls: 'unknown', probability: p, basis: 'depth unknown' };
+    }
+
+    function dayOfYear(date) {
+        return Math.floor((Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()) - Date.UTC(date.getUTCFullYear(), 0, 1)) / 86400000) + 1;
+    }
+
+    // 'cooling' from about Aug 1 (Aug 15 in the south) through January; else 'warming'
+    function seasonFromDate(date, lat) {
+        let doy = dayOfYear(date);
+        if (lat < 0) doy = ((doy + 182) % 365) || 365; // southern hemisphere: shift 6 months
+        const coolingStart = Math.abs(lat) < 36 ? 227 : 213;
+        return doy >= coolingStart || doy <= 31 ? 'cooling' : 'warming';
+    }
+
+    function turnoverTempF(lat, maxDepthFt, stratifies) {
+        let t = TURNOVER_BASE_F + 0.5 * (TURNOVER_BASE_LAT - Math.abs(lat));
+        if (maxDepthFt != null && maxDepthFt > 100) t -= 1;
+        else if (maxDepthFt != null && maxDepthFt < 40 && stratifies) t += 1;
+        return Math.min(62, Math.max(46, t));
+    }
+
+    // Thermocline from a depth reading: the steepest drop of at least 2°F per 3 ft
+    function profileSummary(profile) {
+        const pts = (profile || []).filter(p => Number.isFinite(p.depthFt) && Number.isFinite(p.tempF))
+            .sort((a, b) => a.depthFt - b.depthFt);
+        if (pts.length < 2) return null;
+        let best = null;
+        for (let i = 1; i < pts.length; i++) {
+            const dz = pts[i].depthFt - pts[i - 1].depthFt;
+            if (dz <= 0) continue;
+            const rate = (pts[i - 1].tempF - pts[i].tempF) / dz;
+            if (rate >= 2 / 3 && (!best || rate > best.rate)) best = { rate, depthFt: (pts[i].depthFt + pts[i - 1].depthFt) / 2 };
+        }
+        const top = pts[0], bottom = pts[pts.length - 1];
+        return {
+            surfaceF: top.tempF, bottomF: bottom.tempF, bottomDepthFt: bottom.depthFt,
+            mixed: Math.abs(top.tempF - bottom.tempF) <= MIXED_PROFILE_F,
+            thermoclineFt: best ? best.depthFt : null,
+        };
+    }
+
+    // Late-summer thermocline depth (ft): Hanna (1990) h = 0.569·L^0.336 with L ≈ √area in
+    // metres (the full length overstates wind fetch on long, narrow lakes), capped at half
+    // the max depth; brown water makes it shallower.
+    function estimateThermoclineFt({ lengthM, areaHa, maxDepthFt, trophic }) {
+        const L = areaHa ? Math.sqrt(areaHa * 10000) : lengthM;
+        if (!L) return null;
+        let h = 0.569 * Math.pow(L, 0.336) * FT_PER_M;
+        if (maxDepthFt != null) h = Math.min(h, maxDepthFt * 0.5);
+        if (trophic && trophic.dystrophic) h *= 0.7;
+        return Math.round(h);
+    }
+
+    /**
+     * input: { lat, date, surfaceF, trend ('warming'|'cooling'|null), maxDepthFt, areaHa,
+     *          lengthM, trophic {tsi, dystrophic} | null, profile (summary) | null,
+     *          turnoverOverrideF, thermoclineOverrideFt }
+     */
+    function assess(input) {
+        const strat = stratification(input);
+        const stratifies = strat.cls === 'stratified' || strat.cls === 'intermittent' || strat.cls === 'unknown';
+        const season = input.trend || seasonFromDate(input.date, input.lat);
+        const turnF = input.turnoverOverrideF || turnoverTempF(input.lat, input.maxDepthFt, strat.cls !== 'mixed');
+        const thermoclineFt = input.thermoclineOverrideFt
+            || (input.profile && input.profile.thermoclineFt)
+            || (strat.cls === 'mixed' ? null : estimateThermoclineFt(input));
+        const thermoclineSource = input.thermoclineOverrideFt ? 'entered'
+            : input.profile && input.profile.thermoclineFt ? 'depth reading' : thermoclineFt ? 'estimate' : null;
+        const iceLake = Math.abs(input.lat) >= ICE_LAT;
+        const surface = input.surfaceF;
+
+        const base = {
+            lat: input.lat, stratification: strat, season, turnoverTempF: turnF, window: [turnF - WINDOW_F, turnF + WINDOW_F],
+            thermoclineFt, thermoclineSource, measured: !!input.profile,
+        };
+
+        if (strat.cls === 'mixed') {
+            return { ...base, phase: 'mixed', label: 'Mixes all summer (shallow or wind-swept)', multiplier: 1, probability: strat.probability };
+        }
+        if (surface == null && !input.profile) {
+            return { ...base, phase: 'unknown', label: 'Enter the surface water temperature to check turnover', multiplier: 1, probability: strat.probability };
+        }
+
+        // A depth reading answers "is it mixed?" directly
+        let phase;
+        const p = input.profile;
+        const s = surface != null ? surface : p.surfaceF;
+        if (p && season === 'cooling') {
+            phase = p.mixed ? (s >= turnF - 2 * WINDOW_F ? 'turnover' : 'post') : (s > turnF + PRE_TURNOVER_F ? 'stratified' : 'pre');
+        } else if (p && season === 'warming') {
+            phase = p.mixed ? (iceLake && s <= SPRING_TURNOVER_MAX_F ? 'spring' : 'mixed-spring') : 'stratified';
+        } else if (season === 'cooling') {
+            phase = s > turnF + PRE_TURNOVER_F ? 'stratified'
+                : s > turnF + WINDOW_F ? 'pre'
+                : s >= turnF - WINDOW_F ? 'turnover' : 'post';
+        } else {
+            phase = iceLake && s <= SPRING_TURNOVER_MAX_F ? 'spring' : 'stratified';
+        }
+
+        const probability = p ? 1 : strat.probability;
+        const labels = {
+            stratified: 'Stratified (thermocline in place)',
+            pre: 'Cooling toward turnover',
+            turnover: p ? 'Turning over (surface and bottom nearly the same)' : 'Turnover likely',
+            post: 'Turned over (mixed, settling into the fall pattern)',
+            spring: 'Spring turnover',
+            'mixed-spring': 'Mixed (spring)',
+        };
+        return { ...base, phase, label: labels[phase], probability, surfaceF: s };
+    }
+
+    // Rating multiplier for the phase, adjusted for the species and trophic state
+    function factor(assessment, species, trophic) {
+        const { phase, probability, surfaceF, turnoverTempF: turnF } = assessment;
+        const effect = (species.turnover && species.turnover.effect) || 'full';
+        const tsi = trophic ? trophic.tsi : 45;
+        const turnoverPenalty = trophic && trophic.dystrophic ? DYSTROPHIC_TURNOVER : Lake.interpolate(TURNOVER_BY_TSI, tsi, 1);
+
+        let mult = 1, text = null;
+        if (phase === 'turnover') {
+            if (effect === 'positive') {
+                mult = 1.08; text = 'Fall turnover: fish move shallow to spawn';
+            } else if (effect === 'scatterThenBreakout') {
+                mult = 0.85; text = 'Turnover: fish scattered for a while, then a strong "breakout" bite';
+            } else {
+                mult = 1 - (1 - turnoverPenalty) * (EFFECTS[effect] ?? 1);
+                text = 'Turnover likely: fish scattered, bite off for 1–2 weeks';
+            }
+        } else if (phase === 'pre') {
+            mult = Math.abs(assessment.lat) >= 40 ? 1.08 : 1;
+            text = mult > 1 ? 'Cooling toward turnover: fall feeding' : 'Cooling toward turnover';
+        } else if (phase === 'post') {
+            if (effect === 'scatterThenBreakout') { mult = 1.15; text = 'After turnover: breakout bite'; }
+            else if (surfaceF != null && surfaceF >= turnF - 2 * WINDOW_F) { mult = 0.95; text = 'Just turned over: fish still settling'; }
+            else {
+                mult = surfaceF != null && surfaceF < 43 ? 1.03 : 1.10;
+                text = 'After turnover: fish settled into the fall pattern';
+            }
+        } else if (phase === 'spring') {
+            mult = tsi >= 50 ? 0.90 : 0.95;
+            text = 'Spring turnover: brief mixing after ice-out';
+        }
+        if (!text) return null;
+        // Blend toward no effect when it's uncertain the lake stratifies at all
+        const blended = 1 + (mult - 1) * probability;
+        const suffix = probability < 0.9 ? ' (if the lake stratifies)' : '';
+        return { mult: blended, text: text + suffix, kind: blended > 1.005 ? 'up' : blended < 0.995 ? 'down' : 'info' };
+    }
+
+    return { assess, factor, profileSummary, seasonFromDate };
+})();

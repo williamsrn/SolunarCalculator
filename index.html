@@ -201,6 +201,27 @@
                 </div>
             </section>
 
+            <!-- Where to look -->
+            <section class="card where-card">
+                <div class="card-header">
+                    <h2><span class="icon">🎯</span> WHERE TO LOOK</h2>
+                </div>
+                <p class="tz-note" id="where-status">Enter the surface water temperature (Water Body card) to see the seasonal pattern for the target species.</p>
+                <div class="where-body" id="where-body" hidden>
+                    <div class="where-phase"><span class="lake-class" id="where-phase">--</span> <span class="tsi-badge" id="where-season"></span></div>
+                    <dl class="where-grid">
+                        <dt>Depth</dt><dd id="where-depth"></dd>
+                        <dt>Where</dt><dd id="where-where"></dd>
+                        <dt>When</dt><dd id="where-when"></dd>
+                        <dt>Mood</dt><dd id="where-mood"></dd>
+                    </dl>
+                    <p class="where-note" id="where-bigfish" hidden></p>
+                    <p class="where-note where-warn" id="where-regs" hidden>Spawning fish: many waters have closed seasons or special rules for this species now. Check your state's regulations.</p>
+                    <p class="where-note" id="where-extra" hidden></p>
+                    <ul class="rating-factors" id="where-conditions"></ul>
+                </div>
+            </section>
+
             <!-- Weather -->
             <section class="card weather-card">
                 <div class="card-header">
@@ -266,7 +287,9 @@
                             <select id="select-trophic">
                                 <option value="auto">From samples (Auto)</option>
                                 <option value="oligotrophic">Oligotrophic: clear, nutrient-poor</option>
+                                <option value="oligo-meso">Oligo–mesotrophic: clear, some weeds</option>
                                 <option value="mesotrophic">Mesotrophic: moderate, fairly clear</option>
+                                <option value="meso-eu">Meso–eutrophic: summer algae, weedy</option>
                                 <option value="eutrophic">Eutrophic: fertile, weedy</option>
                                 <option value="hypereutrophic">Hypereutrophic: constant blooms</option>
                                 <option value="dystrophic">Dystrophic: tea-colored bog water</option>
@@ -288,7 +311,38 @@
                             <label for="input-measured-do">MEASURED DISSOLVED OXYGEN (mg/L)</label>
                             <input type="number" id="input-measured-do" step="0.1" min="0" max="20" placeholder="From a DO meter. Replaces the estimate.">
                         </div>
+                        <div class="input-group-row">
+                            <div class="input-group">
+                                <label for="input-turnover-temp">TURNOVER TEMP (°F)</label>
+                                <input type="number" id="input-turnover-temp" step="0.5" min="40" max="75" placeholder="If you know when this lake turns">
+                            </div>
+                            <div class="input-group">
+                                <label for="input-thermocline">THERMOCLINE (ft)</label>
+                                <input type="number" id="input-thermocline" step="1" min="1" max="300" placeholder="From sonar">
+                            </div>
+                        </div>
+                        <div class="input-group">
+                            <label>TEMPS AT DEPTH</label>
+                            <div class="profile-table" id="profile-rows"></div>
+                            <button type="button" class="btn-primary btn-small" id="btn-add-depth">+ ADD DEPTH</button>
+                        </div>
+                        <div class="input-group">
+                            <label for="input-reading-notes">NOTES</label>
+                            <input type="text" id="input-reading-notes" maxlength="200" placeholder="Optional, e.g. clearing water, bait on sonar at 18 ft">
+                        </div>
+                        <button type="button" class="btn-primary" id="btn-save-reading">SAVE READING TO SPOT LOG</button>
+                        <p class="lake-detail" id="reading-status"></p>
+                        <div class="spot-log" id="spot-log" hidden>
+                            <div class="data-label">SPOT LOG</div>
+                            <ul class="log-list" id="log-list"></ul>
+                        </div>
                     </details>
+                </div>
+
+                <div class="layers-display" id="layers-display" hidden>
+                    <div class="data-label">LAKE LAYERS &amp; TURNOVER</div>
+                    <div class="lake-class" id="layers-label">--</div>
+                    <div class="lake-detail" id="layers-detail"></div>
                 </div>
 
                 <div class="do-display" id="do-display">
@@ -301,7 +355,7 @@
         </main>
 
         <footer>
-            <p>Solunar Tactical Engine v1.3</p>
+            <p>Solunar Tactical Engine v1.4</p>
             <p class="credits">Weather: Open-Meteo · Water quality: USGS/EPA Water Quality Portal · Places &amp; maps: OpenStreetMap, Esri</p>
             <p class="credits">Lake data: LAGOS-US (DEPTH, LOCUS, LIMNO, RESERVOIR modules), Cheruvelil, Soranno et al., via the Environmental Data Initiative, licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
         </footer>
@@ -326,6 +380,7 @@
     <script src="js/lakedb.js"></script>
     <script src="js/lake.js"></script>
     <script src="js/species.js"></script>
+    <script src="js/turnover.js"></script>
     <script src="js/scoring.js"></script>
     <script src="js/geocode.js"></script>
     <script src="js/spots.js"></script>

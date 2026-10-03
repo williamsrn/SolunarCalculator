@@ -18,15 +18,22 @@ const Lake = (() => {
     const PHOSPHORUS = ['Phosphorus', 'Total Phosphorus, mixed forms'];
     const CHARACTERISTICS = [SECCHI, ...CHLOROPHYLL, ...PHOSPHORUS];
 
-    // doMean/doSwing: surface DO as a fraction of saturation, and the day/night swing
-    // driven by algae (photosynthesis by day, respiration at night). Rough estimates.
     const TROPHIC = {
-        oligotrophic:   { label: 'Oligotrophic',   doMean: 1.00, doSwing: 0.03, blurb: 'Clear, nutrient-poor, oxygen-rich' },
-        mesotrophic:    { label: 'Mesotrophic',    doMean: 0.97, doSwing: 0.08, blurb: 'Moderate nutrients, fairly clear' },
-        eutrophic:      { label: 'Eutrophic',      doMean: 0.95, doSwing: 0.25, blurb: 'Fertile and weedy; low oxygen at dawn and depth in summer' },
-        hypereutrophic: { label: 'Hypereutrophic', doMean: 0.90, doSwing: 0.45, blurb: 'Constant algae blooms; fish-kill risk in summer' },
-        dystrophic:     { label: 'Dystrophic',     doMean: 0.85, doSwing: 0.05, blurb: 'Tea-colored bog water; low productivity' },
+        oligotrophic:   { label: 'Oligotrophic',   blurb: 'Clear, nutrient-poor, oxygen-rich' },
+        mesotrophic:    { label: 'Mesotrophic',    blurb: 'Moderate nutrients, fairly clear' },
+        eutrophic:      { label: 'Eutrophic',      blurb: 'Fertile and weedy; low oxygen at dawn and depth in summer' },
+        hypereutrophic: { label: 'Hypereutrophic', blurb: 'Constant algae blooms; fish-kill risk in summer' },
+        dystrophic:     { label: 'Dystrophic',     blurb: 'Tea-colored bog water; low productivity' },
     };
+    // Class boundaries on Carlson's trophic state index (TSI)
+    const BOUNDARIES = [[40, 'oligotrophic', 'mesotrophic'], [50, 'mesotrophic', 'eutrophic'], [70, 'eutrophic', 'hypereutrophic']];
+    const NEAR_BOUNDARY = 3; // TSI points: "Mesotrophic, near oligotrophic"
+    // TSI used when the trophic state is picked by hand
+    const MANUAL_TSI = { oligotrophic: 35, 'oligo-meso': 40, mesotrophic: 45, 'meso-eu': 50, eutrophic: 60, hypereutrophic: 75 };
+    // Surface DO as a fraction of saturation (mean) and the day/night swing driven by algae
+    // (photosynthesis by day, respiration at night), along the TSI scale. Rough estimates.
+    const DO_BY_TSI = [[30, 1.00, 0.02], [40, 0.99, 0.05], [50, 0.96, 0.12], [60, 0.94, 0.25], [70, 0.92, 0.38], [80, 0.88, 0.50]];
+    const DYSTROPHIC_DO = { mean: 0.85, swing: 0.05 };
 
     const DO_GOOD = 6.5;     // mg/L: optimal feeding
     const DO_MARGINAL = 4.0; // mg/L: feeding slows below this, shutdown approaching 3
@@ -135,6 +142,34 @@ const Lake = (() => {
     function summerMedian(samples) {
         const summer = samples.filter(s => s.month >= 6 && s.month <= 9);
         return median((summer.length >= 3 ? summer : samples).map(s => s.value));
+    }
+
+    // Linear interpolation in a table of [x, ...values] rows, clamped at the ends
+    function interpolate(table, x, column) {
+        if (x <= table[0][0]) return table[0][column];
+        for (let i = 1; i < table.length; i++) {
+            if (x <= table[i][0]) {
+                const [x0, x1] = [table[i - 1][0], table[i][0]];
+                return table[i - 1][column] + (table[i][column] - table[i - 1][column]) * (x - x0) / (x1 - x0);
+            }
+        }
+        return table[table.length - 1][column];
+    }
+
+    // { tsi, dystrophic, key, label, blurb, text } for a TSI on the sliding scale
+    function trophicInfo(tsi, dystrophic = false) {
+        const key = dystrophic ? 'dystrophic' : classify(tsi);
+        let near = null;
+        if (!dystrophic) {
+            for (const [edge, below, above] of BOUNDARIES) {
+                if (Math.abs(tsi - edge) <= NEAR_BOUNDARY) near = tsi < edge ? above : below;
+            }
+        }
+        const label = TROPHIC[key].label;
+        return {
+            tsi, dystrophic, key, label, blurb: TROPHIC[key].blurb,
+            text: near ? `${label}, near ${TROPHIC[near].label.toLowerCase()}` : label,
+        };
     }
 
     function classify(tsi) {
@@ -264,18 +299,20 @@ const Lake = (() => {
         return Math.exp(lnDo) * pressureAtm;
     }
 
-    function estimateOxygen(tempF, elevationM, trophicKey) {
-        const trophic = TROPHIC[trophicKey];
+    // trophic: { tsi, dystrophic } (see trophicInfo)
+    function estimateOxygen(tempF, elevationM, trophic) {
+        const mean = trophic.dystrophic ? DYSTROPHIC_DO.mean : interpolate(DO_BY_TSI, trophic.tsi, 1);
+        const maxSwing = trophic.dystrophic ? DYSTROPHIC_DO.swing : interpolate(DO_BY_TSI, trophic.tsi, 2);
         const sat = saturation((tempF - 32) * 5 / 9, elevationM || 0);
         // Algae only drive a big day/night swing in warm water
         const warmth = Math.min(Math.max((tempF - 50) / 25, 0), 1);
-        const swing = trophic.doSwing * warmth;
+        const swing = maxSwing * warmth;
         return {
             saturation: sat,
-            dawn: sat * (trophic.doMean - swing),
-            afternoon: sat * (trophic.doMean + swing),
+            dawn: sat * (mean - swing),
+            afternoon: sat * (mean + swing),
             // Lowest around 5 AM, highest around 5 PM
-            atHour: hour => sat * (trophic.doMean + swing * Math.cos(2 * Math.PI * (hour - 17) / 24)),
+            atHour: hour => sat * (mean + swing * Math.cos(2 * Math.PI * (hour - 17) / 24)),
         };
     }
 
@@ -285,5 +322,5 @@ const Lake = (() => {
         return { level: 'poor', label: 'Low: fish stressed, bite shuts down' };
     }
 
-    return { TROPHIC, SEARCH_RADIUS_MI, lookup, fromLagos, estimateOxygen, oxygenStatus };
+    return { TROPHIC, MANUAL_TSI, SEARCH_RADIUS_MI, lookup, fromLagos, trophicInfo, interpolate, estimateOxygen, oxygenStatus };
 })();

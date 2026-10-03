@@ -101,6 +101,34 @@ JSON mistake.
 |---|---|---|
 | `minMgL` | mg/L | Below this the rating falls sharply, and below 75% of it the rating drops to the minimum (fish are in survival mode). Up to 1.5 mg/L above it the rating is slightly lowered. |
 
+### `phases`: the seasonal pattern (drives "Where to Look" and the rating)
+
+A list of the species' seasonal phases. The app picks one from the surface water
+temperature and the season (water warming in spring/summer, cooling in fall). A
+species without `phases` uses the generic list in `defaults`.
+
+| Field | Required | Meaning |
+|---|---|---|
+| `name` | yes | Shown as "Walleye: Early fall". |
+| `tempMinF`, `tempMaxF` | yes (except the turnover phase) | Surface °F band for this phase. |
+| `direction` | yes (except the turnover phase) | `warming`, `cooling` or `any`. Where bands overlap, a phase tied to the season wins over an `any` phase; outside every band, the nearest band is used. |
+| `activity` | yes | Rating multiplier while in this phase, 0–2 (1 = neutral; 1.2 = a strong feeding period; 0.6 = slow). Replaces the old optimal-temperature rule; `lethalMax` still applies. |
+| `turnover` | no | `true` marks the phase used while the lake model says fall turnover is likely (no temperatures needed). |
+| `depthFt`, `where`, `when`, `mood` | no | The "Where to Look" text. |
+| `thermocline` | no | `{ "aboveFt": 10, "belowFt": 0 }`: when the lake's thermocline is known or estimated, also shows "Here: about X–Y ft" (thermocline minus `aboveFt` to thermocline plus `belowFt`). |
+| `bigFish` | no | Extra line for trophy-size fish ("Big fish: …"). |
+| `closedSeason` | no | `true` shows a "check your state's regulations" note (spawning periods). |
+| `notes` | no | Any other tip for the phase. |
+
+### Other species fields
+
+| Field | Meaning |
+|---|---|
+| `conditions` | Text tips shown under "Where to Look" when they apply today: `sun`, `wind`, `front`, `rain`, `night`, `lowOxygen`, `clarity`. |
+| `turnover.effect` | How turnover affects the species: `full` (default), `twoThirds`, `half`, `none`, `positive` (trout that spawn during turnover) or `scatterThenBreakout` (stripers: scattered, then a strong bite after). |
+| `spawnMoonBonus` | `{ "phase": "Spawn", "daysBefore": 4, "daysAfter": 3, "bonus": 1.15 }`: rating bonus around the full moon while in that phase (bluegill, redear). |
+| `releaseWarningF` | Shows a catch-and-release mortality warning at or above this water temperature (muskie, stripers). |
+
 ## How the rating uses these
 
 Each solunar period (zenith, nadir, moonrise, moonset) gets its own score. The
@@ -111,8 +139,10 @@ best one becomes the day rating.
    `minorWeight`), boosted when the period lands near sunrise or sunset. It is
    then pulled toward the middle for species with low `lunar.sensitivity`.
 2. **Conditions multiply it:** pressure, wind, cloud, heavy rain, the full-moon
-   night shift, water temperature and oxygen each multiply the score (a bit up
-   or down). The combined effect is capped at ×0.4 to ×1.6.
+   night shift, the seasonal phase's `activity`, lake turnover (from
+   `js/turnover.js`, scaled by the lake's trophic state and `turnover.effect`),
+   the spawning moon bonus and oxygen each multiply the score (a bit up or down).
+   The combined effect is capped at ×0.4 to ×1.6.
 3. **Hard stops:** water at or above `lethalMax`, or oxygen far below
    `minMgL`, drop the rating to 1.
 
