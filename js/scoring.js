@@ -305,9 +305,9 @@ const Scoring = (() => {
         return LABELS.find(([min]) => score >= min)[1];
     }
 
-    // Stars out of 4, in half steps
+    // Stars out of 5 in half steps: each point is half a star (1 = ½ star, 5 = 2½, 10 = 5)
     function starsFor(score) {
-        return Math.round(score * 0.4 * 2) / 2;
+        return Math.round(score) / 2;
     }
 
     /**

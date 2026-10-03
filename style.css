@@ -120,8 +120,8 @@ header:hover .powered-by-tag {
     border: 1px solid var(--border-color);
     border-radius: var(--radius);
     padding: 20px;
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    /* No backdrop-filter blur: over this nearly flat background it looked the same but
+       made browsers paint tall cards late (blank until they caught up) */
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
 }
 
@@ -1140,4 +1140,20 @@ footer .footer-sub {
 
 .where-warn {
     color: var(--accent-primary);
+}
+
+.where-tips {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-color);
+}
+
+.where-tip {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-top: 6px;
+}
+
+.where-tip strong {
+    color: var(--text-main);
 }

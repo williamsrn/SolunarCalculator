@@ -608,16 +608,16 @@ document.addEventListener('DOMContentLoaded', () => {
         extra.textContent = extras.join(' ');
         renderFishNotes(species, seasonPhase);
 
-        $('where-conditions').replaceChildren(...conditionTips(species, layers, rating).map(([label, text]) => {
-            const li = document.createElement('li');
-            li.className = 'factor factor-info';
-            const icon = document.createElement('span');
-            icon.className = 'factor-icon';
-            icon.textContent = '•';
+        // Today's conditions: what the weather or lake is doing, then what that means for the species
+        const tips = conditionTips(species, layers, rating);
+        $('where-tips').hidden = !tips.length;
+        $('where-conditions').replaceChildren(...tips.map(([label, text]) => {
+            const p = document.createElement('p');
+            p.className = 'where-tip';
             const strong = document.createElement('strong');
-            strong.textContent = `${label}: `;
-            li.append(icon, strong, document.createTextNode(text));
-            return li;
+            strong.textContent = `${label}. `;
+            p.append(strong, document.createTextNode(text));
+            return p;
         }));
     }
 
@@ -627,21 +627,33 @@ document.addEventListener('DOMContentLoaded', () => {
         const tips = [];
         const summary = state.weather && state.weather.hours && state.day ? Weather.summarizeDay(state.weather, state.day) : null;
         if (summary) {
-            if (c.sun && summary.cloudAvg != null) tips.push([summary.cloudAvg < 40 ? 'Bright day' : summary.cloudAvg > 70 ? 'Overcast' : 'Sun and cloud', c.sun]);
-            if (c.wind && summary.windMax != null && summary.windMax >= Math.max(5, species.wind.idealMinMph)) tips.push([`Wind ${Math.round(summary.windMax)} mph ${summary.windDir}`, c.wind]);
+            if (c.sun && summary.cloudAvg != null) {
+                const cloud = Math.round(summary.cloudAvg);
+                tips.push([cloud < 40 ? `Bright, sunny day (${cloud}% cloud)` : cloud > 70 ? `Overcast day (${cloud}% cloud)`
+                    : `Mix of sun and cloud (${cloud}% cloud)`, c.sun]);
+            }
+            if (c.wind && summary.windMax != null && summary.windMax >= Math.max(5, species.wind.idealMinMph)) {
+                tips.push([`Wind up to ${Math.round(summary.windMax)} mph from the ${summary.windDir}`, c.wind]);
+            }
             const trend = Weather.pressureTrend(state.weather, state.day.noon);
-            if (c.front && trend && Math.abs(trend.change) >= 0.02) tips.push([trend.change > 0 ? 'Pressure rising' : 'Pressure falling', c.front]);
-            if (c.rain && summary.precipTotal >= 0.1) tips.push(['Rain', c.rain]);
+            if (c.front && trend && Math.abs(trend.change) >= 0.02) {
+                tips.push([trend.change > 0 ? 'Pressure rising (a front has passed)' : 'Pressure falling (a front is coming)', c.front]);
+            }
+            if (c.rain && summary.precipTotal >= 0.1) tips.push([`Rain today (${summary.precipTotal.toFixed(2)} in)`, c.rain]);
         }
         const best = rating && rating.best;
         const solunar = state.solunar;
         if (c.night && best && solunar && solunar.sunrise && solunar.sunset && (best.center < solunar.sunrise || best.center >= solunar.sunset)) {
-            tips.push(['Night period', c.night]);
+            tips.push(["Today's best period is at night", c.night]);
         }
         const lake = state.lagos && state.lagos.lake;
-        if (c.clarity && lake && lake.secchiM != null) tips.push([`Clarity ${Math.round(lake.secchiM * 3.28084)} ft`, c.clarity]);
+        if (c.clarity && lake && lake.secchiM != null) {
+            const ft = Math.round(lake.secchiM * FT_PER_M);
+            const kind = ft >= 10 ? 'clear' : ft >= 5 ? 'moderately clear' : 'stained or murky';
+            tips.push([`Water clarity about ${ft} ft (${kind})`, c.clarity]);
+        }
         const trophic = effectiveTrophic();
-        if (c.lowOxygen && trophic && trophic.tsi >= 50 && layers && layers.phase === 'stratified') tips.push(['Fertile lake', c.lowOxygen]);
+        if (c.lowOxygen && trophic && trophic.tsi >= 50 && layers && layers.phase === 'stratified') tips.push(['Fertile lake with a thermocline: little oxygen down deep', c.lowOxygen]);
         return tips;
     }
 
@@ -744,13 +756,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function renderStars(el, stars) {
-        el.replaceChildren(...[1, 2, 3, 4].map(i => {
+        el.replaceChildren(...[1, 2, 3, 4, 5].map(i => {
             const star = document.createElement('span');
             star.className = 'star ' + (stars >= i ? 'full' : stars >= i - 0.5 ? 'half' : 'empty');
             star.textContent = '★';
             return star;
         }));
-        el.setAttribute('aria-label', `${stars} out of 4 stars`);
+        el.setAttribute('aria-label', `${stars} out of 5 stars`);
     }
 
     function renderRating(rating, species) {

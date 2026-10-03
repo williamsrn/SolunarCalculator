@@ -81,3 +81,12 @@ test('lethal water rules out every hour', () => {
     assert.ok(hours.every(h => h.vetoed && h.score === 1));
     assert.equal(best.length, 0);
 });
+
+test('stars out of 5: each point of the score is half a star', () => {
+    assert.equal(Scoring.starsFor(1), 0.5);
+    assert.equal(Scoring.starsFor(2), 1);
+    assert.equal(Scoring.starsFor(5), 2.5);
+    assert.equal(Scoring.starsFor(6.4), 3);
+    assert.equal(Scoring.starsFor(9), 4.5);
+    assert.equal(Scoring.starsFor(10), 5);
+});

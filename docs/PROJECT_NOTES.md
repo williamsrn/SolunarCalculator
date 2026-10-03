@@ -33,7 +33,7 @@ work.
    - A warning if `species.json` has problems.
 3. **Solunar Activity:**
    - Times shown in the location's own time zone.
-   - Day rating 1–10 with half stars (0–4), best period, and a ▲▼✖• list of reasons.
+   - Day rating 1–10 with half stars (0–5; each point is half a star), best period, and a ▲▼✖• list of reasons.
    - Major periods (moon overhead/underfoot, about 2 hours) and minor periods
      (moonrise/moonset, about 1 hour), each with its own score, weather and a
      "☀ Aligns with sunrise/sunset" badge.
@@ -49,7 +49,9 @@ work.
    - The species' seasonal phase for the entered water temperature and the season.
    - Depth, with "Here: about X–Y ft" from the thermocline and a shallow-lake note.
    - Where, when, mood, a big-fish note, a check-regulations note on spawning phases,
-     turnover advice, and condition tips that apply today.
+     turnover advice, and a "Today's conditions" list: what today is like (e.g. "Bright,
+     sunny day (20% cloud)", "Pressure falling (a front is coming)", "Today's best period
+     is at night", "Water clarity about 16 ft (clear)") followed by the species' tip.
    - From the lake's fish surveys (v1.7): forage tips for the cisco, gizzard shad, smelt or
      alewife present (phase tip first), and a note when the target species was never
      recorded there.
@@ -247,7 +249,7 @@ All three have SRI hashes.
 - **Hard stops** (period drops to 1): `lethalMax` water temperature, or oxygen below
   75% of the species minimum.
 - **Labels:** POOR below 3, FAIR 3–5, GOOD 5–6.5, VERY GOOD 6.5–8.5, EXCELLENT 8.5+.
-  Stars = score × 0.4 in half steps.
+  Stars = score ÷ 2, rounded to half stars (1 = ½, 5 = 2½, 9 = 4½, 10 = 5 of 5).
 - **Hourly scores (`scoreHours`):** each clock hour is sampled at its middle.
   - Period value: a period's full value inside its window, fading to 0 within 60 min
     past either edge; the strongest period wins.
@@ -405,7 +407,7 @@ All three have SRI hashes.
 - Imperial units only. Times in the location's time zone.
 - Minor periods weigh more than major by default; new moon more than full (species
   override this).
-- 1–10 score with 0–4 half stars.
+- 1–10 score with 0–5 half stars (changed from 0–4 in v1.8: each point = half a star).
 - Map: OpenStreetMap default, plus Esri Dark and Satellite (OSM won on detail; the
   app will be hosted).
 - Lake naming: LAGOS outline match first; Overpass/Nominatim only as a fallback;
@@ -563,3 +565,7 @@ Recorded so they don't get lost; not started unless noted.
     bass bladder corrected to closed
   - "Fish in this lake" section, forage tips and "not recorded" note in Where to Look,
     MidFish footer credit, `js/fishdb.js` with tests (36 tests)
+- **v1.8:**
+  - Where to Look: condition tips under a "Today's conditions" heading with plain labels
+  - 5-star scale (each point = half a star)
+  - removed the cards' backdrop-filter blur (cards painted late, leaving blank areas)
