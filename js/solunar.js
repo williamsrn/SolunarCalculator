@@ -6,6 +6,9 @@ const Solunar = (() => {
     const TWILIGHT_HALF_WINDOW = 60;  // dawn/dusk activity around sunrise/sunset
     const MS_PER_MIN = 60 * 1000;
     const MOON_DEG_PER_DAY = 360 / 29.530589; // mean synodic motion, ~12.19°/day
+    // Sun altitude (degrees) that starts each twilight in the morning and ends it at night
+    const TWILIGHT_ALTITUDES = { civil: -6, nautical: -12, astronomical: -18 };
+    const SUNRISE_ALTITUDE = -0.833; // sun's upper edge on the horizon, with refraction
 
     const PHASE_NAMES = [
         'New Moon', 'Waxing Crescent', 'First Quarter', 'Waxing Gibbous',
@@ -83,7 +86,71 @@ const Solunar = (() => {
             periods[key] = { ...def, window: win, alignedWith: aligned ? aligned.label : null };
         }
 
-        return { periods, sunrise, sunset, phase: describePhase(noon) };
+        return { periods, sunrise, sunset, phase: describePhase(noon), sun: sunDetails(observer, day) };
+    }
+
+    // Sun's altitude in degrees (with atmospheric refraction) at an instant
+    function sunAltitude(observer, date) {
+        const equ = Astronomy.Equator('Sun', date, observer, true, true);
+        return Astronomy.Horizon(date, observer, equ.ra, equ.dec, 'normal').altitude;
+    }
+
+    function findAltitude(observer, direction, altitude, dayStart, dayEnd) {
+        const limitDays = (dayEnd - dayStart) / (24 * 60 * MS_PER_MIN);
+        const time = Astronomy.SearchAltitude('Sun', observer, direction, dayStart, limitDays, altitude);
+        return time && time.date < dayEnd ? time.date : null;
+    }
+
+    // Daylight in ms from the day's sunrise to the next sunset (which can fall after
+    // midnight in far-north summers); with no sunrise or sunset it's all day or none
+    function dayLength(observer, dayStart, dayEnd, noonTime) {
+        const rise = findRiseSet('Sun', observer, +1, dayStart, dayEnd);
+        if (rise) {
+            const set = findRiseSet('Sun', observer, -1, rise, new Date(rise.getTime() + 24 * 60 * MS_PER_MIN));
+            return set ? set - rise : 24 * 60 * MS_PER_MIN;
+        }
+        if (findRiseSet('Sun', observer, -1, dayStart, dayEnd)) return null; // last sunset before a polar night
+        return sunAltitude(observer, noonTime) > 0 ? 24 * 60 * MS_PER_MIN : 0;
+    }
+
+    // Solar noon (time and height), day length and the change from yesterday, and the
+    // three twilights. Dawn = morning start, dusk = evening end, null when it doesn't
+    // happen that day. When neither happens, `all` says why: 'night' = the night never
+    // gets darker than this twilight (it lasts all night), 'light' = the sun never gets
+    // this low (too light), 'dark' = the sun never gets this high (too dark).
+    function sunDetails(observer, day) {
+        const { start, end } = day;
+        const noonEvent = Astronomy.SearchHourAngle('Sun', observer, 0, start, +1);
+        const solarNoon = noonEvent.time.date < end ? noonEvent.time.date : null;
+        const noonTime = solarNoon || day.noon;
+        const noonAltitude = sunAltitude(observer, noonTime);
+
+        const DAY_MS = 24 * 60 * MS_PER_MIN;
+        const length = dayLength(observer, start, end, noonTime);
+        const yLength = dayLength(observer, new Date(start.getTime() - DAY_MS), start, new Date(noonTime.getTime() - DAY_MS));
+
+        // Lowest the sun gets: about 12 hours from solar noon
+        const lowAltitude = sunAltitude(observer, new Date(noonTime.getTime() + DAY_MS / 2));
+        const twilight = {};
+        let upper = SUNRISE_ALTITUDE; // each twilight runs from the level above it down to its own
+        for (const [key, altitude] of Object.entries(TWILIGHT_ALTITUDES)) {
+            const dawn = findAltitude(observer, +1, altitude, start, end);
+            const dusk = findAltitude(observer, -1, altitude, start, end);
+            let all = null;
+            if (!dawn && !dusk) {
+                if (noonAltitude < altitude) all = 'dark';
+                else if (lowAltitude > altitude) all = lowAltitude < upper ? 'night' : 'light';
+            }
+            twilight[key] = { dawn, dusk, all };
+            upper = altitude;
+        }
+        return {
+            solarNoon,
+            noonAltitude: solarNoon ? noonAltitude : null,
+            dayLengthMs: length,
+            dayLengthChangeMs: length != null && yLength != null ? length - yLength : null,
+            twilight,
+        };
     }
 
     return { PERIODS, computeDay };

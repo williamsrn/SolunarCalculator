@@ -322,11 +322,44 @@ document.addEventListener('DOMContentLoaded', () => {
 
         valText('val-sunrise', time(sunrise));
         valText('val-sunset', time(sunset));
+        renderSunDetails(state.solunar.sun, time);
         valText('val-phase-name', phase.name);
         valText('val-phase', `${phase.illumination}% illuminated · ${phase.waxing ? 'waxing' : 'waning'}`);
 
         valText('val-tz', `Times shown in ${state.tz} (${TimeZone.abbreviation(state.day.noon, state.tz)})`);
         updateRating();
+    }
+
+    // Solar noon, daylength and the twilight table
+    function renderSunDetails(sun, time) {
+        valText('val-solar-noon', time(sun.solarNoon));
+        const alt = sun.noonAltitude != null ? Math.round(sun.noonAltitude * 10) / 10 : null;
+        valText('sub-solar-noon', alt == null ? '' : `Sun ${Math.abs(alt).toFixed(1)}° ${alt >= 0 ? 'above' : 'below'} the horizon`);
+
+        const hm = ms => {
+            const totalMin = Math.round(ms / 60000);
+            return `${Math.floor(totalMin / 60)}h ${String(totalMin % 60).padStart(2, '0')}m`;
+        };
+        const length = sun.dayLengthMs;
+        valText('val-daylength', length == null ? '--' : length === 0 ? 'No sun' : length >= 86400000 ? '24h' : hm(length));
+        let change = '';
+        if (sun.dayLengthChangeMs != null && length > 0 && length < 86400000) {
+            const sec = Math.round(sun.dayLengthChangeMs / 1000);
+            const abs = Math.abs(sec);
+            const amount = abs >= 60 ? `${Math.floor(abs / 60)}m ${String(abs % 60).padStart(2, '0')}s` : `${abs}s`;
+            change = sec === 0 ? 'Same as yesterday' : `${sec > 0 ? '+' : '−'}${amount} vs yesterday`;
+        } else if (length === 0) change = 'Sun stays below the horizon';
+        else if (length >= 86400000) change = 'Sun stays up all day';
+        valText('sub-daylength', change);
+
+        // When a twilight doesn't start or end today (far north): see Solunar sunDetails
+        const allDay = { night: 'All night', light: 'Never this dark', dark: 'Never this light' };
+        for (const kind of ['civil', 'nautical', 'astronomical']) {
+            const tw = sun.twilight[kind];
+            for (const edge of ['dawn', 'dusk']) {
+                valText(`tw-${kind}-${edge}`, tw[edge] ? time(tw[edge]) : tw.all ? allDay[tw.all] : '—');
+            }
+        }
     }
 
     // --- Species ---

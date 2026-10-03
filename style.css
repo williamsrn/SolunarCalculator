@@ -786,6 +786,54 @@ button {
     text-align: center;
 }
 
+/* Sun: twilight table */
+.twilight-table {
+    width: 100%;
+    margin-top: 15px;
+    border-collapse: collapse;
+    background: var(--bg-input);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    font-size: 0.85rem;
+}
+
+.twilight-table th,
+.twilight-table td {
+    padding: 7px 10px;
+    text-align: center;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.twilight-table tbody tr:last-child th,
+.twilight-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.twilight-table thead th {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.twilight-table tbody th {
+    text-align: left;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.twilight-table td {
+    color: var(--text-main);
+    font-variant-numeric: tabular-nums;
+}
+
+.twilight-note {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin-top: 6px;
+}
+
 /* Hour-by-hour bite chart */
 .bite-chart {
     background: var(--bg-input);

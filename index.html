@@ -204,7 +204,28 @@
                                 <div class="data-label">SUNSET</div>
                                 <div class="data-value" id="val-sunset">--:--</div>
                             </div>
+                            <div class="data-block">
+                                <div class="data-label">SOLAR NOON</div>
+                                <div class="data-value" id="val-solar-noon">--:--</div>
+                                <div class="data-window" id="sub-solar-noon"></div>
+                            </div>
+                            <div class="data-block">
+                                <div class="data-label">DAYLENGTH</div>
+                                <div class="data-value" id="val-daylength">--</div>
+                                <div class="data-window" id="sub-daylength"></div>
+                            </div>
                         </div>
+                        <table class="twilight-table">
+                            <thead>
+                                <tr><th scope="col">Twilight</th><th scope="col">Starts (dawn)</th><th scope="col">Ends (dusk)</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><th scope="row">Civil</th><td id="tw-civil-dawn">--:--</td><td id="tw-civil-dusk">--:--</td></tr>
+                                <tr><th scope="row">Nautical</th><td id="tw-nautical-dawn">--:--</td><td id="tw-nautical-dusk">--:--</td></tr>
+                                <tr><th scope="row">Astronomical</th><td id="tw-astronomical-dawn">--:--</td><td id="tw-astronomical-dusk">--:--</td></tr>
+                            </tbody>
+                        </table>
+                        <p class="twilight-note">Civil: enough light to work without a headlamp. Nautical: horizon still visible, bright stars out. Astronomical: last faint glow; fully dark after it ends.</p>
                     </div>
 
                     <div class="phase-display">
@@ -369,7 +390,7 @@
         </main>
 
         <footer>
-            <p>Solunar Tactical Engine v1.5</p>
+            <p>Solunar Tactical Engine v1.6</p>
             <p class="credits">Weather: Open-Meteo · Water quality: USGS/EPA Water Quality Portal · Places &amp; maps: OpenStreetMap, Esri</p>
             <p class="credits">Lake data: LAGOS-US (DEPTH, LOCUS, LIMNO, RESERVOIR modules), Cheruvelil, Soranno et al., via the Environmental Data Initiative (outlines simplified and samples summarized for this app), licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
             <div class="footer-copy">&copy; 2026 - &micro;Tec LLC</div>

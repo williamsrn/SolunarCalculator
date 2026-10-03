@@ -1,0 +1,1300 @@
+{
+ "format": "FISH1",
+ "version": 1,
+ "built": "2026-10-03",
+ "tileDegrees": 1,
+ "tiles": [
+  "37_-89",
+  "37_-90",
+  "38_-86",
+  "38_-87",
+  "38_-88",
+  "38_-89",
+  "38_-90",
+  "38_-91",
+  "39_-85",
+  "39_-86",
+  "39_-87",
+  "39_-88",
+  "39_-89",
+  "39_-90",
+  "39_-91",
+  "40_-86",
+  "40_-87",
+  "40_-88",
+  "40_-89",
+  "40_-90",
+  "40_-91",
+  "40_-92",
+  "40_-93",
+  "40_-94",
+  "40_-95",
+  "40_-96",
+  "41_-85",
+  "41_-86",
+  "41_-87",
+  "41_-88",
+  "41_-89",
+  "41_-90",
+  "41_-91",
+  "41_-92",
+  "41_-93",
+  "41_-94",
+  "41_-95",
+  "41_-96",
+  "41_-97",
+  "42_-84",
+  "42_-85",
+  "42_-86",
+  "42_-87",
+  "42_-88",
+  "42_-89",
+  "42_-90",
+  "42_-91",
+  "42_-92",
+  "42_-93",
+  "42_-94",
+  "42_-95",
+  "42_-96",
+  "42_-97",
+  "42_-98",
+  "42_-99",
+  "43_-100",
+  "43_-101",
+  "43_-102",
+  "43_-103",
+  "43_-104",
+  "43_-84",
+  "43_-85",
+  "43_-86",
+  "43_-87",
+  "43_-88",
+  "43_-89",
+  "43_-90",
+  "43_-91",
+  "43_-92",
+  "43_-93",
+  "43_-94",
+  "43_-95",
+  "43_-96",
+  "43_-97",
+  "43_-98",
+  "43_-99",
+  "44_-100",
+  "44_-101",
+  "44_-102",
+  "44_-103",
+  "44_-104",
+  "44_-105",
+  "44_-84",
+  "44_-85",
+  "44_-86",
+  "44_-87",
+  "44_-88",
+  "44_-89",
+  "44_-90",
+  "44_-91",
+  "44_-92",
+  "44_-93",
+  "44_-94",
+  "44_-95",
+  "44_-96",
+  "44_-97",
+  "44_-98",
+  "44_-99",
+  "45_-100",
+  "45_-101",
+  "45_-102",
+  "45_-103",
+  "45_-104",
+  "45_-84",
+  "45_-85",
+  "45_-86",
+  "45_-87",
+  "45_-88",
+  "45_-89",
+  "45_-90",
+  "45_-91",
+  "45_-92",
+  "45_-93",
+  "45_-94",
+  "45_-95",
+  "45_-96",
+  "45_-97",
+  "45_-98",
+  "45_-99",
+  "46_-85",
+  "46_-86",
+  "46_-87",
+  "46_-88",
+  "46_-89",
+  "46_-90",
+  "46_-91",
+  "46_-92",
+  "46_-93",
+  "46_-94",
+  "46_-95",
+  "46_-96",
+  "46_-97",
+  "47_-88",
+  "47_-89",
+  "47_-90",
+  "47_-91",
+  "47_-92",
+  "47_-93",
+  "47_-94",
+  "47_-95",
+  "47_-96",
+  "47_-97",
+  "48_-90",
+  "48_-91",
+  "48_-92",
+  "48_-93",
+  "48_-94",
+  "48_-95",
+  "48_-96",
+  "48_-97",
+  "49_-95",
+  "49_-96"
+ ],
+ "lakeCount": 7828,
+ "species": {
+  "alewife": {
+   "name": "Alewife",
+   "group": "forage",
+   "forage": true
+  },
+  "american_brook_lamprey": {
+   "name": "American brook lamprey",
+   "group": "other"
+  },
+  "american_eel": {
+   "name": "American eel",
+   "group": "other"
+  },
+  "arctic_grayling": {
+   "name": "Arctic grayling",
+   "group": "other"
+  },
+  "atlantic_salmon": {
+   "name": "Atlantic salmon",
+   "group": "other"
+  },
+  "banded_darter": {
+   "name": "Banded darter",
+   "group": "other"
+  },
+  "banded_killifish": {
+   "name": "Banded killifish",
+   "group": "other"
+  },
+  "bighead_carp": {
+   "name": "Bighead carp",
+   "group": "other"
+  },
+  "bigmouth_buffalo": {
+   "name": "Bigmouth Buffalo",
+   "group": "rough",
+   "app": "buffalo",
+   "psd": [
+    11,
+    18,
+    24,
+    30,
+    37
+   ]
+  },
+  "bigmouth_shiner": {
+   "name": "Bigmouth shiner",
+   "group": "other"
+  },
+  "black_buffalo": {
+   "name": "Black Buffalo",
+   "group": "rough",
+   "app": "buffalo"
+  },
+  "black_bullhead": {
+   "name": "Black Bullhead",
+   "group": "pan",
+   "app": "bullheads",
+   "psd": [
+    6,
+    9,
+    12,
+    15,
+    18
+   ]
+  },
+  "black_crappie": {
+   "name": "Black Crappie",
+   "group": "pan",
+   "app": "black-crappie",
+   "psd": [
+    5,
+    8,
+    10,
+    12,
+    15
+   ]
+  },
+  "black_redhorse": {
+   "name": "Black redhorse",
+   "group": "other"
+  },
+  "blackchin_shiner": {
+   "name": "Blackchin shiner",
+   "group": "other"
+  },
+  "blackfin_cisco": {
+   "name": "Blackfin cisco",
+   "group": "other"
+  },
+  "blacknose_dace": {
+   "name": "Blacknose dace",
+   "group": "other"
+  },
+  "blacknose_shiner": {
+   "name": "Blacknose shiner",
+   "group": "other"
+  },
+  "blackside_darter": {
+   "name": "Blackside darter",
+   "group": "other"
+  },
+  "blackstripe_topminnow": {
+   "name": "Blackstripe topminnow",
+   "group": "other"
+  },
+  "blue_catfish": {
+   "name": "Blue Catfish",
+   "group": "game",
+   "app": "blue-catfish",
+   "psd": [
+    12,
+    20,
+    30,
+    35,
+    45
+   ]
+  },
+  "blue_sucker": {
+   "name": "Blue sucker",
+   "group": "other"
+  },
+  "bluegill": {
+   "name": "Bluegill",
+   "group": "pan",
+   "app": "bluegill",
+   "psd": [
+    3,
+    6,
+    8,
+    10,
+    12
+   ]
+  },
+  "bluntnose_darter": {
+   "name": "Bluntnose darter",
+   "group": "other"
+  },
+  "bluntnose_minnow": {
+   "name": "Bluntnose minnow",
+   "group": "other"
+  },
+  "bowfin": {
+   "name": "Bowfin (Dogfish)",
+   "group": "rough"
+  },
+  "brassy_minnow": {
+   "name": "Brassy minnow",
+   "group": "other"
+  },
+  "brook_silverside": {
+   "name": "Brook silverside",
+   "group": "other"
+  },
+  "brook_stickleback": {
+   "name": "Brook stickleback",
+   "group": "other"
+  },
+  "brook_trout": {
+   "name": "Brook Trout",
+   "group": "game",
+   "app": "brook-trout",
+   "psd": [
+    5,
+    8,
+    12,
+    15,
+    18
+   ]
+  },
+  "brown_bullhead": {
+   "name": "Brown Bullhead",
+   "group": "pan",
+   "app": "bullheads",
+   "psd": [
+    5,
+    8,
+    11,
+    14,
+    17
+   ]
+  },
+  "brown_trout": {
+   "name": "Brown Trout",
+   "group": "game",
+   "app": "brown-trout",
+   "psd": [
+    8,
+    12,
+    16,
+    20,
+    24
+   ]
+  },
+  "bullhead_minnow": {
+   "name": "Bullhead minnow",
+   "group": "other"
+  },
+  "bullhead_unidentified": {
+   "name": "Bullheads (species not recorded)",
+   "group": "pan",
+   "app": "bullheads"
+  },
+  "burbot": {
+   "name": "Burbot (Eelpout)",
+   "group": "game",
+   "app": "burbot",
+   "psd": [
+    8,
+    15,
+    21,
+    25,
+    32
+   ]
+  },
+  "carmine_shiner": {
+   "name": "Carmine shiner",
+   "group": "other"
+  },
+  "central_mudminnow": {
+   "name": "Central mudminnow",
+   "group": "other"
+  },
+  "central_stoneroller": {
+   "name": "Central stoneroller",
+   "group": "other"
+  },
+  "channel_catfish": {
+   "name": "Channel Catfish",
+   "group": "game",
+   "app": "channel-catfish",
+   "psd": [
+    11,
+    16,
+    24,
+    28,
+    36
+   ]
+  },
+  "channel_shiner": {
+   "name": "Channel shiner",
+   "group": "other"
+  },
+  "chestnut_lamprey": {
+   "name": "Chestnut lamprey",
+   "group": "other"
+  },
+  "chinook_salmon": {
+   "name": "Chinook Salmon",
+   "group": "game"
+  },
+  "cisco": {
+   "name": "Cisco (Tullibee)",
+   "group": "forage",
+   "forage": true
+  },
+  "coho_salmon": {
+   "name": "Coho Salmon",
+   "group": "game"
+  },
+  "common_carp": {
+   "name": "Common Carp",
+   "group": "rough",
+   "app": "common-carp",
+   "psd": [
+    11,
+    16,
+    21,
+    26,
+    33
+   ]
+  },
+  "common_carp_sucker": {
+   "name": "Common carp sucker",
+   "group": "other"
+  },
+  "common_shiner": {
+   "name": "Common shiner",
+   "group": "other"
+  },
+  "crappie_unidentified": {
+   "name": "Crappie (species not recorded)",
+   "group": "pan"
+  },
+  "creek_chub": {
+   "name": "Creek chub",
+   "group": "other"
+  },
+  "creek_chubsucker": {
+   "name": "Creek chubsucker",
+   "group": "other"
+  },
+  "crystal_darter": {
+   "name": "Crystal darter",
+   "group": "other"
+  },
+  "cutthroat_trout_lentic": {
+   "name": "Cutthroat trout lentic",
+   "group": "other"
+  },
+  "deepwater_sculpin": {
+   "name": "Deepwater sculpin",
+   "group": "other"
+  },
+  "emerald_shiner": {
+   "name": "Emerald Shiner",
+   "group": "forage"
+  },
+  "fantail_darter": {
+   "name": "Fantail darter",
+   "group": "other"
+  },
+  "fathead_minnow": {
+   "name": "Fathead minnow",
+   "group": "other"
+  },
+  "finescale_dace": {
+   "name": "Finescale dace",
+   "group": "other"
+  },
+  "flathead_catfish": {
+   "name": "Flathead Catfish",
+   "group": "game",
+   "app": "flathead-catfish",
+   "psd": [
+    14,
+    20,
+    28,
+    34,
+    40
+   ]
+  },
+  "flathead_chub": {
+   "name": "Flathead chub",
+   "group": "other"
+  },
+  "freckled_madtom": {
+   "name": "Freckled madtom",
+   "group": "other"
+  },
+  "freshwater_drum": {
+   "name": "Freshwater Drum (Sheepshead)",
+   "group": "rough",
+   "app": "freshwater-drum",
+   "psd": [
+    8,
+    12,
+    15,
+    20,
+    25
+   ]
+  },
+  "ghost_shiner": {
+   "name": "Ghost shiner",
+   "group": "other"
+  },
+  "gilt_darter": {
+   "name": "Gilt darter",
+   "group": "other"
+  },
+  "gizzard_shad": {
+   "name": "Gizzard Shad",
+   "group": "forage",
+   "forage": true
+  },
+  "golden_redhorse": {
+   "name": "Golden Redhorse",
+   "group": "other"
+  },
+  "golden_shiner": {
+   "name": "Golden Shiner",
+   "group": "forage"
+  },
+  "goldeye": {
+   "name": "Goldeye",
+   "group": "other"
+  },
+  "goldfish": {
+   "name": "Goldfish",
+   "group": "rough"
+  },
+  "grass_carp": {
+   "name": "Grass Carp",
+   "group": "rough"
+  },
+  "grass_pickerel": {
+   "name": "Grass Pickerel",
+   "group": "other"
+  },
+  "greater_redhorse": {
+   "name": "Greater redhorse",
+   "group": "other"
+  },
+  "green_sunfish": {
+   "name": "Green Sunfish",
+   "group": "pan",
+   "app": "green-sunfish",
+   "psd": [
+    3,
+    6,
+    8,
+    10,
+    12
+   ]
+  },
+  "greenside_darter": {
+   "name": "Greenside darter",
+   "group": "other"
+  },
+  "highfin_carpsucker": {
+   "name": "Highfin carpsucker",
+   "group": "other"
+  },
+  "highfin_common_carpsucker": {
+   "name": "Highfin common carpsucker",
+   "group": "other"
+  },
+  "hornyhead_chub": {
+   "name": "Hornyhead chub",
+   "group": "other"
+  },
+  "hybrid_crappie": {
+   "name": "Hybrid Crappie",
+   "group": "pan"
+  },
+  "hybrid_striped_bass": {
+   "name": "Hybrid Striped Bass",
+   "group": "game",
+   "app": "hybrid-striped-bass",
+   "psd": [
+    8,
+    12,
+    15,
+    20,
+    25
+   ]
+  },
+  "hybrid_sunfish": {
+   "name": "Hybrid Sunfish",
+   "group": "pan"
+  },
+  "iowa_darter": {
+   "name": "Iowa darter",
+   "group": "other"
+  },
+  "ironcolor_shiner": {
+   "name": "Ironcolor shiner",
+   "group": "other"
+  },
+  "johnny_darter": {
+   "name": "Johnny darter",
+   "group": "other"
+  },
+  "kokanee": {
+   "name": "Kokanee",
+   "group": "other"
+  },
+  "kokanee_(sockeye)": {
+   "name": "Kokanee (sockeye)",
+   "group": "other"
+  },
+  "lake_chub": {
+   "name": "Lake chub",
+   "group": "other"
+  },
+  "lake_chubsucker": {
+   "name": "Lake chubsucker",
+   "group": "other"
+  },
+  "lake_sturgeon": {
+   "name": "Lake Sturgeon",
+   "group": "game"
+  },
+  "lake_trout": {
+   "name": "Lake Trout",
+   "group": "game",
+   "app": "lake-trout",
+   "psd": [
+    12,
+    20,
+    26,
+    31,
+    39
+   ]
+  },
+  "lake_whitefish": {
+   "name": "Lake Whitefish",
+   "group": "game"
+  },
+  "largemouth_bass": {
+   "name": "Largemouth Bass",
+   "group": "game",
+   "app": "largemouth-bass",
+   "psd": [
+    8,
+    12,
+    15,
+    20,
+    25
+   ]
+  },
+  "largescale_stoneroller": {
+   "name": "Largescale stoneroller",
+   "group": "other"
+  },
+  "least_darter": {
+   "name": "Least darter",
+   "group": "other"
+  },
+  "logperch": {
+   "name": "Logperch",
+   "group": "other"
+  },
+  "longear_sunfish": {
+   "name": "Longear sunfish",
+   "group": "other"
+  },
+  "longjaw_cisco": {
+   "name": "Longjaw cisco",
+   "group": "other"
+  },
+  "longnose_dace": {
+   "name": "Longnose dace",
+   "group": "other"
+  },
+  "longnose_gar": {
+   "name": "Longnose Gar",
+   "group": "rough"
+  },
+  "longnose_sucker": {
+   "name": "Longnose sucker",
+   "group": "other"
+  },
+  "mimic_shiner": {
+   "name": "Mimic shiner",
+   "group": "other"
+  },
+  "mississippi_silvery_minnow": {
+   "name": "Mississippi silvery minnow",
+   "group": "other"
+  },
+  "mooneye": {
+   "name": "Mooneye",
+   "group": "other"
+  },
+  "mottled_sculpin": {
+   "name": "Mottled sculpin",
+   "group": "other"
+  },
+  "mud_darter": {
+   "name": "Mud darter",
+   "group": "other"
+  },
+  "mule_whitefish": {
+   "name": "Mule whitefish",
+   "group": "other"
+  },
+  "muskellunge": {
+   "name": "Muskellunge",
+   "group": "game",
+   "app": "muskellunge",
+   "psd": [
+    20,
+    30,
+    38,
+    42,
+    50
+   ]
+  },
+  "ninespine_stickleback": {
+   "name": "Ninespine stickleback",
+   "group": "other"
+  },
+  "northern_brook_lamprey": {
+   "name": "Northern brook lamprey",
+   "group": "other"
+  },
+  "northern_hog_sucker": {
+   "name": "Northern Hog Sucker",
+   "group": "other"
+  },
+  "northern_logperch": {
+   "name": "Northern logperch",
+   "group": "other"
+  },
+  "northern_pearl_dace": {
+   "name": "Northern pearl dace",
+   "group": "other"
+  },
+  "northern_pike": {
+   "name": "Northern Pike",
+   "group": "game",
+   "app": "northern-pike",
+   "psd": [
+    14,
+    21,
+    28,
+    34,
+    44
+   ]
+  },
+  "northern_redbelly_dace": {
+   "name": "Northern redbelly dace",
+   "group": "other"
+  },
+  "northern_sunfish": {
+   "name": "Northern (Longear) Sunfish",
+   "group": "pan"
+  },
+  "northerstarhead_topminnow": {
+   "name": "Northerstarhead topminnow",
+   "group": "other"
+  },
+  "orangespotted_sunfish": {
+   "name": "Orangespotted sunfish",
+   "group": "other"
+  },
+  "ozark_minnow": {
+   "name": "Ozark minnow",
+   "group": "other"
+  },
+  "paddlefish": {
+   "name": "Paddlefish",
+   "group": "rough"
+  },
+  "pallid_shiner": {
+   "name": "Pallid shiner",
+   "group": "other"
+  },
+  "pallid_sturgeon": {
+   "name": "Pallid sturgeon",
+   "group": "other"
+  },
+  "pearl_dace": {
+   "name": "Pearl dace",
+   "group": "other"
+  },
+  "pirate_perch": {
+   "name": "Pirate perch",
+   "group": "other"
+  },
+  "plains_minnow": {
+   "name": "Plains minnow",
+   "group": "other"
+  },
+  "pugnose_minnow": {
+   "name": "Pugnose minnow",
+   "group": "other"
+  },
+  "pugnose_shiner": {
+   "name": "Pugnose shiner",
+   "group": "other"
+  },
+  "pumpkinseed": {
+   "name": "Pumpkinseed",
+   "group": "pan",
+   "app": "pumpkinseed",
+   "psd": [
+    3,
+    6,
+    8,
+    10,
+    12
+   ]
+  },
+  "quillback": {
+   "name": "Quillback",
+   "group": "rough"
+  },
+  "rainbow_darter": {
+   "name": "Rainbow darter",
+   "group": "other"
+  },
+  "rainbow_smelt": {
+   "name": "Rainbow Smelt",
+   "group": "forage",
+   "forage": true
+  },
+  "rainbow_trout": {
+   "name": "Rainbow Trout",
+   "group": "game",
+   "app": "rainbow-trout",
+   "psd": [
+    10,
+    16,
+    20,
+    26,
+    31
+   ]
+  },
+  "red_shiner": {
+   "name": "Red shiner",
+   "group": "other"
+  },
+  "redbelly_dace": {
+   "name": "Redbelly dace",
+   "group": "other"
+  },
+  "redear_sunfish": {
+   "name": "Redear Sunfish",
+   "group": "pan",
+   "app": "redear-sunfish",
+   "psd": [
+    4,
+    7,
+    9,
+    11,
+    13
+   ]
+  },
+  "redfin_pickerel": {
+   "name": "Redfin pickerel",
+   "group": "other"
+  },
+  "redfin_shiner": {
+   "name": "Redfin shiner",
+   "group": "other"
+  },
+  "redside_dace": {
+   "name": "Redside dace",
+   "group": "other"
+  },
+  "redspotted_sunfish": {
+   "name": "Redspotted sunfish",
+   "group": "other"
+  },
+  "river_carpsucker": {
+   "name": "River carpsucker",
+   "group": "other"
+  },
+  "river_darter": {
+   "name": "River darter",
+   "group": "other"
+  },
+  "river_redhorse": {
+   "name": "River redhorse",
+   "group": "other"
+  },
+  "river_shiner": {
+   "name": "River shiner",
+   "group": "other"
+  },
+  "rock_bass": {
+   "name": "Rock Bass",
+   "group": "pan",
+   "app": "rock-bass",
+   "psd": [
+    4,
+    7,
+    9,
+    11,
+    13
+   ]
+  },
+  "rosyface_shiner": {
+   "name": "Rosyface shiner",
+   "group": "other"
+  },
+  "round_goby": {
+   "name": "Round goby",
+   "group": "other"
+  },
+  "round_whitefish": {
+   "name": "Round whitefish",
+   "group": "other"
+  },
+  "rudd": {
+   "name": "Rudd",
+   "group": "other"
+  },
+  "ruffe": {
+   "name": "Ruffe",
+   "group": "other"
+  },
+  "sand_shiner": {
+   "name": "Sand shiner",
+   "group": "other"
+  },
+  "sauger": {
+   "name": "Sauger",
+   "group": "game",
+   "app": "sauger",
+   "psd": [
+    8,
+    12,
+    15,
+    20,
+    25
+   ]
+  },
+  "saugeye": {
+   "name": "Saugeye (walleye × sauger)",
+   "group": "game",
+   "psd": [
+    10,
+    15,
+    20,
+    25,
+    30
+   ]
+  },
+  "shorthead_redhorse": {
+   "name": "Shorthead redhorse",
+   "group": "other"
+  },
+  "shortjaw_cisco": {
+   "name": "Shortjaw cisco",
+   "group": "other"
+  },
+  "shortnose_cisco": {
+   "name": "Shortnose cisco",
+   "group": "other"
+  },
+  "shortnose_gar": {
+   "name": "Shortnose Gar",
+   "group": "rough"
+  },
+  "shovelnose_sturgeon": {
+   "name": "Shovelnose Sturgeon",
+   "group": "rough"
+  },
+  "silver_carp": {
+   "name": "Silver carp",
+   "group": "other"
+  },
+  "silver_chub": {
+   "name": "Silver chub",
+   "group": "other"
+  },
+  "silver_lamprey": {
+   "name": "Silver lamprey",
+   "group": "other"
+  },
+  "silver_redhorse": {
+   "name": "Silver redhorse",
+   "group": "other"
+  },
+  "silverband_shiner": {
+   "name": "Silverband shiner",
+   "group": "other"
+  },
+  "skipjack_herring": {
+   "name": "Skipjack herring",
+   "group": "other"
+  },
+  "slender_madtom": {
+   "name": "Slender madtom",
+   "group": "other"
+  },
+  "slenderhead_darter": {
+   "name": "Slenderhead darter",
+   "group": "other"
+  },
+  "slimy_sculpin": {
+   "name": "Slimy sculpin",
+   "group": "other"
+  },
+  "smallmouth_bass": {
+   "name": "Smallmouth Bass",
+   "group": "game",
+   "app": "smallmouth-bass",
+   "psd": [
+    7,
+    11,
+    14,
+    17,
+    20
+   ]
+  },
+  "smallmouth_buffalo": {
+   "name": "Smallmouth Buffalo",
+   "group": "rough",
+   "app": "buffalo",
+   "psd": [
+    11,
+    18,
+    24,
+    30,
+    37
+   ]
+  },
+  "southern_redbelly_dace": {
+   "name": "Southern redbelly dace",
+   "group": "other"
+  },
+  "speckled_madtom": {
+   "name": "Speckled madtom",
+   "group": "other"
+  },
+  "splake": {
+   "name": "Splake (brook × lake trout)",
+   "group": "game"
+  },
+  "spoonhead_sculpin": {
+   "name": "Spoonhead sculpin",
+   "group": "other"
+  },
+  "spotfin_shiner": {
+   "name": "Spotfin shiner",
+   "group": "other"
+  },
+  "spottail_shiner": {
+   "name": "Spottail Shiner",
+   "group": "forage"
+  },
+  "spotted_bass": {
+   "name": "Spotted Bass",
+   "group": "game",
+   "psd": [
+    7,
+    11,
+    14,
+    17,
+    20
+   ]
+  },
+  "spotted_gar": {
+   "name": "Spotted Gar",
+   "group": "rough"
+  },
+  "spotted_sucker": {
+   "name": "Spotted sucker",
+   "group": "other"
+  },
+  "spotted_sunfish": {
+   "name": "Spotted sunfish",
+   "group": "other"
+  },
+  "starhead_topminnow": {
+   "name": "Starhead topminnow",
+   "group": "other"
+  },
+  "steelcolor_shiner": {
+   "name": "Steelcolor shiner",
+   "group": "other"
+  },
+  "stonecat": {
+   "name": "Stonecat",
+   "group": "other"
+  },
+  "striped_bass": {
+   "name": "Striped Bass",
+   "group": "game",
+   "app": "striped-bass",
+   "psd": [
+    12,
+    20,
+    30,
+    35,
+    45
+   ]
+  },
+  "striped_shiner": {
+   "name": "Striped shiner",
+   "group": "other"
+  },
+  "sturgeon_chub": {
+   "name": "Sturgeon chub",
+   "group": "other"
+  },
+  "suckermouth_minnow": {
+   "name": "Suckermouth minnow",
+   "group": "other"
+  },
+  "tadpole_madtom": {
+   "name": "Tadpole madtom",
+   "group": "other"
+  },
+  "threespine_stickleback": {
+   "name": "Threespine stickleback",
+   "group": "other"
+  },
+  "tiger_muskie": {
+   "name": "Tiger Muskie (pike × muskie)",
+   "group": "game",
+   "app": "muskellunge",
+   "psd": [
+    20,
+    30,
+    38,
+    42,
+    50
+   ]
+  },
+  "tiger_trout": {
+   "name": "Tiger trout",
+   "group": "other"
+  },
+  "trout_perch": {
+   "name": "Trout-perch",
+   "group": "other"
+  },
+  "tubenose_goby": {
+   "name": "Tubenose goby",
+   "group": "other"
+  },
+  "walleye": {
+   "name": "Walleye",
+   "group": "game",
+   "app": "walleye",
+   "psd": [
+    10,
+    15,
+    20,
+    25,
+    30
+   ]
+  },
+  "warmouth": {
+   "name": "Warmouth",
+   "group": "pan",
+   "psd": [
+    3,
+    6,
+    8,
+    10,
+    12
+   ]
+  },
+  "weed_shiner": {
+   "name": "Weed shiner",
+   "group": "other"
+  },
+  "western_blacknose_dace": {
+   "name": "Western blacknose dace",
+   "group": "other"
+  },
+  "western_sand_darter": {
+   "name": "Western sand darter",
+   "group": "other"
+  },
+  "western_silvery_minnow": {
+   "name": "Western silvery minnow",
+   "group": "other"
+  },
+  "white_bass": {
+   "name": "White Bass",
+   "group": "game",
+   "app": "white-bass",
+   "psd": [
+    6,
+    9,
+    12,
+    15,
+    18
+   ]
+  },
+  "white_crappie": {
+   "name": "White Crappie",
+   "group": "pan",
+   "app": "white-crappie",
+   "psd": [
+    5,
+    8,
+    10,
+    12,
+    15
+   ]
+  },
+  "white_perch": {
+   "name": "White Perch",
+   "group": "pan"
+  },
+  "white_sucker": {
+   "name": "White Sucker",
+   "group": "forage"
+  },
+  "yellow_bass": {
+   "name": "Yellow Bass",
+   "group": "pan",
+   "psd": [
+    4,
+    7,
+    9,
+    11,
+    14
+   ]
+  },
+  "yellow_bullhead": {
+   "name": "Yellow Bullhead",
+   "group": "pan",
+   "app": "bullheads",
+   "psd": [
+    4,
+    7,
+    9,
+    11,
+    14
+   ]
+  },
+  "yellow_perch": {
+   "name": "Yellow Perch",
+   "group": "pan",
+   "app": "yellow-perch",
+   "psd": [
+    5,
+    8,
+    10,
+    12,
+    15
+   ]
+  }
+ },
+ "gears": {
+  "boat_electrofishing": "electrofishing",
+  "boat_electrofishing_ac": "electrofishing AC",
+  "boat_electrofishing_ac_day": "electrofishing AC day",
+  "boat_electrofishing_ac_night": "electrofishing AC night",
+  "boat_electrofishing_day": "electrofishing day",
+  "boat_electrofishing_dc": "electrofishing DC",
+  "boat_electrofishing_dc_day": "electrofishing DC day",
+  "boat_electrofishing_dc_night": "electrofishing DC night",
+  "boat_electrofishing_night": "electrofishing night",
+  "boat_electrofishing_special_night": "electrofishing special night",
+  "boat_electrofishing_standard_day": "electrofishing standard day",
+  "boat_electrofishing_standard_night": "electrofishing standard night",
+  "frame_net": "frame net",
+  "frame_net_miniature": "frame net miniature",
+  "fyke_net": "fyke net",
+  "gill_net": "gill net",
+  "gill_net_bottom": "gill net bottom",
+  "gill_net_experimental": "gill net experimental",
+  "gill_net_inland": "gill net inland",
+  "gill_net_small_mesh": "gill net small mesh",
+  "gill_net_standard": "gill net standard",
+  "gill_net_stratified_deep": "gill net stratified deep",
+  "gill_net_stratified_shallow": "gill net stratified shallow",
+  "gill_net_vertical": "gill net vertical",
+  "trap_net": "trap net",
+  "trap_net_standard": "trap net standard"
+ },
+ "settings": {
+  "cpueYears": 3,
+  "sizeWindowYears": 10,
+  "minMeasured": 5
+ },
+ "credits": "Fish survey data: MidFish (Link, Verhoeven, Masui, Nelson, Frater & Hansen 2026, U.S. Geological Survey data release, doi:10.5066/P1337ZQC, CC0), compiled from Iowa, Illinois, Indiana, Michigan, Minnesota, South Dakota and Wisconsin natural-resource agency surveys. Summarized for this app.",
+ "notes": "Keys: see tools/build_fish.py RECORD FORMAT. c.p = percentile among lakes in the same state with the species, same gear. s.q = % of stock-length fish reaching quality, preferred, memorable, trophy length."
+}

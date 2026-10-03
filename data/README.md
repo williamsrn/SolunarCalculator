@@ -128,6 +128,7 @@ species without `phases` uses the generic list in `defaults`.
 | `turnover.effect` | How turnover affects the species: `full` (default), `twoThirds`, `half`, `none`, `positive` (trout that spawn during turnover) or `scatterThenBreakout` (stripers: scattered, then a strong bite after). |
 | `spawnMoonBonus` | `{ "phase": "Spawn", "daysBefore": 4, "daysAfter": 3, "bonus": 1.15 }`: rating bonus around the full moon while in that phase (bluegill, redear). |
 | `releaseWarningF` | Shows a catch-and-release mortality warning at or above this water temperature (muskie, stripers). |
+| `forage` | Tips for lakes that hold a forage fish, keyed by `cisco`, `gizzard_shad`, `rainbow_smelt` or `alewife`: `{ "cisco": "In cisco lakes the biggest muskies…" }`. A phase can carry its own `forage` object for that season; the phase tip is used first. Shown when the lake's fish surveys (data/fish) list that forage. |
 
 ## How the rating uses these
 

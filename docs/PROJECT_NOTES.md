@@ -40,7 +40,11 @@ work.
    - **Bite by hour (v1.5):** a bar per clock hour colored by rating, night shading, the
      major/minor windows underneath, a "now" line on today's date and "Best hours: …".
      Tap or hover a bar for its score and main reasons.
-   - Sun times, moon phase.
+   - **Sun:** sunrise, sunset, solar noon (time and the sun's height), daylength with the
+     change from yesterday, and civil/nautical/astronomical twilight start (dawn) and
+     end (dusk). Far north it says "All night", "Never this dark" or "Never this light"
+     when a twilight doesn't start or end that day.
+   - Moon phase.
 4. **Where to Look:**
    - The species' seasonal phase for the entered water temperature and the season.
    - Depth, with "Here: about X–Y ft" from the thermocline and a shallow-lake note.
@@ -113,6 +117,9 @@ work.
 | `data/lakes/` | `index.json` plus 816 binary tiles (about 15.5 MB total; typical tile 7.5 KB; only the tile under the pin loads). |
 | `tools/build_lakes.py` | Builds `data/lakes/` from the LAGOS-US downloads (standard library only, about 2 minutes). |
 | `tools/read_filegdb.py` | Exports Esri file geodatabase attribute tables to CSV (standard library only). |
+| `tools/build_fish.py` | Builds `data/fish/` from MidFish (needs `pip install duckdb`; about 75 s). See section 4. |
+| `tools/fish_species_map.json` | Editable species dictionary for the fish build: MidFish names and aliases → one code, display name, app species id, group (game/pan/rough/forage/other), length categories (`psd`), `maxIn`, `forage`, `preferTargeted`; `exclude`/`excludePatterns`; `stateExclude`. |
+| `data/fish/` | `index.json` (species names, gears, credits) plus 152 JSON tiles (14 MB raw, median tile 23 KB; largest 777 KB raw / ~114 KB gzipped), keyed by the LAGOS lake center on the same 1° grid as `data/lakes`. **Not used by the app yet.** |
 | `tests/*.test.mjs` | Node built-in test runner (`npm test`, Node 18+; no dependencies). `tests/load.mjs` runs the browser scripts in a VM context with stub `fetch`/`localStorage`. Covers TSI, turnover, thermocline, phases, hourly scoring, spot log. |
 | `package.json` | Only holds the `npm test` script; the app has no build step or dependencies. |
 | `docs/PROJECT_NOTES.md` | This file. |
@@ -141,6 +148,42 @@ All three have SRI hashes.
 | **LAGOS-US** (EDI) | Lake data file | DEPTH edi.1043.1, LOCUS edi.854.1, LIMNO edi.1439.5, RESERVOIR edi.1016.2. All four are CC BY 4.0 (from each package's EML "Intellectual Rights"; LOCUS confirmed 2026-10-02 from `locus_metadata.xml`). Credit LAGOS-US in the footer. |
 | MGLP crosswalk (from GLAHF) | LAGOS id ↔ state lake ids | `reference_only/mglp_crosswalks_csv/` (exported with `tools/read_filegdb.py`): WI WBIC, MN DOWLKNUM, MI MDNRID, SD, IA, IN, HydroLAKES. Not used in the app yet. |
 | GLAHF hub (hub.glahf.org) | Great Lakes layers (future) | 187 datasets: spawning atlas, reefs, substrate, bathymetry, temperatures, upwelling. Download **GeoJSON** for spatial layers and **CSV** for tables; avoid Shapefile, KML and Access/FileGDB. |
+
+### Fish data build (`tools/build_fish.py`, 2026-10-03)
+- **Source:** MidFish hive (60.3M fish records) plus its `abundance_product.csv` and
+  `cpue_inclusion_table.csv`, in `reference_only/midfish/`. MidFish's filtering code:
+  github.com/linkx168/CASC_Fish_Climate (`c_*_Filtering_for_CPUE.Rmd`); our rules mirror it.
+- **Lake matching:** state id through the MGLP crosswalks (8,752 MidFish lake ids), else
+  NHD id via LOCUS `lake_information.csv` (409); 614 unmatched. Result: **7,828 LAGOS
+  lakes** (MN 4,073, WI 2,038, SD 479, MI 450, IL 304, IA 258, IN 229). Sub-basins merge
+  into their LAGOS lake (ids kept in `src`).
+- **Per lake and species:** presence (count, years); catch rate (CPUE) with gear, unit,
+  years and percentile among the state's lakes with that species (same gear/unit/survey
+  kind); size from the last 10 measured years (median of stock-length fish and up, max,
+  all-time max and year, PSD-style % reaching quality/preferred/memorable/trophy); forage
+  list.
+- **Catch-rate rules:**
+  - The 8 species MidFish rates (largemouth/smallmouth bass, walleye, pike, perch,
+    bluegill, black crappie, cisco) come straight from its abundance product.
+  - Other species, from the records: an effort counts for a species only if it counted
+    it (target names the species, its family — gamefish, panfish, basses, escocid_percid,
+    centrarchid, non_gamefish — or all species; no target → 4+ species recorded), or the
+    species was caught somewhere in that survey. Minnesota: standard survey types only,
+    except surveys naming the species. Month windows from the inclusion table (exempt for
+    surveys naming the species). Juvenile/recruitment surveys skipped.
+  - Targeted surveys are compared only with targeted ones; muskie, tiger muskie and lake
+    sturgeon prefer targeted surveys (`preferTargeted`).
+  - Gear: of the state's 2 best gears for the species (by lakes covered), the lake's most
+    recent. Median of the last 3 survey years.
+  - A zero catch rate is dropped when the species was caught in the lake in or after
+    those years (would mislead); kept when it means "not caught since …".
+- **Data fixes:** Minnesota "chinook salmon" (539 lakes, avg 5 in) is miscoded → excluded
+  there. Lengths past the species' plausible max are dropped.
+- **Checks (sample):** Vermilion muskie 1.93/net night in targeted spring netting (96th
+  percentile, 20% over 50 in); Leech 0.46 (73rd); Mille Lacs muskie 23% over 50 in; Geneva
+  muskie 0.13/net night fyke (64th) and cisco present; Delavan bluegill 75/hr electrofishing.
+- **Limits:** MidFish ends 2023 (MN 2022, MI 2019); Michigan has no muskie records; some
+  catch rates are old (years shown with each).
 
 ### Lake data build (`tools/build_lakes.py`)
 - **Lakes included (option A):** 23,533, every lake with measured depth (17,675) or
@@ -268,7 +311,13 @@ All three have SRI hashes.
 
 ## 6. Species data (`data/species.json` v2)
 
-- **Profiles:** 23: General plus 22 species.
+- **Profiles:** 30: General plus 29 species. Added 2026-10-03 (research in
+  `reference_only/research/research-new-species.md`): White Bass, Sauger, Burbot (Eelpout,
+  `deepWater`), Bullheads (black/yellow/brown, Pan fish), and a new "Rough fish" group:
+  Common Carp, Buffalo (bigmouth/smallmouth), Freshwater Drum (Sheepshead). Forage tips
+  (`forage`, species- and phase-level) for 18 predators keyed by cisco, gizzard_shad,
+  rainbow_smelt, alewife (shown once the app reads data/fish).
+- **Original 23:**
   - Largemouth, Smallmouth, Striped Bass, **Hybrid Striped Bass (new)**, Walleye,
     Yellow Perch, Northern Pike, Muskie
   - Rainbow, Brown, Brook and Lake Trout
@@ -330,7 +379,8 @@ All three have SRI hashes.
 - **MidFish** files (ScienceBase item 68a75ab9d4be02616520f462): `Abundance_Data_Files.zip`
   (8.6 MB, 8 species, no muskie), `Midwest_Hive_Data_Files.zip` (280 MB, every species,
   lengths/weights/ages/effort/gear), `Taxa_List.csv` (350 taxa; includes muskellunge,
-  tiger muskellunge and pike × muskie), `midfish_metadata_final.xml`.
+  and the tiger muskie under three names: `tiger_muskellunge`,
+  `northern_pike_x_muskellunge`, `northern_pike_x_musky`), `midfish_metadata_final.xml`.
 - AI "lake intel" cost estimate (Claude API with web search, `$10/1,000 searches`):
   about $0.05–0.09 per lookup with Haiku 4.5, $0.08–0.15 with Sonnet 5.5, and
   $0.12–0.25 with Opus 5.5. Cache results per lake. Needs a small backend to hold
@@ -434,13 +484,27 @@ Recorded so they don't get lost; not started unless noted.
     muskie lakes. Add muskie-specific sources: MN DNR "Muskie Lakes" layer (Geospatial
     Commons), WI muskie lake regulations layer (MUSKELLUNGE_AND_HYBRIDS column) and WI
     Ceded Territory muskie population estimates (public FMIS report pages).
+    - **MidFish hive explored 2026-10-03** (DuckDB; results and script in
+      `reference_only/research/midfish-exploration.txt` and `midfish-explore.py`):
+      60.3M fish rows, 359 species names, ~8,400 lakes. Muskie in 842 lakes (WI 635,
+      MN 179, IA 17, SD 8, IN 4; **none in MI**), 159k of 165k muskie measured; WI has
+      1,417 targeted muskie surveys on 352 lakes. Forage: cisco 838+59 lakes, gizzard
+      shad 270, rainbow smelt 53, alewife 9. Rough/other: common carp 1,843, bigmouth
+      buffalo 530, smallmouth buffalo 115, freshwater drum 327, white bass 345.
+      Lengths are mm or inches per row; MN and SD have no survey_id (group by lake,
+      date and gear); `cpue_invalid` = y on 12.3M rows.
+    - **Tiger muskie** = the sterile northern pike × muskie hybrid (one fish, not a
+      separate species). It occurs naturally when muskie spawn over unfertilized pike
+      eggs (pike spawn first). Agencies record it under several names (MidFish has
+      `tiger_muskellunge`, `northern_pike_x_muskellunge` and `northern_pike_x_musky`,
+      plus `muskie` vs `muskellunge`), so the build must merge the aliases.
 13. **Day/night preference per phase:** a field like `"night": 0.6` (0 = day only,
     1 = night as good as day) so the hourly chart and rating boost night hours. Muskie
     feed at night, especially midsummer but other seasons too; summer walleye and
     catfish too.
-14. **Sun peak ("solar noon"):** show it in the Sun section. Use the sun's height in the
-    light factor (bright midday hurts low-light species more than bright early
-    morning). Solar midnight (sun underfoot) has no known fishing effect; skip it.
+14. **Sun height in the light factor:** bright midday sun hurts low-light species more
+    than bright early morning; scale the light factor by the sun's altitude. (Solar noon
+    is now shown, v1.6. Solar midnight has no known fishing effect; skipped.)
 15. **Forecast confidence:** weather skill falls off with lead time. Show a note and
     lower the weight of weather factors for far-out dates, e.g. days 1–3 reliable,
     4–7 fair, 8–15 rough (trend only); for past dates, note that it's archive data.
@@ -477,3 +541,11 @@ Recorded so they don't get lost; not started unless noted.
   - thermocline month factor; no estimated thermocline while the lake is mixed
   - automated tests (`npm test`)
   - µTec LLC copyright and "Powered by" branding; LOCUS license confirmed CC BY 4.0
+- **v1.6:**
+  - Sun section: solar noon and altitude, daylength and daily change, civil/nautical/
+    astronomical twilight (handles far-north summers and polar days/nights)
+  - notes: tiger muskie naming, LOCUS full package contents, MidFish files, ideas backlog
+- **(in progress, after v1.6):**
+  - `tools/build_fish.py` + `tools/fish_species_map.json` → `data/fish/` (7,828 lakes)
+  - 7 new species profiles and forage tips in `species.json`
+  - next: "Fish in this lake" section, forage tips and "not recorded in this lake" note

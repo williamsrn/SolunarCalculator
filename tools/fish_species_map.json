@@ -1,0 +1,796 @@
+{
+  "about": "Species dictionary for tools/build_fish.py. Maps MidFish species names (and aliases) to one code per species, with display names, the app's species.json id, a display group, and standard length categories in inches [stock, quality, preferred, memorable, trophy] (Gabelhouse 1984; Anderson & Neumann 1996; values marked approximate in the notes where sources vary). Edit freely and re-run the build. \"maxIn\" = longest plausible length (longer records are treated as data errors; default trophy x 1.5, or 60 in). \"stateExclude\" drops a species in states where its records are miscoded. \"preferTargeted\": rate catch from surveys aimed at the species when a lake has them (general nets barely catch muskie or sturgeon).",
+  "groups": [
+    "game",
+    "pan",
+    "rough",
+    "forage",
+    "other"
+  ],
+  "species": {
+    "largemouth_bass": {
+      "name": "Largemouth Bass",
+      "app": "largemouth-bass",
+      "group": "game",
+      "psd": [
+        8,
+        12,
+        15,
+        20,
+        25
+      ]
+    },
+    "smallmouth_bass": {
+      "name": "Smallmouth Bass",
+      "app": "smallmouth-bass",
+      "group": "game",
+      "psd": [
+        7,
+        11,
+        14,
+        17,
+        20
+      ]
+    },
+    "spotted_bass": {
+      "name": "Spotted Bass",
+      "group": "game",
+      "psd": [
+        7,
+        11,
+        14,
+        17,
+        20
+      ],
+      "maxIn": 25
+    },
+    "striped_bass": {
+      "name": "Striped Bass",
+      "app": "striped-bass",
+      "group": "game",
+      "psd": [
+        12,
+        20,
+        30,
+        35,
+        45
+      ]
+    },
+    "hybrid_striped_bass": {
+      "name": "Hybrid Striped Bass",
+      "app": "hybrid-striped-bass",
+      "group": "game",
+      "psd": [
+        8,
+        12,
+        15,
+        20,
+        25
+      ],
+      "aliases": [
+        "white_bass_x_striped_bass",
+        "striped_bass_x_white_bass",
+        "hybrid_striped bass",
+        "sunshine_bass_wiper"
+      ]
+    },
+    "white_bass": {
+      "name": "White Bass",
+      "app": "white-bass",
+      "group": "game",
+      "psd": [
+        6,
+        9,
+        12,
+        15,
+        18
+      ]
+    },
+    "yellow_bass": {
+      "name": "Yellow Bass",
+      "group": "pan",
+      "psd": [
+        4,
+        7,
+        9,
+        11,
+        14
+      ],
+      "maxIn": 18
+    },
+    "walleye": {
+      "name": "Walleye",
+      "app": "walleye",
+      "group": "game",
+      "psd": [
+        10,
+        15,
+        20,
+        25,
+        30
+      ]
+    },
+    "sauger": {
+      "name": "Sauger",
+      "app": "sauger",
+      "group": "game",
+      "psd": [
+        8,
+        12,
+        15,
+        20,
+        25
+      ]
+    },
+    "saugeye": {
+      "name": "Saugeye (walleye × sauger)",
+      "group": "game",
+      "psd": [
+        10,
+        15,
+        20,
+        25,
+        30
+      ],
+      "aliases": [
+        "sauger_x_walleye",
+        "sauger_x_walleye_(saugeye)",
+        "walleye_x_sauger"
+      ],
+      "maxIn": 32
+    },
+    "yellow_perch": {
+      "name": "Yellow Perch",
+      "app": "yellow-perch",
+      "group": "pan",
+      "psd": [
+        5,
+        8,
+        10,
+        12,
+        15
+      ]
+    },
+    "northern_pike": {
+      "name": "Northern Pike",
+      "app": "northern-pike",
+      "group": "game",
+      "psd": [
+        14,
+        21,
+        28,
+        34,
+        44
+      ],
+      "aliases": [
+        "northern_pike_silver_phase"
+      ]
+    },
+    "muskellunge": {
+      "name": "Muskellunge",
+      "app": "muskellunge",
+      "group": "game",
+      "psd": [
+        20,
+        30,
+        38,
+        42,
+        50
+      ],
+      "aliases": [
+        "muskie"
+      ],
+      "preferTargeted": true
+    },
+    "tiger_muskie": {
+      "name": "Tiger Muskie (pike × muskie)",
+      "app": "muskellunge",
+      "group": "game",
+      "psd": [
+        20,
+        30,
+        38,
+        42,
+        50
+      ],
+      "aliases": [
+        "tiger_muskellunge",
+        "northern_pike_x_muskellunge",
+        "northern_pike_x_musky"
+      ],
+      "preferTargeted": true
+    },
+    "grass_pickerel": {
+      "name": "Grass Pickerel",
+      "group": "other",
+      "maxIn": 16
+    },
+    "rainbow_trout": {
+      "name": "Rainbow Trout",
+      "app": "rainbow-trout",
+      "group": "game",
+      "psd": [
+        10,
+        16,
+        20,
+        26,
+        31
+      ],
+      "aliases": [
+        "rainbow_trout_hatchery",
+        "rainbow_trout_mcconaughy",
+        "rainbow_trout_utah"
+      ]
+    },
+    "brown_trout": {
+      "name": "Brown Trout",
+      "app": "brown-trout",
+      "group": "game",
+      "psd": [
+        8,
+        12,
+        16,
+        20,
+        24
+      ],
+      "aliases": [
+        "brown_trout_utah"
+      ]
+    },
+    "brook_trout": {
+      "name": "Brook Trout",
+      "app": "brook-trout",
+      "group": "game",
+      "psd": [
+        5,
+        8,
+        12,
+        15,
+        18
+      ]
+    },
+    "lake_trout": {
+      "name": "Lake Trout",
+      "app": "lake-trout",
+      "group": "game",
+      "psd": [
+        12,
+        20,
+        26,
+        31,
+        39
+      ]
+    },
+    "splake": {
+      "name": "Splake (brook × lake trout)",
+      "group": "game",
+      "aliases": [
+        "splake_(i22_x_i23)",
+        "splake_trout"
+      ],
+      "maxIn": 36
+    },
+    "chinook_salmon": {
+      "name": "Chinook Salmon",
+      "group": "game",
+      "maxIn": 50,
+      "note": "Minnesota inland records average 5 in: miscoded, excluded there"
+    },
+    "coho_salmon": {
+      "name": "Coho Salmon",
+      "group": "game",
+      "maxIn": 38
+    },
+    "channel_catfish": {
+      "name": "Channel Catfish",
+      "app": "channel-catfish",
+      "group": "game",
+      "psd": [
+        11,
+        16,
+        24,
+        28,
+        36
+      ]
+    },
+    "blue_catfish": {
+      "name": "Blue Catfish",
+      "app": "blue-catfish",
+      "group": "game",
+      "psd": [
+        12,
+        20,
+        30,
+        35,
+        45
+      ]
+    },
+    "flathead_catfish": {
+      "name": "Flathead Catfish",
+      "app": "flathead-catfish",
+      "group": "game",
+      "psd": [
+        14,
+        20,
+        28,
+        34,
+        40
+      ]
+    },
+    "black_crappie": {
+      "name": "Black Crappie",
+      "app": "black-crappie",
+      "group": "pan",
+      "psd": [
+        5,
+        8,
+        10,
+        12,
+        15
+      ]
+    },
+    "white_crappie": {
+      "name": "White Crappie",
+      "app": "white-crappie",
+      "group": "pan",
+      "psd": [
+        5,
+        8,
+        10,
+        12,
+        15
+      ]
+    },
+    "bluegill": {
+      "name": "Bluegill",
+      "app": "bluegill",
+      "group": "pan",
+      "psd": [
+        3,
+        6,
+        8,
+        10,
+        12
+      ]
+    },
+    "redear_sunfish": {
+      "name": "Redear Sunfish",
+      "app": "redear-sunfish",
+      "group": "pan",
+      "psd": [
+        4,
+        7,
+        9,
+        11,
+        13
+      ]
+    },
+    "pumpkinseed": {
+      "name": "Pumpkinseed",
+      "app": "pumpkinseed",
+      "group": "pan",
+      "psd": [
+        3,
+        6,
+        8,
+        10,
+        12
+      ]
+    },
+    "green_sunfish": {
+      "name": "Green Sunfish",
+      "app": "green-sunfish",
+      "group": "pan",
+      "psd": [
+        3,
+        6,
+        8,
+        10,
+        12
+      ]
+    },
+    "rock_bass": {
+      "name": "Rock Bass",
+      "app": "rock-bass",
+      "group": "pan",
+      "psd": [
+        4,
+        7,
+        9,
+        11,
+        13
+      ]
+    },
+    "warmouth": {
+      "name": "Warmouth",
+      "group": "pan",
+      "psd": [
+        3,
+        6,
+        8,
+        10,
+        12
+      ],
+      "maxIn": 12
+    },
+    "hybrid_sunfish": {
+      "name": "Hybrid Sunfish",
+      "group": "pan",
+      "aliases": [
+        "pumpkinseed_x_bluegill",
+        "green_sunfish_x_bluegill",
+        "sunfish_hybrid",
+        "bluegill_x_unknown",
+        "green_sunfish_x_pumpkinseed",
+        "green_sunfish_x_unknown",
+        "bluegill_x_gr._sunfish_hybrid",
+        "warmouth_x_bluegill",
+        "pumpkinseed_x_unknown",
+        "pumpkinseed_x_warmouth",
+        "warmouth_x_unknown",
+        "o._spotted_x_gr._sunfish_hybrid",
+        "green_sunfish_x_orangespotted_sunfish",
+        "green_sunfish_x_warmouth",
+        "green_sunfish_x_bluegill_x_pumpkinseed",
+        "orangespotted_sunfish_x_bluegill",
+        "bluegill_x_longear_sunfish",
+        "bluegill_x_green_sunfish",
+        "bluegill_x_redear_hybrid",
+        "green_sunfish_x_longear_sunfish",
+        "pumpkinseed_x_longear_sunfish",
+        "pumpkinseed_x_orangespotted_sunfish",
+        "undetermined_centrarchid_hybrid"
+      ],
+      "maxIn": 12
+    },
+    "hybrid_crappie": {
+      "name": "Hybrid Crappie",
+      "group": "pan",
+      "aliases": [
+        "crappie_hybrid"
+      ],
+      "maxIn": 18
+    },
+    "common_carp": {
+      "name": "Common Carp",
+      "app": "common-carp",
+      "group": "rough",
+      "psd": [
+        11,
+        16,
+        21,
+        26,
+        33
+      ],
+      "aliases": [
+        "carp",
+        "mirror_carp"
+      ]
+    },
+    "bigmouth_buffalo": {
+      "name": "Bigmouth Buffalo",
+      "app": "buffalo",
+      "group": "rough",
+      "psd": [
+        11,
+        18,
+        24,
+        30,
+        37
+      ],
+      "note": "psd approximate"
+    },
+    "smallmouth_buffalo": {
+      "name": "Smallmouth Buffalo",
+      "app": "buffalo",
+      "group": "rough",
+      "psd": [
+        11,
+        18,
+        24,
+        30,
+        37
+      ],
+      "note": "psd approximate"
+    },
+    "black_buffalo": {
+      "name": "Black Buffalo",
+      "app": "buffalo",
+      "group": "rough",
+      "maxIn": 48
+    },
+    "freshwater_drum": {
+      "name": "Freshwater Drum (Sheepshead)",
+      "app": "freshwater-drum",
+      "group": "rough",
+      "psd": [
+        8,
+        12,
+        15,
+        20,
+        25
+      ]
+    },
+    "black_bullhead": {
+      "name": "Black Bullhead",
+      "app": "bullheads",
+      "group": "pan",
+      "psd": [
+        6,
+        9,
+        12,
+        15,
+        18
+      ]
+    },
+    "yellow_bullhead": {
+      "name": "Yellow Bullhead",
+      "app": "bullheads",
+      "group": "pan",
+      "psd": [
+        4,
+        7,
+        9,
+        11,
+        14
+      ],
+      "note": "psd approximate"
+    },
+    "brown_bullhead": {
+      "name": "Brown Bullhead",
+      "app": "bullheads",
+      "group": "pan",
+      "psd": [
+        5,
+        8,
+        11,
+        14,
+        17
+      ],
+      "note": "psd approximate"
+    },
+    "burbot": {
+      "name": "Burbot (Eelpout)",
+      "app": "burbot",
+      "group": "game",
+      "psd": [
+        8,
+        15,
+        21,
+        25,
+        32
+      ],
+      "note": "psd approximate"
+    },
+    "bowfin": {
+      "name": "Bowfin (Dogfish)",
+      "group": "rough",
+      "aliases": [
+        "bowfin_dogfish"
+      ],
+      "maxIn": 40
+    },
+    "longnose_gar": {
+      "name": "Longnose Gar",
+      "group": "rough",
+      "maxIn": 72
+    },
+    "shortnose_gar": {
+      "name": "Shortnose Gar",
+      "group": "rough",
+      "maxIn": 36
+    },
+    "spotted_gar": {
+      "name": "Spotted Gar",
+      "group": "rough",
+      "maxIn": 45
+    },
+    "lake_sturgeon": {
+      "name": "Lake Sturgeon",
+      "group": "game",
+      "maxIn": 90,
+      "preferTargeted": true
+    },
+    "shovelnose_sturgeon": {
+      "name": "Shovelnose Sturgeon",
+      "group": "rough",
+      "maxIn": 40
+    },
+    "paddlefish": {
+      "name": "Paddlefish",
+      "group": "rough",
+      "maxIn": 80
+    },
+    "white_sucker": {
+      "name": "White Sucker",
+      "group": "forage",
+      "maxIn": 30
+    },
+    "lake_whitefish": {
+      "name": "Lake Whitefish",
+      "group": "game",
+      "maxIn": 32
+    },
+    "white_perch": {
+      "name": "White Perch",
+      "group": "pan",
+      "maxIn": 20
+    },
+    "goldfish": {
+      "name": "Goldfish",
+      "group": "rough",
+      "maxIn": 20
+    },
+    "grass_carp": {
+      "name": "Grass Carp",
+      "group": "rough",
+      "aliases": [
+        "white_amur"
+      ],
+      "maxIn": 60
+    },
+    "cisco": {
+      "name": "Cisco (Tullibee)",
+      "group": "forage",
+      "forage": true,
+      "aliases": [
+        "cisco/lake_herring",
+        "cisco_species",
+        "lake_herring"
+      ],
+      "maxIn": 22
+    },
+    "gizzard_shad": {
+      "name": "Gizzard Shad",
+      "group": "forage",
+      "forage": true,
+      "maxIn": 22
+    },
+    "rainbow_smelt": {
+      "name": "Rainbow Smelt",
+      "group": "forage",
+      "forage": true,
+      "maxIn": 14
+    },
+    "alewife": {
+      "name": "Alewife",
+      "group": "forage",
+      "forage": true,
+      "maxIn": 12
+    },
+    "emerald_shiner": {
+      "name": "Emerald Shiner",
+      "group": "forage",
+      "maxIn": 6
+    },
+    "spottail_shiner": {
+      "name": "Spottail Shiner",
+      "group": "forage",
+      "maxIn": 7
+    },
+    "golden_shiner": {
+      "name": "Golden Shiner",
+      "group": "forage",
+      "maxIn": 12
+    },
+    "trout_perch": {
+      "name": "Trout-perch",
+      "group": "other",
+      "aliases": [
+        "troutperch"
+      ],
+      "maxIn": 8
+    },
+    "northern_hog_sucker": {
+      "name": "Northern Hog Sucker",
+      "group": "other",
+      "aliases": [
+        "northern_hogsucker"
+      ],
+      "maxIn": 24
+    },
+    "golden_redhorse": {
+      "name": "Golden Redhorse",
+      "group": "other",
+      "aliases": [
+        "goldern_redhorse"
+      ],
+      "maxIn": 30
+    },
+    "quillback": {
+      "name": "Quillback",
+      "group": "rough",
+      "aliases": [
+        "quillback_carpsucker"
+      ],
+      "maxIn": 26
+    },
+    "northern_sunfish": {
+      "name": "Northern (Longear) Sunfish",
+      "group": "pan",
+      "aliases": [
+        "northern_(longear)_sunfish"
+      ],
+      "maxIn": 9
+    },
+    "bullhead_unidentified": {
+      "name": "Bullheads (species not recorded)",
+      "app": "bullheads",
+      "group": "pan",
+      "aliases": [
+        "bullheads",
+        "bullhead"
+      ],
+      "maxIn": 20
+    },
+    "crappie_unidentified": {
+      "name": "Crappie (species not recorded)",
+      "group": "pan",
+      "aliases": [
+        "crappie",
+        "crappies"
+      ],
+      "maxIn": 20
+    }
+  },
+  "excludePatterns": [
+    "unsp",
+    "unknown",
+    "mixed",
+    "family",
+    "_spp",
+    "spp.",
+    "ambiguous",
+    "(ammocoete)",
+    "_x_"
+  ],
+  "exclude": [
+    "",
+    "all_species",
+    "no_fish_captured",
+    "no_particular_species",
+    "non_gamefish_species",
+    "gamefish_species",
+    "panfish",
+    "panfish_gamefish",
+    "centrarchid_panfish",
+    "centrarchids",
+    "sunfish",
+    "sunfishes",
+    "sunfish/crappie/rock_bass",
+    "sunfish_no_crappie",
+    "basses",
+    "catfish",
+    "catfishes",
+    "buffalo",
+    "buffalos",
+    "carpsucker",
+    "carpsuckers",
+    "minnows",
+    "shiners",
+    "suckers",
+    "redhorse",
+    "redhorses",
+    "daces",
+    "darters",
+    "chubs",
+    "madtoms",
+    "sculpins",
+    "sculpin",
+    "stonerollers",
+    "lampreys",
+    "escocid_percid",
+    "ciscoes_&_whitefishes",
+    "crayfish",
+    "rusty_crayfish",
+    "mudpuppy",
+    "snapping_turtle",
+    "western_painted_turtle",
+    "rosyface/carmine_shiner"
+  ],
+  "stateExclude": {
+    "chinook_salmon": [
+      "Minnesota"
+    ]
+  }
+}
