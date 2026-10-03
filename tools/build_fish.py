@@ -36,6 +36,7 @@ Per lake and species (all species; names and aliases from tools/fish_species_map
     PSD-style shares of stock-length fish reaching quality, preferred, memorable and
     trophy length (species map). Lengths past the species' plausible max are dropped.
   - forage fish present (cisco, gizzard shad, rainbow smelt, alewife)
+Rows MidFish flags as likely duplicates (fish re-listed from age studies) are skipped.
 
 Output
   data/fish/index.json          tiles, species names/groups/app ids, gear labels, credits
@@ -82,6 +83,7 @@ MIN_MEASURED = 5        # fewer measured fish than this: no size summary
 MIN_STATE_LAKES = 10    # gear must cover this many lakes in a state to rank lakes on it
 COMMUNITY_MIN_SPECIES = 4  # an effort with no target listed counts as "all species" if it recorded this many
 DEFAULT_MAX_IN = 60     # longest plausible length when the species map has no psd or maxIn
+MAX_OVER_TROPHY = 1.25  # ...otherwise trophy length x this (longer = data error)
 TOP_GEARS = 2           # a lake's catch rate uses one of the state's best gears for the species (by lake coverage)
 # Minnesota survey types MidFish uses for abundance (c_MN_Filtering_for_CPUE.Rmd), lowercase
 MN_SURVEY_TYPES = ('historical', 'large lake survey', 'population assessment', 'standard survey',
@@ -240,7 +242,7 @@ def main():
     # Length categories and the longest plausible length per species (longer = data error)
     con.execute('CREATE TABLE psd (code VARCHAR, s DOUBLE, q DOUBLE, p DOUBLE, m DOUBLE, t DOUBLE, maxin DOUBLE)')
     con.executemany('INSERT INTO psd VALUES (?, ?, ?, ?, ?, ?, ?)', [
-        (c, *(i.get('psd') or [None] * 5), i.get('maxIn') or (i['psd'][4] * 1.5 if i.get('psd') else None))
+        (c, *(i.get('psd') or [None] * 5), i.get('maxIn') or (i['psd'][4] * MAX_OVER_TROPHY if i.get('psd') else None))
         for c, i in smap['species'].items()])
     # Species dropped for a state because its records there are miscoded
     con.execute('CREATE TABLE stexcl (state VARCHAR, code VARCHAR)')
@@ -260,7 +262,9 @@ def main():
                                     WHEN 'inches' THEN f.length_1 END AS len
         FROM f JOIN lakemap m ON m.state = f.state AND m.lake_id = f.lake_id
                LEFT JOIN spmap s ON s.raw = coalesce(f.species_1, '')
-               LEFT JOIN stexcl x ON x.state = f.state AND x.code = s.code""")
+               LEFT JOIN stexcl x ON x.state = f.state AND x.code = s.code
+        -- fish re-listed from age studies are flagged as duplicates by MidFish
+        WHERE coalesce(f.flag, '') NOT ILIKE '%duplicate%'""")
 
     log('Lake survey summary')
     lakes = {}

@@ -253,6 +253,8 @@
                     <p class="where-note" id="where-bigfish" hidden></p>
                     <p class="where-note where-warn" id="where-regs" hidden>Spawning fish: many waters have closed seasons or special rules for this species now. Check your state's regulations.</p>
                     <p class="where-note" id="where-extra" hidden></p>
+                    <p class="where-note where-warn" id="where-absent" hidden></p>
+                    <div class="where-forage" id="where-forage" hidden></div>
                     <ul class="rating-factors" id="where-conditions"></ul>
                 </div>
             </section>
@@ -304,6 +306,15 @@
                     <div class="lake-class"><span id="lagos-name">--</span> <span class="tsi-badge" id="lagos-tsi" hidden></span></div>
                     <div class="lake-detail" id="lagos-place"></div>
                     <div class="lagos-facts" id="lagos-facts"></div>
+                </div>
+
+                <div class="fish-lake" id="fish-lake" hidden>
+                    <div class="data-label">FISH IN THIS LAKE</div>
+                    <div class="lake-detail" id="fish-source"></div>
+                    <div class="fish-target" id="fish-target"></div>
+                    <div class="fish-groups" id="fish-groups"></div>
+                    <div class="fish-detail" id="fish-detail" hidden></div>
+                    <p class="fish-note" id="fish-note">From state fish surveys compiled by MidFish (USGS), through 2023. Catch rates compare lakes in the same state surveyed the same way. Tap a species for details.</p>
                 </div>
 
                 <p class="tz-note" id="lake-status">Drop a pin on a lake to look up its depth and water quality.</p>
@@ -390,9 +401,10 @@
         </main>
 
         <footer>
-            <p>Solunar Tactical Engine v1.6</p>
+            <p>Solunar Tactical Engine v1.7</p>
             <p class="credits">Weather: Open-Meteo · Water quality: USGS/EPA Water Quality Portal · Places &amp; maps: OpenStreetMap, Esri</p>
             <p class="credits">Lake data: LAGOS-US (DEPTH, LOCUS, LIMNO, RESERVOIR modules), Cheruvelil, Soranno et al., via the Environmental Data Initiative (outlines simplified and samples summarized for this app), licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
+            <p class="credits">Fish surveys: MidFish (Link, Verhoeven, Masui, Nelson, Frater &amp; Hansen 2026, U.S. Geological Survey, <a href="https://doi.org/10.5066/P1337ZQC" target="_blank" rel="noopener">doi:10.5066/P1337ZQC</a>, CC0), from Iowa, Illinois, Indiana, Michigan, Minnesota, South Dakota and Wisconsin agency surveys; summarized for this app</p>
             <div class="footer-copy">&copy; 2026 - &micro;Tec LLC</div>
             <div class="footer-sub">Powered by microTec LLC</div>
         </footer>
@@ -415,6 +427,7 @@
     <script src="js/solunar.js"></script>
     <script src="js/weather.js"></script>
     <script src="js/lakedb.js"></script>
+    <script src="js/fishdb.js"></script>
     <script src="js/lake.js"></script>
     <script src="js/species.js"></script>
     <script src="js/turnover.js"></script>

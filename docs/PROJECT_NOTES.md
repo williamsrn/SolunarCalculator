@@ -50,6 +50,9 @@ work.
    - Depth, with "Here: about X–Y ft" from the thermocline and a shallow-lake note.
    - Where, when, mood, a big-fish note, a check-regulations note on spawning phases,
      turnover advice, and condition tips that apply today.
+   - From the lake's fish surveys (v1.7): forage tips for the cisco, gizzard shad, smelt or
+     alewife present (phase tip first), and a note when the target species was never
+     recorded there.
 5. **Weather** (Open-Meteo):
    - High/low, precipitation, wind, clouds.
    - Pressure with its 3-hour trend.
@@ -57,6 +60,11 @@ work.
 6. **Water Body:**
    - LAGOS lake data block: name, TSI badge, county/state, lake type, depth, acres,
      length, elevation, shoreline, streams.
+   - **Fish in this lake (v1.7, MidFish):** survey years and the state lake id with a link
+     to the MN DNR LakeFinder or WI DNR lake page; a card for the target species (catch
+     rate with High/Typical/Low vs the state's lakes, sizes and share reaching quality to
+     trophy length, years caught) or "not recorded"; every species as chips grouped Game /
+     Pan / Rough / Forage / Other (▲ high, ▼ low catch rate), tap for details.
    - Trophic state: summer water samples on a sliding scale.
    - Lake layers and turnover panel.
    - Trophic dropdown: "X (Auto)" plus manual choices including in-between classes.
@@ -102,6 +110,7 @@ work.
 | `js/timezone.js` | Time zones via Intl plus tz-lookup: zoned day bounds, formatting. |
 | `js/solunar.js` | Astronomy Engine: transits, rise/set, moon phase (signed days from new/full), periods and windows, sunrise/sunset alignment badges. |
 | `js/weather.js` | Open-Meteo forecast and archive (hourly, imperial), pressure trend, day summary. |
+| `js/fishdb.js` | Loads `data/fish/` (index + the tile for a lake's center; tries the neighbor tile near an edge) and words the summaries: abundance labels, catch/size lines, grouping, target-species entries, agency links. |
 | `js/lakedb.js` | Loads `data/lakes/` tiles, decodes the binary format, finds the lake containing the pin (or within 150 m of shore). |
 | `js/lake.js` | Trophic state: LAGOS values, or the Water Quality Portal limited to sites on the matched lake (2 mi from the pin without an outline). TSI sliding scale, oxygen saturation and estimate. |
 | `js/species.js` | Loads and validates `data/species.json` (defaults merge, phases, turnover effect); `phaseFor()`. |
@@ -119,7 +128,7 @@ work.
 | `tools/read_filegdb.py` | Exports Esri file geodatabase attribute tables to CSV (standard library only). |
 | `tools/build_fish.py` | Builds `data/fish/` from MidFish (needs `pip install duckdb`; about 75 s). See section 4. |
 | `tools/fish_species_map.json` | Editable species dictionary for the fish build: MidFish names and aliases → one code, display name, app species id, group (game/pan/rough/forage/other), length categories (`psd`), `maxIn`, `forage`, `preferTargeted`; `exclude`/`excludePatterns`; `stateExclude`. |
-| `data/fish/` | `index.json` (species names, gears, credits) plus 152 JSON tiles (14 MB raw, median tile 23 KB; largest 777 KB raw / ~114 KB gzipped), keyed by the LAGOS lake center on the same 1° grid as `data/lakes`. **Not used by the app yet.** |
+| `data/fish/` | `index.json` (species names, gears, credits) plus 152 JSON tiles (14 MB raw, median tile 23 KB; largest ~777 KB raw / ~114 KB gzipped), keyed by the LAGOS lake center on the same 1° grid as `data/lakes`. Read by `js/fishdb.js`. |
 | `tests/*.test.mjs` | Node built-in test runner (`npm test`, Node 18+; no dependencies). `tests/load.mjs` runs the browser scripts in a VM context with stub `fetch`/`localStorage`. Covers TSI, turnover, thermocline, phases, hourly scoring, spot log. |
 | `package.json` | Only holds the `npm test` script; the app has no build step or dependencies. |
 | `docs/PROJECT_NOTES.md` | This file. |
@@ -154,8 +163,8 @@ All three have SRI hashes.
   `cpue_inclusion_table.csv`, in `reference_only/midfish/`. MidFish's filtering code:
   github.com/linkx168/CASC_Fish_Climate (`c_*_Filtering_for_CPUE.Rmd`); our rules mirror it.
 - **Lake matching:** state id through the MGLP crosswalks (8,752 MidFish lake ids), else
-  NHD id via LOCUS `lake_information.csv` (409); 614 unmatched. Result: **7,828 LAGOS
-  lakes** (MN 4,073, WI 2,038, SD 479, MI 450, IL 304, IA 258, IN 229). Sub-basins merge
+  NHD id via LOCUS `lake_information.csv` (409); 614 unmatched. Result: **7,825 LAGOS
+  lakes** (MN 4,073, WI 2,035, SD 479, MI 450, IL 304, IA 258, IN 229). Sub-basins merge
   into their LAGOS lake (ids kept in `src`).
 - **Per lake and species:** presence (count, years); catch rate (CPUE) with gear, unit,
   years and percentile among the state's lakes with that species (same gear/unit/survey
@@ -178,7 +187,10 @@ All three have SRI hashes.
   - A zero catch rate is dropped when the species was caught in the lake in or after
     those years (would mislead); kept when it means "not caught since …".
 - **Data fixes:** Minnesota "chinook salmon" (539 lakes, avg 5 in) is miscoded → excluded
-  there. Lengths past the species' plausible max are dropped.
+  there. Rows MidFish flags as likely duplicates (fish re-listed from age studies) are
+  skipped. Lengths past the species' plausible max (`maxIn`, else trophy × 1.25) are
+  dropped; walleye capped at 34 in (Geneva had one 36.0 in record from 2015 spring netting
+  with no weight and unknown sex; its real big fish run 29–31 in at 10–14.5 lb).
 - **Checks (sample):** Vermilion muskie 1.93/net night in targeted spring netting (96th
   percentile, 20% over 50 in); Leech 0.46 (73rd); Mille Lacs muskie 23% over 50 in; Geneva
   muskie 0.13/net night fyke (64th) and cisco present; Delavan bluegill 75/hr electrofishing.
@@ -545,7 +557,9 @@ Recorded so they don't get lost; not started unless noted.
   - Sun section: solar noon and altitude, daylength and daily change, civil/nautical/
     astronomical twilight (handles far-north summers and polar days/nights)
   - notes: tiger muskie naming, LOCUS full package contents, MidFish files, ideas backlog
-- **(in progress, after v1.6):**
-  - `tools/build_fish.py` + `tools/fish_species_map.json` → `data/fish/` (7,828 lakes)
-  - 7 new species profiles and forage tips in `species.json`
-  - next: "Fish in this lake" section, forage tips and "not recorded in this lake" note
+- **v1.7:**
+  - `tools/build_fish.py` + `tools/fish_species_map.json` → `data/fish/` (7,825 lakes)
+  - 7 new species profiles and forage tips in `species.json`; striped and hybrid striped
+    bass bladder corrected to closed
+  - "Fish in this lake" section, forage tips and "not recorded" note in Where to Look,
+    MidFish footer credit, `js/fishdb.js` with tests (36 tests)

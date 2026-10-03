@@ -1,5 +1,5 @@
 {
-  "about": "Species dictionary for tools/build_fish.py. Maps MidFish species names (and aliases) to one code per species, with display names, the app's species.json id, a display group, and standard length categories in inches [stock, quality, preferred, memorable, trophy] (Gabelhouse 1984; Anderson & Neumann 1996; values marked approximate in the notes where sources vary). Edit freely and re-run the build. \"maxIn\" = longest plausible length (longer records are treated as data errors; default trophy x 1.5, or 60 in). \"stateExclude\" drops a species in states where its records are miscoded. \"preferTargeted\": rate catch from surveys aimed at the species when a lake has them (general nets barely catch muskie or sturgeon).",
+  "about": "Species dictionary for tools/build_fish.py. Maps MidFish species names (and aliases) to one code per species, with display names, the app's species.json id, a display group, and standard length categories in inches [stock, quality, preferred, memorable, trophy] (Gabelhouse 1984; Anderson & Neumann 1996; values marked approximate in the notes where sources vary). Edit freely and re-run the build. \"maxIn\" = longest plausible length (longer records are treated as data errors; default trophy x 1.25, or 60 in). \"stateExclude\" drops a species in states where its records are miscoded. \"preferTargeted\": rate catch from surveys aimed at the species when a lake has them (general nets barely catch muskie or sturgeon).",
   "groups": [
     "game",
     "pan",
@@ -108,7 +108,8 @@
         20,
         25,
         30
-      ]
+      ],
+      "maxIn": 34
     },
     "sauger": {
       "name": "Sauger",

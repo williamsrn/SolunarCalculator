@@ -48,6 +48,9 @@ document.addEventListener('DOMContentLoaded', () => {
         lagosLoading: false,
         lake: null,         // trophic state / water quality summary
         lakeLoading: false,
+        fish: null,         // { index, lake } fish survey summary (FishDB), or null
+        fishLoading: false,
+        fishSelected: null, // species code whose details are open in the fish list
         rating: null,
         layers: null,       // Turnover.assess result: stratification, thermocline, turnover phase
     };
@@ -130,6 +133,7 @@ document.addEventListener('DOMContentLoaded', () => {
         loadWeather();
         const lagos = loadLagos(token);
         loadLake(token, lagos);
+        loadFish(token, lagos);
         if (reverse) nameLocation(token, lagos);
     }
 
@@ -516,6 +520,7 @@ document.addEventListener('DOMContentLoaded', () => {
         renderRating(rating, species);
         renderBiteChart(hourly);
         renderWhereToLook(species, seasonPhase, surfaceF, season, layers, rating);
+        renderFish(); // the target species leads the fish list
     }
 
     function renderBiteChart(hourly) {
@@ -601,6 +606,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const extra = $('where-extra');
         extra.hidden = !extras.length;
         extra.textContent = extras.join(' ');
+        renderFishNotes(species, seasonPhase);
 
         $('where-conditions').replaceChildren(...conditionTips(species, layers, rating).map(([label, text]) => {
             const li = document.createElement('li');
@@ -951,6 +957,169 @@ document.addEventListener('DOMContentLoaded', () => {
         if (lake.shorelineDev != null && lake.shorelineDev >= 3) items.push(['Irregular', 'shoreline (many bays and arms)']);
         if (CONNECTIVITY_LABELS[lake.connectivity]) items.push([CONNECTIVITY_LABELS[lake.connectivity], '']);
         facts.replaceChildren(...factItems(items.filter(Boolean)));
+    }
+
+    // --- Fish surveys (MidFish) ---
+    async function loadFish(token, lagosPromise) {
+        state.fish = null;
+        state.fishLoading = true;
+        state.fishSelected = null;
+        renderFish();
+        const match = await lagosPromise;
+        let fish = null;
+        if (match) {
+            try {
+                fish = await FishDB.forLake(match.lake);
+            } catch (e) {
+                console.warn('Fish data unavailable', e);
+            }
+        }
+        if (token !== locationToken) return;
+        state.fish = fish;
+        state.fishLoading = false;
+        updateRating(); // Where to Look uses the lake's species and forage; also redraws the fish list
+        renderFish();
+    }
+
+    function fishLines(lines) {
+        return lines.map(({ text, kind }) => {
+            const li = document.createElement('li');
+            li.className = `factor factor-${kind}`;
+            const icon = document.createElement('span');
+            icon.className = 'factor-icon';
+            icon.textContent = { up: '▲', down: '▼', info: '•' }[kind] || '•';
+            li.append(icon, document.createTextNode(text));
+            return li;
+        });
+    }
+
+    // One species' details: name, then catch rate, size and survey lines
+    function fishCard(entry, state0) {
+        const card = document.createElement('div');
+        card.className = 'fish-card';
+        const title = document.createElement('div');
+        title.className = 'fish-card-title';
+        title.textContent = entry.info.name;
+        const list = document.createElement('ul');
+        list.className = 'rating-factors fish-lines';
+        list.append(...fishLines(FishDB.describe(state.fish.index, entry, state0)));
+        card.append(title, list);
+        return card;
+    }
+
+    function renderFish() {
+        const box = $('fish-lake');
+        if (state.lat === null || state.fishLoading || !state.lagos) {
+            box.hidden = true;
+            return;
+        }
+        box.hidden = false;
+        const fish = state.fish;
+        const target = $('fish-target'), groupsEl = $('fish-groups'), detail = $('fish-detail');
+        if (!fish) {
+            valText('fish-source', 'No fish survey data for this lake. Survey data covers about 7,800 lakes in Minnesota, '
+                + 'Wisconsin, Michigan, Iowa, Illinois, Indiana and South Dakota.');
+            target.replaceChildren();
+            groupsEl.replaceChildren();
+            detail.hidden = true;
+            $('fish-note').hidden = true;
+            return;
+        }
+        $('fish-note').hidden = false;
+        const { index, lake } = fish;
+        const primary = lake.src[0];
+        const source = $('fish-source');
+        source.replaceChildren(document.createTextNode(
+            `Surveyed in ${lake.ny} year${lake.ny === 1 ? '' : 's'}, ${FishDB.years(lake.y)} · ${lake.src.map(FishDB.sourceText).join(', ')}`));
+        const link = FishDB.agencyLink(primary);
+        if (link) {
+            const a = document.createElement('a');
+            a.href = link.url;
+            a.target = '_blank';
+            a.rel = 'noopener';
+            a.textContent = `${link.label} ↗`;
+            source.append(document.createTextNode(' · '), a);
+        }
+
+        // Target species first
+        const species = currentSpecies();
+        target.replaceChildren();
+        if (species.id !== 'general') {
+            const entries = FishDB.forSpecies(index, lake, species.id);
+            if (entries.length) {
+                target.append(...entries.map(e => fishCard(e, primary[0])));
+            } else {
+                const none = document.createElement('p');
+                none.className = 'where-note where-warn';
+                none.textContent = `No ${species.name} recorded in this lake's surveys (${FishDB.years(lake.y)}).`;
+                target.append(none);
+            }
+        }
+
+        // Every species, by group; tap one for its details
+        const targetCodes = new Set(species.id !== 'general' ? FishDB.forSpecies(index, lake, species.id).map(e => e.code) : []);
+        groupsEl.replaceChildren(...FishDB.grouped(index, lake).map(({ group, label, species: list }) => {
+            const row = document.createElement(group === 'other' ? 'details' : 'div');
+            row.className = 'fish-group';
+            const head = document.createElement(group === 'other' ? 'summary' : 'div');
+            head.className = 'fish-group-label';
+            head.textContent = group === 'other' ? `${label} (${list.length})` : label;
+            const chips = document.createElement('div');
+            chips.className = 'fish-chips';
+            for (const entry of list) {
+                const chip = document.createElement('button');
+                chip.type = 'button';
+                const a = entry.sp.c && entry.sp.c.v > 0 ? FishDB.abundance(entry.sp.c.p) : null;
+                chip.className = `fish-chip${a ? ` fish-chip-${a.kind}` : ''}${targetCodes.has(entry.code) ? ' fish-chip-target' : ''}`;
+                chip.textContent = entry.info.name + (a && a.kind !== 'info' ? (a.kind === 'up' ? ' ▲' : ' ▼') : '');
+                chip.title = a ? `${a.label} catch rate: ${a.text}` : `Last caught ${entry.sp.y[1]}`;
+                chip.setAttribute('aria-pressed', String(state.fishSelected === entry.code));
+                chip.addEventListener('click', () => {
+                    state.fishSelected = state.fishSelected === entry.code ? null : entry.code;
+                    renderFish();
+                });
+                chips.append(chip);
+            }
+            row.append(head, chips);
+            if (group === 'other' && list.some(e => e.code === state.fishSelected)) row.open = true;
+            return row;
+        }));
+
+        const selected = state.fishSelected && lake.sp[state.fishSelected]
+            ? { code: state.fishSelected, info: index.species[state.fishSelected] || { name: state.fishSelected }, sp: lake.sp[state.fishSelected] }
+            : null;
+        detail.hidden = !selected;
+        detail.replaceChildren(...(selected ? [fishCard(selected, primary[0])] : []));
+    }
+
+    // Where to Look: forage tips for the lake's forage fish, and a note when the target
+    // species was never recorded in its surveys
+    function renderFishNotes(species, seasonPhase) {
+        const absent = $('where-absent');
+        const forageBox = $('where-forage');
+        const fish = state.fish;
+        absent.hidden = true;
+        forageBox.hidden = true;
+        if (!fish || species.id === 'general') return;
+        const { index, lake } = fish;
+        if (!FishDB.forSpecies(index, lake, species.id).length) {
+            absent.hidden = false;
+            absent.textContent = `No ${species.name} recorded in this lake's fish surveys (${FishDB.years(lake.y)}). They may be rare or absent.`;
+        }
+        const tips = (lake.f || []).map(code => {
+            const text = (seasonPhase && seasonPhase.forage && seasonPhase.forage[code]) || (species.forage && species.forage[code]);
+            return text ? [index.species[code] ? index.species[code].name : code, text] : null;
+        }).filter(Boolean);
+        if (!tips.length) return;
+        forageBox.hidden = false;
+        forageBox.replaceChildren(...tips.map(([name, text]) => {
+            const p = document.createElement('p');
+            p.className = 'where-note';
+            const strong = document.createElement('strong');
+            strong.textContent = `Forage: ${name}. `;
+            p.append(strong, document.createTextNode(text));
+            return p;
+        }));
     }
 
     function depthFact() {

@@ -722,6 +722,104 @@ button {
     font-weight: 700;
 }
 
+/* Fish in this lake (MidFish surveys) */
+.fish-lake {
+    background: var(--bg-input);
+    border: 1px solid var(--border-color);
+    border-left: 3px solid var(--accent-secondary);
+    border-radius: var(--radius);
+    padding: 15px;
+    margin-bottom: 15px;
+}
+
+.fish-lake a {
+    color: var(--accent-secondary);
+}
+
+.fish-card {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.fish-card-title {
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+.fish-lines {
+    margin-top: 6px;
+    padding-top: 0;
+    border-top: none;
+}
+
+.fish-group {
+    margin-top: 12px;
+}
+
+.fish-group-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+}
+
+details.fish-group summary {
+    cursor: pointer;
+}
+
+.fish-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.fish-chip {
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    padding: 4px 10px;
+    border-radius: 14px;
+    border: 1px solid var(--border-color);
+    background: transparent;
+    color: var(--text-main);
+    cursor: pointer;
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: 400;
+}
+
+.fish-chip:hover {
+    border-color: var(--text-muted);
+}
+
+.fish-chip-up {
+    border-color: var(--accent-secondary-line);
+    color: var(--accent-secondary);
+}
+
+.fish-chip-down {
+    color: var(--text-muted);
+}
+
+.fish-chip-target {
+    font-weight: 700;
+}
+
+.fish-chip[aria-pressed="true"] {
+    background: var(--accent-secondary-soft);
+    border-color: var(--accent-secondary);
+}
+
+.fish-note {
+    margin-top: 12px;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
 .lake-class {
     font-family: var(--font-heading);
     font-size: 1.3rem;

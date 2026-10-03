@@ -157,7 +157,7 @@
   "49_-95",
   "49_-96"
  ],
- "lakeCount": 7828,
+ "lakeCount": 7825,
  "species": {
   "alewife": {
    "name": "Alewife",
@@ -243,10 +243,6 @@
   },
   "blackchin_shiner": {
    "name": "Blackchin shiner",
-   "group": "other"
-  },
-  "blackfin_cisco": {
-   "name": "Blackfin cisco",
    "group": "other"
   },
   "blacknose_dace": {
