@@ -317,6 +317,20 @@ All three have SRI hashes.
 ### Lake-data and other earlier research
 - The LAGOS DEPTH, LOCUS, LIMNO and RESERVOIR downloads, and the MGLP crosswalk
   `.gdb` plus its CSV export, are in `reference_only/`.
+- **Full LOCUS package** (`reference_only/edi.854.1_ LAGOS-US LOCUS_FULL/`, 6.5 GB zip,
+  extracted 2026-10-03):
+  - `gis_locus_v1.0_gpkg/gis_locus_v1.0.gpkg` (19 GB, EPSG:5070) has five layers:
+    `lake` (outline polygons for **all 479,950 LAGOS lakes** of 1 ha or more, keyed by
+    `lagoslakeid`), `lake_as_point`, `ws` (watersheds), `nws` (network watersheds) and
+    `catchment`. Only `lake` matters for the app.
+  - `gis_locus_v1.0_gdb/` (5 GB) is the same data as an Esri geodatabase (a duplicate).
+  - `LAGOS_GIS_Toolbox-2.0-Beta/` is the LAGOS team's ArcGIS processing code (not
+    needed).
+  - Same CSVs as before, plus the user guide PDF and full EML metadata (CC BY 4.0).
+- **MidFish** files (ScienceBase item 68a75ab9d4be02616520f462): `Abundance_Data_Files.zip`
+  (8.6 MB, 8 species, no muskie), `Midwest_Hive_Data_Files.zip` (280 MB, every species,
+  lengths/weights/ages/effort/gear), `Taxa_List.csv` (350 taxa; includes muskellunge,
+  tiger muskellunge and pike × muskie), `midfish_metadata_final.xml`.
 - AI "lake intel" cost estimate (Claude API with web search, `$10/1,000 searches`):
   about $0.05–0.09 per lookup with Haiku 4.5, $0.08–0.15 with Sonnet 5.5, and
   $0.12–0.25 with Opus 5.5. Cache results per lake. Needs a small backend to hold
@@ -388,9 +402,11 @@ All three have SRI hashes.
    - **MI DNR:** open ArcGIS layers ("no restrictions") for stocking, contours, trout
      regs, Fish Atlas; don't scrape michigan.gov (its terms ban it). Stocking ids
      don't join the crosswalk directly.
-2. **Option B lake coverage:** add outlines for the other ~60,000 named lakes (name,
-   area, shape; no depth or trophic data) to the tiles for naming and stratification
-   estimates almost everywhere.
+2. **Option B lake coverage:** add outlines for the other named lakes (name, area,
+   shape; no depth or trophic data) to the tiles for naming and stratification
+   estimates almost everywhere. **Source found:** the full LOCUS GeoPackage `lake`
+   layer has outlines for all 479,950 LAGOS lakes; names come from
+   `lake_information.csv`. Watch the tile size (maybe named lakes over ~10 acres only).
 3. **Great Lakes layer (GLAHF):** spawning atlas, reef points, substrate,
    bathymetry, monthly surface temperature and upwelling (download as GeoJSON or
    CSV), since LAGOS excludes the Great Lakes.
@@ -408,6 +424,33 @@ All three have SRI hashes.
 10. **Day/night preference per phase** for the hourly chart (night bites).
 11. **More tests:** Solunar (needs Astronomy Engine in Node), oxygen estimate, LAGOS tile
     decoding.
+
+### Ideas backlog (from the user, 2026-10-03)
+Recorded so they don't get lost; not started unless noted.
+
+12. **Muskie data (must-have; the user fishes muskie).** The MidFish CPUE file has no
+    muskie, so use the 280 MB MidFish hive (all species) for muskie presence, survey
+    catch and sizes. Caveat: standard nets catch few muskie, so survey CPUE undersells
+    muskie lakes. Add muskie-specific sources: MN DNR "Muskie Lakes" layer (Geospatial
+    Commons), WI muskie lake regulations layer (MUSKELLUNGE_AND_HYBRIDS column) and WI
+    Ceded Territory muskie population estimates (public FMIS report pages).
+13. **Day/night preference per phase:** a field like `"night": 0.6` (0 = day only,
+    1 = night as good as day) so the hourly chart and rating boost night hours. Muskie
+    feed at night, especially midsummer but other seasons too; summer walleye and
+    catfish too.
+14. **Sun peak ("solar noon"):** show it in the Sun section. Use the sun's height in the
+    light factor (bright midday hurts low-light species more than bright early
+    morning). Solar midnight (sun underfoot) has no known fishing effect; skip it.
+15. **Forecast confidence:** weather skill falls off with lead time. Show a note and
+    lower the weight of weather factors for far-out dates, e.g. days 1–3 reliable,
+    4–7 fair, 8–15 rough (trend only); for past dates, note that it's archive data.
+    Mark the rating "weather is a rough guess this far out".
+16. **Trip planner:** pick a date range (and spots/species), see each day's rating, best
+    hours and moon phase side by side, then save/share the plan. Uses the same models;
+    far-out days lean on moon and season, with the forecast-confidence note.
+17. **Tooltips / glossary:** explain terms where they appear (TSI, trophic states,
+    thermocline, turnover, major/minor periods, zenith/nadir, CPUE, DO). Tap-friendly
+    (an ⓘ button that toggles a short note) rather than hover-only `title` text.
 
 ---
 
