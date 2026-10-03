@@ -69,6 +69,45 @@ header {
     text-shadow: 0 0 10px var(--accent-glow);
 }
 
+/* "Powered by" tag: appears beside the logo on hover, without shifting the centered title */
+.logo {
+    position: relative;
+    display: inline-block;
+}
+
+.powered-by-tag {
+    position: absolute;
+    left: 100%;
+    top: 50%;
+    margin-left: 10px;
+    font-family: var(--font-body);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+    color: var(--accent-primary);
+    background: rgba(255, 123, 0, 0.12);
+    border: 1px solid rgba(255, 123, 0, 0.35);
+    padding: 2px 8px;
+    border-radius: 12px;
+    opacity: 0;
+    transform: translateY(calc(-50% - 2px));
+    transition: opacity 0.35s ease, transform 0.35s ease;
+    pointer-events: none;
+}
+
+header:hover .powered-by-tag {
+    opacity: 1;
+    transform: translateY(-50%);
+}
+
+/* No room beside the logo on narrow screens; the footer still credits µTec */
+@media (max-width: 640px) {
+    .powered-by-tag {
+        display: none;
+    }
+}
+
 .subtitle {
     color: var(--text-muted);
     font-size: 0.9rem;
@@ -757,6 +796,21 @@ footer {
 footer .credits {
     font-size: 0.7rem;
     margin-top: 4px;
+}
+
+footer .footer-copy {
+    margin-top: 12px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--text-main);
+    letter-spacing: 0.05em;
+}
+
+footer .footer-sub {
+    margin-top: 2px;
+    font-size: 0.8rem;
+    color: var(--accent-primary);
+    opacity: 0.9;
 }
 
 /* Responsive adjustments */

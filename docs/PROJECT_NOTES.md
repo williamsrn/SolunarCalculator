@@ -59,7 +59,9 @@ work.
      spot log", and the spot log list.
    - Dissolved oxygen estimate (or measured).
 7. **Footer credits:** Open-Meteo, Water Quality Portal, OpenStreetMap/Esri, LAGOS-US
-   (CC BY 4.0).
+   (CC BY 4.0), then "© 2026 - µTec LLC" and "Powered by microTec LLC" (same as the
+   user's Dynamic 32-Bit Word Converter). Hovering the logo shows a "Powered by µTec LLC"
+   tag (hidden under 640 px wide).
 
 ---
 
