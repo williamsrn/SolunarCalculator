@@ -722,6 +722,12 @@ button {
     font-weight: 700;
 }
 
+.lagos-note {
+    margin-top: 10px;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
 /* Fish in this lake (MidFish surveys) */
 .fish-lake {
     background: var(--bg-input);

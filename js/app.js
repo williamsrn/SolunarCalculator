@@ -973,19 +973,18 @@ document.addEventListener('DOMContentLoaded', () => {
         note.hidden = true;
         if (!match) {
             valText('lagos-name', 'Not in the LAGOS-US lake data');
-            valText('lagos-place', 'It covers about 62,700 US lakes: every named lake of 10 acres or more, and others '
-                + 'with a measured depth or water quality data. Enter the max depth under Advanced if you know it.');
+            valText('lagos-place', 'It covers about 63,500 US lakes: every named lake of 10 acres or more, and others '
+                + 'with a measured depth, water quality data or fish surveys. Enter the max depth under Advanced if you know it.');
             facts.replaceChildren(...factItems([depthFact()].filter(Boolean)));
             return;
         }
 
         const lake = match.lake;
-        // Most lakes have only a name and outline in LAGOS-US (no depth or summer water samples)
-        if (lake.maxDepthM == null && lake.tsi == null) {
+        // Many lakes have no recorded depth: say so calmly instead of listing "Not measured"
+        const depth = maxDepthFt();
+        if (!depth) {
             note.hidden = false;
-            note.textContent = maxDepthFt()
-                ? 'No depth or water quality data for this lake in LAGOS-US.'
-                : 'No depth or water quality data for this lake in LAGOS-US. Enter the max depth under Advanced if you know it.';
+            note.textContent = 'Max depth isn\'t on record for this lake. If you know it, enter it under Advanced.';
         }
         valText('lagos-name', lake.name || 'Unnamed lake');
         const place = [lake.county ? `${lake.county} County` : null, lake.stateName].filter(Boolean).join(', ');
@@ -993,7 +992,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const shore = match.onShore ? `Pin is ${Math.round(match.distanceM * FT_PER_M)} ft off the shoreline` : null;
         valText('lagos-place', [place, kind, shore].filter(Boolean).join(' · '));
 
-        const items = [depthFact()];
+        const items = depth ? [depthFact()] : [];
         if (lake.meanDepthM != null) items.push([`${Math.round(lake.meanDepthM * FT_PER_M)} ft`, 'mean depth']);
         if (lake.areaHa != null) items.push([Math.round(lake.areaHa * ACRES_PER_HA).toLocaleString(), 'acres']);
         if (lake.lengthM != null) items.push([`${(lake.lengthM / 1609.34).toFixed(1)} mi`, 'long']);
@@ -1279,8 +1278,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (lake.phosphorus != null) details.push(`phosphorus ${Math.round(lake.phosphorus)} µg/L`);
         const years = lake.yearRange ? (lake.yearRange[0] === lake.yearRange[1] ? `${lake.yearRange[0]}` : `${lake.yearRange[0]}–${lake.yearRange[1]}`) : '';
         details.push(lake.siteCount != null
-            ? `${lake.sampleCount} samples from ${lake.siteCount} site${lake.siteCount === 1 ? '' : 's'}${years ? `, ${years}` : ''}`
-            : `${lake.sampleCount} summer readings${years ? `, ${years}` : ''}`);
+            ? `${lake.sampleCount} sample${lake.sampleCount === 1 ? '' : 's'} from ${lake.siteCount} site${lake.siteCount === 1 ? '' : 's'}${years ? `, ${years}` : ''}`
+            : `${lake.sampleCount} summer reading${lake.sampleCount === 1 ? '' : 's'}${years ? `, ${years}` : ''}`);
         if (lake.nearest) details.push(`Nearest site: ${lake.nearest.name} (${lake.nearest.miles.toFixed(1)} mi)`);
         if (lake.source) details.push(`Source: ${lake.source}`);
         valText('lake-detail', details.join(' · '));

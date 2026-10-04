@@ -13,7 +13,7 @@ seasonal patterns of the target species.
 - **Run locally:** `python -m http.server 8765` in the repo root, then open
   http://localhost:8765. Opening `index.html` from disk breaks the data loads.
 - **Hosting:** it is meant to be hosted on a web server.
-- **Tests:** `npm test` (Node built-in runner, 47 tests; nothing to install).
+- **Tests:** `npm test` (Node built-in runner, 48 tests; nothing to install).
 - **Data builds:** need Python 3 and the downloads in `reference_only/` (git-ignored).
   `tools/build_fish.py` also needs DuckDB (`pip install duckdb`).
 
@@ -63,8 +63,9 @@ seasonal patterns of the target species.
 - **Weather:** Open-Meteo forecast (about 15 days) or archive.
 - **Water Body:**
   - LAGOS-US lake data: depth, area, trophic state (TSI) and outline. Since v1.12 every
-    named lake of 10 acres or more has a name, outline, size and county (62,729 lakes);
-    most of them have no depth or TSI, and the card says so.
+    named lake of 10 acres or more, and every lake with fish surveys, has a name, outline,
+    size and county (63,459 lakes);
+    most of them have no depth or TSI (a quiet note asks for the max depth if known).
   - Fish in this lake: MidFish surveys with catch rate vs. the state's lakes, sizes, and a
     DNR link.
   - Lake layers and turnover model, oxygen estimate.
@@ -88,7 +89,7 @@ seasonal patterns of the target species.
 | v1.9 | Night-bite values per species/phase; light factor uses sun height |
 | v1.10 | Angler-literature night values; muskie default 0.9; night bonus scaled by clarity and the day's sun; the explainer; CSV tables |
 | v1.11 | Night rule only in full darkness (sun below −6°; fixes dawn periods counted as night); saved-spot "same lake" prompt; plan docs; this file |
-| v1.12 (staged) | All-lakes build: `build_lakes.py --include named10` adds every named lake ≥ 10 acres (23,533 → 62,729 lakes; tiles 15.5 → 24.6 MB); "no depth or water quality data" note; lake tile tests (47) |
+| v1.12 | All-lakes build: `build_lakes.py --include named10` adds every named lake ≥ 10 acres (23,533 → 62,729 lakes; tiles 15.5 → 24.6 MB); lake tile tests (47). Staged after it: all 7,825 fish-survey lakes included (63,459 lakes, 24.7 MB); calmer "max depth isn't on record" note; sample-count wording; 48 tests |
 
 ## 5. Key findings worth remembering
 
@@ -107,10 +108,10 @@ seasonal patterns of the target species.
   matter more). Anglers are unanimous that fronts hurt. Model the whole front package.
   Numbers are in `reference_only/research/research-weather-fronts.md`.
 - **All lakes (v1.12):** the RESERVOIR GeoPackage holds outlines for all 479,950 LAGOS
-  lakes. Adding every named lake of 10 acres or more took the tiles from 23,533 to 62,729
-  lakes and 15.5 to 24.6 MB (16.8 MB gzipped; largest tile 231 KB, 159 KB gzipped).
-  MidFish lakes a pin can match: 5,812 → 7,095 of 7,825. Some added names are tailings
-  basins, waste ponds and numbered reservoirs (kept). Details in `PROJECT_NOTES.md` §4.
+  lakes. Adding every named lake of 10 acres or more, and every fish-survey lake, took the
+  tiles from 23,533 to 63,459 lakes and 15.5 to 24.7 MB (16.9 MB gzipped; largest tile
+  232 KB, 160 KB gzipped). MidFish lakes a pin can match: 5,812 → all 7,825. Some added
+  names are tailings basins, waste ponds and numbered reservoirs (kept, the user's call). Details in `PROJECT_NOTES.md` §4.
 - **Licenses:** all four LAGOS modules are CC BY 4.0; MidFish is CC0. Minnesota DNR data
   allows summaries only, so ask before commercial use.
 
@@ -149,8 +150,8 @@ seasonal patterns of the target species.
    forecast confidence): `docs/plans/WEATHER_STORY_PLAN.md`. Waiting on the answers in §6.
 2. **Estimated water temperature** when none is entered (§6.1a).
 3. ~~**All lakes**~~ (done in v1.12; `docs/plans/ALL_LAKES_BUILD.md`). Open choices:
-   unnamed lakes ≥ 10 acres (`--include all10`), the 730 MidFish lakes still unmatched,
-   filtering tailings/waste ponds, Git LFS for `data/lakes/`.
+   unnamed lakes ≥ 10 acres (`--include all10`). Decided: keep tailings/waste ponds; no
+   Git LFS (repo ~35 MB; GitHub recommends under 1 GB, and Pages can't serve LFS files).
 4. **Readable font** (§6.3), a quick change.
 5. **Tooltips/glossary:** a tappable ⓘ for TSI, thermocline, turnover, catch rate,
    percentile, major/minor.

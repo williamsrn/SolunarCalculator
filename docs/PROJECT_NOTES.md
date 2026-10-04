@@ -129,7 +129,7 @@ work.
 | `js/app.js` | Wires everything: location flow, rendering, rating, Where to Look, spot log. |
 | `data/species.json` | Species profiles (see section 6). |
 | `data/README.md` | Field guide for editing `species.json`. |
-| `data/lakes/` | `index.json` plus 900 binary tiles (about 24.6 MB total, 16.8 MB gzipped; median tile 14 KB, largest 231 KB / 159 KB gzipped; only the tile under the pin loads). |
+| `data/lakes/` | `index.json` plus 900 binary tiles (about 24.7 MB total, 16.9 MB gzipped; median tile 14 KB, largest 232 KB / 160 KB gzipped; only the tile under the pin loads). |
 | `tools/build_lakes.py` | Builds `data/lakes/` from the LAGOS-US downloads (standard library only, about 3 minutes; `--include` picks the lakes). |
 | `tools/read_filegdb.py` | Exports Esri file geodatabase attribute tables to CSV (standard library only). |
 | `tools/build_fish.py` | Builds `data/fish/` from MidFish (needs `pip install duckdb`; about 75 s). See section 4. |
@@ -210,13 +210,15 @@ All three have SRI hashes.
 - **Lakes included (`--include`, v1.12):** the default `named10` rule takes every lake with
   measured depth (17,675) or summer trophic data (16,634), 23,533 in all ("data", the old
   option A), plus every named lake (GNIS name, else LAGOS name) of 10 acres or more:
-  39,196 more, **62,729 lakes**, 60,340 named. The added lakes have name, place, size,
+  39,196 more, plus every lake with MidFish fish surveys (`data/fish/`, 730 more that are
+  unnamed or under 10 acres): **63,459 lakes**, 60,433 named. The added lakes have name, place, size,
   shape, reservoir class and outline only; their depth and trophic fields are missing.
   Other rules: `data`, `all10` (every lake of 10 acres or more) and `all` (all 479,950).
   - Why named10: it gives a name and outline to any reasonable fishing lake for about
     +9 MB. Unnamed lakes of 10+ acres would add about 16 MB more (plan estimate).
-  - MidFish fish-survey lakes that a pin can now match: 7,095 of 7,825 (was 5,812). The
-    730 left are unnamed (637) or under 10 acres (93).
+  - MidFish fish-survey lakes that a pin can now match: all 7,825 (was 5,812). The build
+    reads their ids from `data/fish/` (`--fish`), so run `build_fish.py` first when both
+    change; the fish build reads LOCUS itself, not the lake tiles.
   - Some added names aren't fishing lakes: mine tailings basins (MN Iron Range),
     wastewater and industrial ponds, numbered stock or irrigation reservoirs ("3
     Reservoir", "Delta Lake 2"). Kept for now: they're real water bodies, and a pin there
@@ -238,9 +240,9 @@ All three have SRI hashes.
   outlines (int32 start point plus int16 deltas, 1e-5°). Point-in-lake uses the
   even-odd rule, so islands are excluded. The build stops if a tile would pass the u16
   limits (65,535 lakes or strings); the fullest tile has 1,033 lakes.
-- **Build numbers (named10, 2026-10-03):** 26.6M → 3.08M outline points; 900 tiles,
-  24.6 MB raw, 16.8 MB gzipped; median tile 14.2 KB; largest `48_-93` (Rainy Lake area)
-  231 KB raw, 159 KB gzipped; 161 s. Most outline points: Fort Peck Lake 22,193 (95
+- **Build numbers (named10, 2026-10-03):** 26.7M → 3.10M outline points; 900 tiles,
+  24.7 MB raw, 16.9 MB gzipped; median tile 14.3 KB; largest `48_-93` (Rainy Lake area)
+  232 KB raw, 160 KB gzipped; 164 s. Most outline points: Fort Peck Lake 22,193 (95
   rings), Rainy Lake 21,695 (838 rings); Kentucky Lake, Fort Peck and Sakakawea span 6
   tiles each. 1,424 names are shared by 2+ lakes in one tile (Mud Lake, Long Lake, …);
   lookups go by outline, so this doesn't confuse the app.
@@ -250,7 +252,8 @@ All three have SRI hashes.
   override); Mendota 55.6 / 83 ft. Outline-only lakes: Silver Lake (Walworth Co., WI,
   86 acres), Elkhorn Lake (WI, 29 acres), Nelson Lake (Crow Wing Co., MN, 307 acres),
   Lemans Lake (Hennepin Co., MN, 60 acres). Left out: Lake Como (Hennepin Co., MN,
-  7.7 acres). The Great Lakes are **not** in LAGOS.
+  7.7 acres). Fish-survey lakes: an unnamed 121-acre lake in Kenosha Co., WI, and Hart
+  Lake (St. Louis Co., MN, 9.5 acres). The Great Lakes are **not** in LAGOS.
 - **Re-run:** `python tools/build_lakes.py` from the repo root (sources in
   `reference_only/`). Debug copy goes to `build/lakes.json` (git-ignored).
 
@@ -457,8 +460,9 @@ All three have SRI hashes.
 - Water Quality Portal: no more 6-mile widening (it mixed Geneva and Delavan). With
   an outline it keeps only sites on the lake.
 - Lake data option A (23,533 lakes) in binary 1° tiles; species data stays as
-  readable JSON. v1.12: plus every named lake of 10 acres or more (62,729 lakes; same
-  tile format).
+  readable JSON. v1.12: plus every named lake of 10 acres or more and every lake with
+  fish surveys (63,459 lakes; same tile format). Tailings basins and waste ponds are kept
+  (the user's call, 2026-10-03).
 - Trophic state on a sliding TSI scale with "near X" labels and in-between manual
   choices.
 - Don't assume every lake turns over: blend by the probability it stratifies.
@@ -632,8 +636,13 @@ Recorded so they don't get lost; not started unless noted.
   - all-lakes build: `tools/build_lakes.py --include` (default `named10`): every named lake
     of 10 acres or more gets its name, outline, size and county (62,729 lakes, was 23,533;
     `data/lakes/` 15.5 → 24.6 MB); spot checks print ok/FAIL and cover outline-only lakes
-  - Water Body: a lake with no depth or water quality data says so and points to the
-    max-depth entry; the "not in LAGOS-US" text gives the new coverage
+  - Water Body: the "not in LAGOS-US" text gives the new coverage
+  - Water Body (after the build commit): a lake without a recorded depth shows a quiet note
+    ("Max depth isn't on record for this lake. If you know it, enter it under Advanced.")
+    instead of a "Not measured" fact; the first version of the note said "No depth or water
+    quality data" in the accent color and read like an error. "1 samples" → "1 sample".
   - Lake layers: unknown-depth wording no longer repeats "depth unknown"
   - `tests/lakedb.test.mjs` (tile decoding and point-in-lake); `tests/load.mjs` fetch stub
     reads binary files; 47 tests
+  - (after the build commit) every MidFish lake is included too (730 more, 63,459 in all);
+    "max depth isn't on record" note; "1 sample" wording; 48 tests

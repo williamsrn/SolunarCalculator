@@ -39,6 +39,16 @@ test('finds a small named lake that has only a name and outline', async () => {
     assert.ok(lake.rings.length >= 1);
 });
 
+test('a lake under 10 acres with fish surveys is included and matches its fish data', async () => {
+    // Hart Lake, St. Louis Co., MN: 9.5 acres, in MidFish
+    const { FishDB } = load('fishdb');
+    const match = await LakeDB.lakeAt(47.0726, -91.8755);
+    assert.ok(match, 'a pin on Hart Lake finds a lake');
+    assert.equal(match.lake.id, 114105);
+    assert.equal(match.lake.name, 'Hart Lake');
+    assert.ok(await FishDB.forLake(match.lake), 'its fish surveys are found');
+});
+
 test('a named lake under 10 acres is left out', async () => {
     // Lake Como, Hennepin Co., MN (7.7 acres, LAGOS id 24348)
     assert.equal(await LakeDB.lakeAt(44.90445, -93.54149), null);

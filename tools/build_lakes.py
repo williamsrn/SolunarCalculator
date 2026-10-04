@@ -15,6 +15,9 @@ Lakes included (--include):
   named10  the data lakes plus every named lake of 10 acres or more (default)
   all10    the data lakes plus every lake of 10 acres or more
   all      every LAGOS lake (479,950)
+named10 and all10 also take every lake with MidFish fish surveys in data/fish (--fish;
+built by tools/build_fish.py, which reads LOCUS itself), so a pin on any surveyed lake
+finds it even when it is unnamed or under 10 acres.
 Lakes without depth or trophic data still get their name, place, size, shape and
 outline; their depth and trophic fields are left missing (NaN / 0xFFFF).
 
@@ -390,16 +393,32 @@ def read_candidates(info_path, shape_path):
     return candidates
 
 
-def select_ids(rule, data_ids, candidates):
+def read_fish_ids(fish_dir):
+    """LAGOS ids of the lakes in the fish survey tiles (data/fish), or an empty set."""
+    index_path = os.path.join(fish_dir, 'index.json')
+    if not os.path.exists(index_path):
+        log(f'No fish tiles at {fish_dir}; fish survey lakes not added')
+        return set()
+    with open(index_path, encoding='utf-8') as f:
+        keys = json.load(f)['tiles']
+    ids = set()
+    for key in keys:
+        with open(os.path.join(fish_dir, f'{key}.json'), encoding='utf-8') as f:
+            ids.update(json.load(f)['lakes'])
+    return ids
+
+
+def select_ids(rule, data_ids, candidates, fish_ids=()):
     """The lakes to include under an --include rule (see the module docstring)."""
     if rule == 'data':
         return set(data_ids)
     if rule == 'all':
         return set(data_ids) | set(candidates)
+    surveyed = set(fish_ids) & set(candidates)
     big = {k for k, (_, area) in candidates.items() if area is not None and area >= MIN_AREA_HA}
     if rule == 'all10':
-        return set(data_ids) | big
-    return set(data_ids) | {k for k in big if candidates[k][0]}       # named10
+        return set(data_ids) | big | surveyed
+    return set(data_ids) | {k for k in big if candidates[k][0]} | surveyed       # named10
 
 
 def read_selected(path, ids, fields):
@@ -443,7 +462,7 @@ def read_outlines(path, ids, albers):
 
 
 # --- Assembly ------------------------------------------------------------------------
-def build_lakes(src, include='named10'):
+def build_lakes(src, include='named10', fish_dir=None):
     paths = {k: os.path.join(src, v) for k, v in SOURCES.items()}
     for key, path in paths.items():
         if not os.path.exists(path):
@@ -462,7 +481,12 @@ def build_lakes(src, include='named10'):
         ids = data_ids
     else:
         candidates = read_candidates(paths['info'], paths['shape'])
-        ids = select_ids(include, data_ids, candidates)
+        fish_ids = read_fish_ids(fish_dir) if fish_dir else set()
+        ids = select_ids(include, data_ids, candidates, fish_ids)
+        if fish_ids:
+            plain = select_ids(include, data_ids, candidates)
+            log(f'Fish survey lakes: {len(fish_ids):,}; {len(ids - plain):,} of them added only for their surveys'
+                + (f'; {len(fish_ids - set(candidates)):,} not in LOCUS' if fish_ids - set(candidates) else ''))
         log(f'LOCUS: {len(candidates):,} lakes, {sum(1 for n, _ in candidates.values() if n):,} named; '
             f'"{include}" adds {len(ids - data_ids):,} lakes without data  ({time.time() - t0:.0f}s)')
     log(f'Selected lakes ({include}): {len(ids):,}')
@@ -672,6 +696,9 @@ CHECKS = [
     ('Elkhorn Lake, Walworth Co., WI', 42.6587, -88.5305, 51628, 'no data, 29 acres', WITH_NAMED10),
     ('Nelson Lake, Crow Wing Co., MN', 46.6142, -93.8446, 44223, 'no data, 307 acres', WITH_NAMED10),
     ('Lemans Lake, Hennepin Co., MN', 45.1721, -93.4062, 85689, 'no data, 60 acres', WITH_NAMED10),
+    # Included only for their fish surveys (data/fish): unnamed, and under 10 acres
+    ('Unnamed lake, Kenosha Co., WI', 42.5302, -87.9207, 23455, 'fish surveys, unnamed, 121 acres', WITH_NAMED10),
+    ('Hart Lake, St. Louis Co., MN', 47.0726, -91.8755, 114105, 'fish surveys, 9.5 acres', WITH_NAMED10),
     # A named lake under 10 acres: only --include all has it
     ('Lake Como, Hennepin Co., MN', 44.90445, -93.54149, 24348, 'no data, 7.7 acres', ('all',)),
 ]
@@ -741,12 +768,14 @@ def main():
     parser.add_argument('--src', default=os.path.join(root, 'reference_only'), help='folder holding the LAGOS-US downloads')
     parser.add_argument('--out', default=os.path.join(root, 'data', 'lakes'), help='tile output folder')
     parser.add_argument('--debug', default=os.path.join(root, 'build'), help='folder for lakes.json (not shipped)')
+    parser.add_argument('--fish', default=os.path.join(root, 'data', 'fish'),
+                        help='fish survey tiles whose lakes named10/all10 also include')
     parser.add_argument('--include', choices=INCLUDE_RULES, default='named10',
                         help='which lakes to include (see the top of this file); default named10')
     args = parser.parse_args()
 
     t0 = time.time()
-    lakes, pts_before, pts_after = build_lakes(args.src, args.include)
+    lakes, pts_before, pts_after = build_lakes(args.src, args.include, args.fish)
     tile_info = write_outputs(lakes, args.out, args.debug)
     report(lakes, tile_info, args.out, pts_before, pts_after, args.include)
     log(f'\nDone in {time.time() - t0:.0f}s')
