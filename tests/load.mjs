@@ -22,17 +22,23 @@ function memoryStorage() {
 // fetch() for relative paths reads the file from the repo instead of a server
 async function fileFetch(url) {
     try {
-        const text = readFileSync(join(ROOT, String(url)), 'utf8');
-        return { ok: true, status: 200, json: async () => JSON.parse(text), text: async () => text };
+        const bytes = readFileSync(join(ROOT, String(url)));
+        const text = bytes.toString('utf8');
+        return {
+            ok: true, status: 200,
+            json: async () => JSON.parse(text),
+            text: async () => text,
+            arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
+        };
     } catch (e) {
-        return { ok: false, status: 404, json: async () => { throw e; }, text: async () => '' };
+        return { ok: false, status: 404, json: async () => { throw e; }, text: async () => '', arrayBuffer: async () => { throw e; } };
     }
 }
 
 /** Load js/<name>.js files in order; returns the context, whose globals are the modules. */
 export function load(...names) {
     const context = vm.createContext({
-        console, Intl, Date, Math, JSON, setTimeout, clearTimeout,
+        console, Intl, Date, Math, JSON, setTimeout, clearTimeout, TextDecoder,
         fetch: fileFetch,
         localStorage: memoryStorage(),
     });

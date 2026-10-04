@@ -49,7 +49,7 @@ const Turnover = (() => {
             return { cls, probability: PROBABILITY[cls], basis: `max depth ${Math.round(maxDepthFt)} ft` };
         }
         const p = trophic ? (trophic.dystrophic ? 0.55 : Lake.interpolate(STRATIFY_PRIOR_BY_TSI, trophic.tsi, 1)) : 0.5;
-        return { cls: 'unknown', probability: p, basis: 'depth unknown' };
+        return { cls: 'unknown', probability: p, basis: trophic ? 'from its trophic state' : 'no trophic data either' };
     }
 
     function dayOfYear(date) {

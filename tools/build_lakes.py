@@ -10,7 +10,13 @@ the web page loads on demand (only the tile under the user's map pin):
                            phosphorus, trophic state index (TSI), DOC, color
   RESERVOIR edi.1016.2     natural lake vs reservoir, and lake outlines (.gpkg)
 
-Lakes included: every lake with a measured depth OR summer trophic data.
+Lakes included (--include):
+  data     every lake with a measured depth OR summer trophic data (23,533)
+  named10  the data lakes plus every named lake of 10 acres or more (default)
+  all10    the data lakes plus every lake of 10 acres or more
+  all      every LAGOS lake (479,950)
+Lakes without depth or trophic data still get their name, place, size, shape and
+outline; their depth and trophic fields are left missing (NaN / 0xFFFF).
 
 Output
   data/lakes/index.json         tile list, record layout, enum labels, credits
@@ -20,6 +26,7 @@ Output
 Usage (from the repository root; standard library only):
   python tools/build_lakes.py
   python tools/build_lakes.py --src reference_only --out data/lakes --debug build
+  python tools/build_lakes.py --include data       # only the lakes with depth or water quality
 
 All source data is CC BY 4.0, Cheruvelil, Soranno et al., LAGOS-US.
 
@@ -44,6 +51,7 @@ import argparse
 import collections
 import csv
 import datetime
+import gzip
 import json
 import math
 import os
@@ -61,6 +69,9 @@ SIMPLIFY_TOLERANCE_M = 20                   # outline simplification (Douglas-Pe
 MIN_RING_AREA_M2 = 5000                     # drop islands and lake parts under 0.5 ha
 COORD_SCALE = 1e5                           # outline coordinates: 1e-5 degree (~1 m)
 NONE16 = 0xFFFF
+MIN_AREA_HA = 10 / 2.4710538                # 10 acres, for the named10 and all10 rules
+INCLUDE_RULES = ('data', 'named10', 'all10', 'all')
+MISSING = (None, '', 'NA', 'NULL')
 
 SOURCES = {
     'depth': 'edi.1043.1/lake_depth.csv',
@@ -359,6 +370,38 @@ def read_limno(path):
     return result, rows
 
 
+def lake_name(gnis, lagos):
+    """The GNIS name, else the LAGOS name, else None."""
+    if gnis not in MISSING:
+        return gnis
+    return None if lagos in MISSING else lagos
+
+
+def read_candidates(info_path, shape_path):
+    """Name and water area (ha) of every LAGOS lake, to choose the lakes to include."""
+    candidates = {}
+    with open(info_path, encoding='utf-8', newline='') as f:
+        for row in csv.DictReader(f):
+            candidates[row['lagoslakeid']] = [lake_name(row['lake_namegnis'], row['lake_namelagos']), None]
+    with open(shape_path, encoding='utf-8', newline='') as f:
+        for row in csv.DictReader(f):
+            if row['lagoslakeid'] in candidates:
+                candidates[row['lagoslakeid']][1] = num(row['lake_waterarea_ha'])
+    return candidates
+
+
+def select_ids(rule, data_ids, candidates):
+    """The lakes to include under an --include rule (see the module docstring)."""
+    if rule == 'data':
+        return set(data_ids)
+    if rule == 'all':
+        return set(data_ids) | set(candidates)
+    big = {k for k, (_, area) in candidates.items() if area is not None and area >= MIN_AREA_HA}
+    if rule == 'all10':
+        return set(data_ids) | big
+    return set(data_ids) | {k for k in big if candidates[k][0]}       # named10
+
+
 def read_selected(path, ids, fields):
     """Reads the given columns for the selected lakes from a large CSV."""
     out = {}
@@ -400,7 +443,7 @@ def read_outlines(path, ids, albers):
 
 
 # --- Assembly ------------------------------------------------------------------------
-def build_lakes(src):
+def build_lakes(src, include='named10'):
     paths = {k: os.path.join(src, v) for k, v in SOURCES.items()}
     for key, path in paths.items():
         if not os.path.exists(path):
@@ -413,8 +456,16 @@ def build_lakes(src):
     with_trophic = {k for k, v in limno.items() if v['tsi'] is not None}
     log(f'LIMNO: scanned {limno_rows:,} rows; {len(with_trophic):,} lakes with summer trophic data')
 
-    ids = set(depth) | with_trophic
-    log(f'Selected lakes (depth or trophic): {len(ids):,}')
+    data_ids = set(depth) | with_trophic
+    log(f'Lakes with depth or trophic data: {len(data_ids):,}')
+    if include == 'data':
+        ids = data_ids
+    else:
+        candidates = read_candidates(paths['info'], paths['shape'])
+        ids = select_ids(include, data_ids, candidates)
+        log(f'LOCUS: {len(candidates):,} lakes, {sum(1 for n, _ in candidates.values() if n):,} named; '
+            f'"{include}" adds {len(ids - data_ids):,} lakes without data  ({time.time() - t0:.0f}s)')
+    log(f'Selected lakes ({include}): {len(ids):,}')
 
     info = read_selected(paths['info'], ids, [
         'lake_namegnis', 'lake_namelagos', 'lake_lat_decdeg', 'lake_lon_decdeg',
@@ -436,12 +487,9 @@ def build_lakes(src):
         lon = num(i.get('lake_lon_decdeg')) or d.get('lon')
         if lat is None or lon is None:
             continue
-        name = i.get('lake_namegnis')
-        if name in (None, '', 'NA', 'NULL'):
-            name = i.get('lake_namelagos')
         rec = {
             'id': int(lake), 'lat': lat, 'lon': lon,
-            'name': None if name in (None, '', 'NA', 'NULL') else name,
+            'name': lake_name(i.get('lake_namegnis'), i.get('lake_namelagos')),
             'state': i.get('lake_centroidstate') or None,
             'county': i.get('lake_county') if i.get('lake_county') not in (None, '', 'NA', 'NULL') else None,
             'elevationM': num(i.get('lake_elevation_m')),
@@ -480,6 +528,23 @@ def lake_tiles(rec):
         for lo in range(math.floor(min(lons)), math.floor(max(lons)) + 1, TILE_DEGREES):
             keys.add(f'{la}_{lo}')
     return keys
+
+
+def tiles_of(lakes):
+    """Tile key -> the lakes in that tile."""
+    tiles = collections.defaultdict(list)
+    for rec in lakes:
+        for key in lake_tiles(rec):
+            tiles[key].append(rec)
+    return tiles
+
+
+def has_data(rec):
+    return rec['maxDepthM'] is not None or rec['tsi'] is not None
+
+
+def outline_points(rec):
+    return sum(len(ring) for ring in rec['outline']) if rec['outline'] else 0
 
 
 def f32(v):
@@ -526,6 +591,9 @@ def encode_tile(members):
         }
         records += RECORD_STRUCT.pack(*(values[name] for name, _ in RECORD))
 
+    # The header's lake count and the records' string indexes are u16 (0xFFFF = none)
+    if len(members) > NONE16 or len(strings) >= NONE16:
+        raise ValueError(f'tile too full for LKT1: {len(members):,} lakes, {len(strings):,} strings')
     string_bytes = '\0'.join(strings).encode('utf-8')
     padding = (-len(string_bytes)) % 4
     header = b'LKT1' + struct.pack('<HHII', FORMAT_VERSION, len(members), len(string_bytes), len(outline_blob))
@@ -556,13 +624,8 @@ def write_outputs(lakes, out_dir, debug_dir):
         if name.endswith('.bin'):
             os.remove(os.path.join(out_dir, name))
 
-    tiles = collections.defaultdict(list)
-    for rec in lakes:
-        for key in lake_tiles(rec):
-            tiles[key].append(rec)
-
     tile_info = {}
-    for key, members in sorted(tiles.items()):
+    for key, members in sorted(tiles_of(lakes).items()):
         data = encode_tile(members)
         with open(os.path.join(out_dir, f'{key}.bin'), 'wb') as f:
             f.write(data)
@@ -595,17 +658,26 @@ def write_outputs(lakes, out_dir, debug_dir):
 
 
 # --- Report ----------------------------------------------------------------------------
+WITH_NAMED10 = ('named10', 'all10', 'all')
 CHECKS = [
-    # name, a point on the lake, expected (TSI, max depth ft) for eyeballing
-    ('Geneva Lake, WI', 42.567, -88.504, '~38, 135 ft'),
-    ('Delavan Lake, WI', 42.61, -88.60, '~52, 56 ft'),
-    ('Mille Lacs, MN (west pin)', 46.2221, -93.7019, '~46, 43 ft'),
-    ('Lake Vermilion, MN', 47.86, -92.30, '~46, 44-76 ft'),
-    ('Lake Mendota, WI', 43.105, -89.42, '~56, 83 ft'),
+    # name, a point on the lake, the LAGOS id expected there (None = no lake), what to expect
+    # (TSI, max depth ft) for eyeballing, and the --include rules that include the lake
+    ('Geneva Lake, WI', 42.567, -88.504, 4394, '~38, 135 ft', INCLUDE_RULES),
+    ('Delavan Lake, WI', 42.61, -88.60, 5072, '~52, 56 ft', INCLUDE_RULES),
+    ('Mille Lacs, MN (west pin)', 46.2221, -93.7019, 2498, '~46, 43 ft', INCLUDE_RULES),
+    ('Lake Vermilion, MN', 47.86, -92.30, 2554, '~46, 44-76 ft', INCLUDE_RULES),
+    ('Lake Mendota, WI', 43.105, -89.42, 5371, '~56, 83 ft', INCLUDE_RULES),
+    # Named lakes of 10+ acres with no depth or water quality data (outline only)
+    ('Silver Lake, Walworth Co., WI', 42.7264, -88.5708, 5358, 'no data, 86 acres', WITH_NAMED10),
+    ('Elkhorn Lake, Walworth Co., WI', 42.6587, -88.5305, 51628, 'no data, 29 acres', WITH_NAMED10),
+    ('Nelson Lake, Crow Wing Co., MN', 46.6142, -93.8446, 44223, 'no data, 307 acres', WITH_NAMED10),
+    ('Lemans Lake, Hennepin Co., MN', 45.1721, -93.4062, 85689, 'no data, 60 acres', WITH_NAMED10),
+    # A named lake under 10 acres: only --include all has it
+    ('Lake Como, Hennepin Co., MN', 44.90445, -93.54149, 24348, 'no data, 7.7 acres', ('all',)),
 ]
 
 
-def report(lakes, tile_info, out_dir, pts_before, pts_after):
+def report(lakes, tile_info, out_dir, pts_before, pts_after, include):
     def count(pred):
         return sum(1 for r in lakes if pred(r))
 
@@ -617,26 +689,50 @@ def report(lakes, tile_info, out_dir, pts_before, pts_after):
     log(f'  max depth: {count(lambda r: r["maxDepthM"] is not None):,}   mean depth: {count(lambda r: r["meanDepthM"] is not None):,}')
     log(f'  TSI: {count(lambda r: r["tsi"] is not None):,}   DOC or color: {count(lambda r: r["docMgL"] or r["colorPcu"]):,}')
     log(f'  reservoir class: {count(lambda r: r["reservoir"]):,}   outlines: {count(lambda r: r["outline"]):,}')
+    log(f'  with depth or trophic data: {count(has_data):,}   name and outline only: {count(lambda r: not has_data(r)):,}')
     log(f'Outline points: {pts_before:,} -> {pts_after:,} after {SIMPLIFY_TOLERANCE_M} m simplification')
-    log(f'Tiles: {len(tile_info):,}, total {total_bytes / 1024:,.0f} KB; '
-        f'median {sizes[len(sizes) // 2] / 1024:,.1f} KB, largest {sizes[-1] / 1024:,.1f} KB')
+    largest_key = max(tile_info, key=lambda k: tile_info[k]['bytes'])
+    with open(os.path.join(out_dir, f'{largest_key}.bin'), 'rb') as f:
+        largest_gz = len(gzip.compress(f.read(), 6))
+    log(f'Tiles: {len(tile_info):,}, total {total_bytes / 1024:,.0f} KB; median {sizes[len(sizes) // 2] / 1024:,.1f} KB; '
+        f'largest {largest_key} {sizes[-1] / 1024:,.1f} KB ({largest_gz / 1024:,.1f} KB gzipped), '
+        f'most lakes in a tile {max(t["lakes"] for t in tile_info.values()):,}')
+
+    log('\nLakes in the most tiles and with the most outline points:')
+    for r in sorted(lakes, key=lambda r: -len(lake_tiles(r)))[:5]:
+        log(f'  {r["name"] or "Unnamed"} (id {r["id"]}, {r["state"]}): {len(lake_tiles(r))} tiles')
+    for r in sorted(lakes, key=lambda r: -outline_points(r))[:5]:
+        log(f'  {r["name"] or "Unnamed"} (id {r["id"]}, {r["state"]}): {outline_points(r):,} points in {len(r["outline"] or [])} rings')
+
+    dupes = collections.Counter()
+    for key, members in tiles_of(lakes).items():
+        names = collections.Counter(r['name'] for r in members if r['name'])
+        dupes.update({n: c for n, c in names.items() if c > 1})
+    log(f'Names used by more than one lake in the same tile: {len(dupes):,} names, {sum(dupes.values()):,} lakes; '
+        f'most: {", ".join(f"{n} ({c})" for n, c in dupes.most_common(5))}')
 
     log('\nSpot checks (pin -> lake found by outline in the written tile):')
-    for name, lat, lon, expect in CHECKS:
+    failed = 0
+    for name, lat, lon, expect_id, expect, rules in CHECKS:
+        if include not in rules:
+            expect_id, expect = None, f'left out by --include {include}'
         path = os.path.join(out_dir, f'{tile_key(lat, lon)}.bin')
-        if not os.path.exists(path):
-            log(f'  {name}: no tile')
+        found = []
+        if os.path.exists(path):
+            with open(path, 'rb') as f:
+                found = [l for l in decode_tile(f.read()) if l['rings'] and point_in_rings(lat, lon, l['rings'])]
+        l = min(found, key=lambda x: x['areaHa']) if found else None
+        ok = (l['id'] if l else None) == expect_id
+        failed += not ok
+        if not l:
+            log(f'  {"ok  " if ok else "FAIL"} {name}: pin is not inside any lake outline   [expected {expect}]')
             continue
-        with open(path, 'rb') as f:
-            found = [l for l in decode_tile(f.read()) if l['rings'] and point_in_rings(lat, lon, l['rings'])]
-        if not found:
-            log(f'  {name}: pin is not inside any lake outline')
-            continue
-        l = min(found, key=lambda x: x['areaHa'])
         depth = f'{l["maxDepthM"] * 3.281:.0f} ft' if math.isfinite(l['maxDepthM']) else 'no depth'
         tsi = f'{l["tsi"]:.1f}' if math.isfinite(l['tsi']) else 'no TSI'
-        log(f'  {name}: {l["name"]} (id {l["id"]}) TSI {tsi}, {depth}, {l["areaHa"] * 2.471:,.0f} acres, '
-            f'{sum(len(r) for r in l["rings"])} outline points   [expected {expect}]')
+        log(f'  {"ok  " if ok else "FAIL"} {name}: {l["name"]} (id {l["id"]}) TSI {tsi}, {depth}, '
+            f'{l["areaHa"] * 2.471:,.0f} acres, {sum(len(r) for r in l["rings"])} outline points   [expected {expect}]')
+    if failed:
+        log(f'{failed} spot check(s) FAILED')
 
 
 def main():
@@ -645,12 +741,14 @@ def main():
     parser.add_argument('--src', default=os.path.join(root, 'reference_only'), help='folder holding the LAGOS-US downloads')
     parser.add_argument('--out', default=os.path.join(root, 'data', 'lakes'), help='tile output folder')
     parser.add_argument('--debug', default=os.path.join(root, 'build'), help='folder for lakes.json (not shipped)')
+    parser.add_argument('--include', choices=INCLUDE_RULES, default='named10',
+                        help='which lakes to include (see the top of this file); default named10')
     args = parser.parse_args()
 
     t0 = time.time()
-    lakes, pts_before, pts_after = build_lakes(args.src)
+    lakes, pts_before, pts_after = build_lakes(args.src, args.include)
     tile_info = write_outputs(lakes, args.out, args.debug)
-    report(lakes, tile_info, args.out, pts_before, pts_after)
+    report(lakes, tile_info, args.out, pts_before, pts_after, args.include)
     log(f'\nDone in {time.time() - t0:.0f}s')
 
 

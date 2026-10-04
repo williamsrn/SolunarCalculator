@@ -1,7 +1,7 @@
 # Project state and handoff (read this first)
 
 Snapshot for picking the work back up in a new chat or after a compaction. Updated
-2026-10-03 at **v1.11**. The detailed running record is `docs/PROJECT_NOTES.md`; the rating
+2026-10-03 at **v1.12**. The detailed running record is `docs/PROJECT_NOTES.md`; the rating
 is explained for people in `docs/HOW_THE_RATING_WORKS.md`.
 
 ## 1. What this is
@@ -13,7 +13,7 @@ seasonal patterns of the target species.
 - **Run locally:** `python -m http.server 8765` in the repo root, then open
   http://localhost:8765. Opening `index.html` from disk breaks the data loads.
 - **Hosting:** it is meant to be hosted on a web server.
-- **Tests:** `npm test` (Node built-in runner, 43 tests; nothing to install).
+- **Tests:** `npm test` (Node built-in runner, 47 tests; nothing to install).
 - **Data builds:** need Python 3 and the downloads in `reference_only/` (git-ignored).
   `tools/build_fish.py` also needs DuckDB (`pip install duckdb`).
 
@@ -41,7 +41,7 @@ seasonal patterns of the target species.
 - **Docs:** keep this file, `docs/PROJECT_NOTES.md` and `docs/HOW_THE_RATING_WORKS.md`
   current; the user compacts chats often.
 
-## 3. What the app does now (v1.11)
+## 3. What the app does now (v1.12)
 
 - **Target Area:**
   - Pick a location by GPS, map pin, search or coordinates; editable name.
@@ -62,7 +62,9 @@ seasonal patterns of the target species.
   the species was never recorded in the lake.
 - **Weather:** Open-Meteo forecast (about 15 days) or archive.
 - **Water Body:**
-  - LAGOS-US lake data: depth, area, trophic state (TSI) and outline.
+  - LAGOS-US lake data: depth, area, trophic state (TSI) and outline. Since v1.12 every
+    named lake of 10 acres or more has a name, outline, size and county (62,729 lakes);
+    most of them have no depth or TSI, and the card says so.
   - Fish in this lake: MidFish surveys with catch rate vs. the state's lakes, sizes, and a
     DNR link.
   - Lake layers and turnover model, oxygen estimate.
@@ -75,7 +77,7 @@ seasonal patterns of the target species.
   - the conditions total is capped at ×0.4–1.6
   - hard stops for lethal water or very low oxygen
 
-## 4. Recent work (this chat, v1.5 → v1.11)
+## 4. Recent work (v1.5 → v1.12)
 
 | Version | What |
 |---|---|
@@ -85,7 +87,8 @@ seasonal patterns of the target species.
 | v1.8 | "Today's conditions" tips; 5-star scale; removed the card blur (cards painted late) |
 | v1.9 | Night-bite values per species/phase; light factor uses sun height |
 | v1.10 | Angler-literature night values; muskie default 0.9; night bonus scaled by clarity and the day's sun; the explainer; CSV tables |
-| v1.11 (staged) | Night rule only in full darkness (sun below −6°; fixes dawn periods counted as night); saved-spot "same lake" prompt; plan docs; this file |
+| v1.11 | Night rule only in full darkness (sun below −6°; fixes dawn periods counted as night); saved-spot "same lake" prompt; plan docs; this file |
+| v1.12 (staged) | All-lakes build: `build_lakes.py --include named10` adds every named lake ≥ 10 acres (23,533 → 62,729 lakes; tiles 15.5 → 24.6 MB); "no depth or water quality data" note; lake tile tests (47) |
 
 ## 5. Key findings worth remembering
 
@@ -103,8 +106,11 @@ seasonal patterns of the target species.
 - **Fronts:** the science finds little direct pressure effect (light and temperature
   matter more). Anglers are unanimous that fronts hurt. Model the whole front package.
   Numbers are in `reference_only/research/research-weather-fronts.md`.
-- **All lakes:** the RESERVOIR GeoPackage we already use holds outlines for all 479,950
-  LAGOS lakes. Including every named lake of 10 acres or more adds about 19 MB.
+- **All lakes (v1.12):** the RESERVOIR GeoPackage holds outlines for all 479,950 LAGOS
+  lakes. Adding every named lake of 10 acres or more took the tiles from 23,533 to 62,729
+  lakes and 15.5 to 24.6 MB (16.8 MB gzipped; largest tile 231 KB, 159 KB gzipped).
+  MidFish lakes a pin can match: 5,812 → 7,095 of 7,825. Some added names are tailings
+  basins, waste ponds and numbered reservoirs (kept). Details in `PROJECT_NOTES.md` §4.
 - **Licenses:** all four LAGOS modules are CC BY 4.0; MidFish is CC0. Minnesota DNR data
   allows summaries only, so ask before commercial use.
 
@@ -142,8 +148,9 @@ seasonal patterns of the target species.
 1. **Weather history and outlook** (fronts, streaks, cold snaps, rain, persistent wind,
    forecast confidence): `docs/plans/WEATHER_STORY_PLAN.md`. Waiting on the answers in §6.
 2. **Estimated water temperature** when none is entered (§6.1a).
-3. **All lakes** (names and outlines for named lakes ≥ 10 acres):
-   `docs/plans/ALL_LAKES_BUILD.md`. The user plans to run this in a separate chat.
+3. ~~**All lakes**~~ (done in v1.12; `docs/plans/ALL_LAKES_BUILD.md`). Open choices:
+   unnamed lakes ≥ 10 acres (`--include all10`), the 730 MidFish lakes still unmatched,
+   filtering tailings/waste ponds, Git LFS for `data/lakes/`.
 4. **Readable font** (§6.3), a quick change.
 5. **Tooltips/glossary:** a tappable ⓘ for TSI, thermocline, turnover, catch rate,
    percentile, major/minor.
@@ -164,8 +171,8 @@ seasonal patterns of the target species.
 
 - **MidFish age:** data ends in 2023 (MN 2022, MI 2019); some catch rates are old (years are
   shown with each).
-- **Pins outside LAGOS:** a pin on a lake not in the tiles gets OpenStreetMap naming, and
-  the 2-mile water-sample search can mix lakes (fixed by the all-lakes build).
+- **Pins outside the lake tiles** (unnamed lakes, lakes under 10 acres): OpenStreetMap
+  naming (can be wrong), and the 2-mile water-sample search can mix lakes.
 - **Vermilion depth:** LAGOS says 44 ft, which looks low; use the max-depth override.
 - **Thermocline:** the month factor is a smooth curve; it doesn't use the actual year's
   weather.
@@ -187,7 +194,7 @@ seasonal patterns of the target species.
 |---|---|
 | App code | `index.html`, `style.css`, `js/*.js` (`app.js` wiring; `scoring.js` rating; `solunar.js`, `weather.js`, `lake.js`, `lakedb.js`, `fishdb.js`, `turnover.js`, `species.js`, `spots.js`, `bitechart.js`, `map.js`, `geocode.js`, `timezone.js`) |
 | Species settings | `data/species.json` (guide `data/README.md`); spreadsheets in `docs/tables/` |
-| Lake tiles | `data/lakes/` (built by `tools/build_lakes.py` from LAGOS-US) |
+| Lake tiles | `data/lakes/` (built by `tools/build_lakes.py` from LAGOS-US; `--include` picks the lakes, default `named10`) |
 | Fish survey tiles | `data/fish/` (built by `tools/build_fish.py` + `tools/fish_species_map.json` from MidFish) |
 | Tools | `tools/build_lakes.py`, `tools/build_fish.py`, `tools/export_tables.py`, `tools/species_json.py`, `tools/read_filegdb.py` |
 | Tests | `tests/*.test.mjs`, `tests/load.mjs` (`npm test`) |

@@ -1,5 +1,9 @@
 # Handoff: give every lake a name and outline ("Option B")
 
+> **Status: done in v1.12 (2026-10-03)** with `--include named10` (the default): 62,729
+> lakes, 900 tiles, 24.6 MB. Results and findings are in `docs/PROJECT_NOTES.md` §4 (Lake
+> data build). The text below is the original plan.
+
 **For a new chat to work through.** Read this file, `docs/PROJECT_STATE.md` and
 `docs/PROJECT_NOTES.md` first.
 

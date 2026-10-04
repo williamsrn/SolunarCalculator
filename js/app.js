@@ -969,15 +969,24 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         box.hidden = false;
+        const note = $('lagos-note');
+        note.hidden = true;
         if (!match) {
             valText('lagos-name', 'Not in the LAGOS-US lake data');
-            valText('lagos-place', 'It covers about 23,500 US lakes with a measured depth or water quality data. '
-                + 'Enter the max depth under Advanced if you know it.');
+            valText('lagos-place', 'It covers about 62,700 US lakes: every named lake of 10 acres or more, and others '
+                + 'with a measured depth or water quality data. Enter the max depth under Advanced if you know it.');
             facts.replaceChildren(...factItems([depthFact()].filter(Boolean)));
             return;
         }
 
         const lake = match.lake;
+        // Most lakes have only a name and outline in LAGOS-US (no depth or summer water samples)
+        if (lake.maxDepthM == null && lake.tsi == null) {
+            note.hidden = false;
+            note.textContent = maxDepthFt()
+                ? 'No depth or water quality data for this lake in LAGOS-US.'
+                : 'No depth or water quality data for this lake in LAGOS-US. Enter the max depth under Advanced if you know it.';
+        }
         valText('lagos-name', lake.name || 'Unnamed lake');
         const place = [lake.county ? `${lake.county} County` : null, lake.stateName].filter(Boolean).join(', ');
         const kind = RESERVOIR_LABELS[lake.reservoir];
