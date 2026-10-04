@@ -166,3 +166,18 @@ test('night bonus is full on clear lakes after a sunny day, smaller in stained w
     input.clarityFt = 4;
     assert.equal(Scoring.scoreHours(input).hours[22].factors.find(f => f.text.startsWith('Night')).mult, 0.5);
 });
+
+test('the night rule applies only in full darkness, not at dawn or dusk', () => {
+    const input = makeDay('2026-07-15');
+    input.species = { ...general, light: { ...general.light, night: 0.5 } };
+    const night = h => Scoring.scoreHours(input).hours[h].factors.some(f => f.text.startsWith('Night'));
+    // Sunrise 06:15, sunset 19:45 in makeDay; hours are sampled at :30
+    assert.equal(night(5), false, '05:30 is 45 min before sunrise: dawn');
+    assert.equal(night(20), false, '20:30 is 45 min after sunset: dusk');
+    assert.equal(night(2), true);
+    // With sun heights: dark only below -6°
+    input.sunAltitude = date => (TimeZone.hourOf(date, TZ) < 6 ? -4 : 10);
+    assert.equal(night(5), false, 'sun 4° below the horizon is civil twilight');
+    input.sunAltitude = () => -12;
+    assert.equal(night(5), true);
+});

@@ -1,0 +1,198 @@
+# Project state and handoff (read this first)
+
+Snapshot for picking the work back up in a new chat or after a compaction. Updated
+2026-10-03 at **v1.11**. The detailed running record is `docs/PROJECT_NOTES.md`; the rating
+is explained for people in `docs/HOW_THE_RATING_WORKS.md`.
+
+## 1. What this is
+
+**Solunar Tactical**: a static web app (HTML/CSS/plain JavaScript, no build step, no
+dependencies) for planning fishing around moon and sun timing, weather, lake data and the
+seasonal patterns of the target species.
+
+- **Run locally:** `python -m http.server 8765` in the repo root, then open
+  http://localhost:8765. Opening `index.html` from disk breaks the data loads.
+- **Hosting:** it is meant to be hosted on a web server.
+- **Tests:** `npm test` (Node built-in runner, 43 tests; nothing to install).
+- **Data builds:** need Python 3 and the downloads in `reference_only/` (git-ignored).
+  `tools/build_fish.py` also needs DuckDB (`pip install duckdb`).
+
+## 2. How to work with the user
+
+- **Commits:** the user commits. Stage with `git add -A` and give a commit message
+  (first line ≤ ~70 chars, then bullets). Never commit yourself.
+- **Discuss first:** explain options and wait for a go-ahead before big changes. Answer
+  questions before acting when asked to.
+- **Units and look:**
+  - Imperial units throughout.
+  - Dark "tactical" theme with muted green `#6dc993` and amber accents.
+  - The user finds the Orbitron font hard to read at small sizes. A fix was mocked up
+    (§6.3), not applied.
+- **Experience:** the user is an experienced Midwest angler and muskie fisherman. Their
+  on-the-water knowledge has corrected the models several times (turnover temperatures,
+  muskie night bite, tiger muskie, Geneva's big walleye), so ask.
+- **Research style:** combine science and angler literature (magazines old and new,
+  guides, forums), flag conflicts, and keep sources in `reference_only/research/`.
+- **Data editing:** data should be editable without code (`data/species.json`, field guide
+  `data/README.md`). For scripted edits use `tools/species_json.py`, which keeps the
+  hand-edited layout. Spreadsheet views: `python tools/export_tables.py`.
+- **Browser caching:** after changing JS during testing, force a reload (fetch with
+  `cache: 'reload'`, then reload the page).
+- **Docs:** keep this file, `docs/PROJECT_NOTES.md` and `docs/HOW_THE_RATING_WORKS.md`
+  current; the user compacts chats often.
+
+## 3. What the app does now (v1.11)
+
+- **Target Area:**
+  - Pick a location by GPS, map pin, search or coordinates; editable name.
+  - Saved spots, each with a reading log. New in v1.11: when you save a pin on a lake that
+    already has a spot, it offers to move that spot instead of adding a duplicate. A lake
+    under 500 acres counts as one spot; on a bigger lake only spots within 0.5 mi count;
+    with no lake match, within 0.25 mi.
+- **Mission:** date, plus 30 species profiles (game, pan and rough fish).
+- **Solunar Activity:**
+  - Day rating 1–10, 5 half stars, best period, reasons.
+  - Major and minor periods with sunrise/sunset alignment.
+  - Hour-by-hour bite chart.
+  - Sun: sunrise, sunset, solar noon and its height, day length, civil/nautical/
+    astronomical twilight.
+  - Moon phase.
+- **Where to Look:** the species' seasonal phase (depth, where, when, mood), "Today's
+  conditions" tips, forage tips for the lake's cisco/shad/smelt/alewife, and a warning if
+  the species was never recorded in the lake.
+- **Weather:** Open-Meteo forecast (about 15 days) or archive.
+- **Water Body:**
+  - LAGOS-US lake data: depth, area, trophic state (TSI) and outline.
+  - Fish in this lake: MidFish surveys with catch rate vs. the state's lakes, sizes, and a
+    DNR link.
+  - Lake layers and turnover model, oxygen estimate.
+  - Advanced: max depth, measured oxygen, turnover temperature, thermocline, temperatures
+    at depth, spot log.
+- **The rating** (full detail in `docs/HOW_THE_RATING_WORKS.md`):
+  - solunar score × conditions (pressure, wind, light by cloud and sun height, night bite
+    scaled by clarity and the day's sun, rain, moonlit night, season activity, turnover,
+    spawning moon, oxygen)
+  - the conditions total is capped at ×0.4–1.6
+  - hard stops for lethal water or very low oxygen
+
+## 4. Recent work (this chat, v1.5 → v1.11)
+
+| Version | What |
+|---|---|
+| v1.5 | Hourly bite chart; thermocline month factor; tests |
+| v1.6 | Sun details (solar noon, day length, twilight); MidFish fish build; 7 new species (white bass, sauger, burbot, bullheads, carp, buffalo, drum); forage tips |
+| v1.7 | Fish in this lake; forage and not-recorded notes in Where to Look; striper bladders closed |
+| v1.8 | "Today's conditions" tips; 5-star scale; removed the card blur (cards painted late) |
+| v1.9 | Night-bite values per species/phase; light factor uses sun height |
+| v1.10 | Angler-literature night values; muskie default 0.9; night bonus scaled by clarity and the day's sun; the explainer; CSV tables |
+| v1.11 (staged) | Night rule only in full darkness (sun below −6°; fixes dawn periods counted as night); saved-spot "same lake" prompt; plan docs; this file |
+
+## 5. Key findings worth remembering
+
+- **Fish data (MidFish):** 60.3M fish records, 1937–2023, 7,825 lakes matched to LAGOS.
+  - Michigan has no muskie in it.
+  - Minnesota "chinook" records are miscoded.
+  - Wisconsin 2009 age-study rows are duplicates.
+  - Catch rates follow MidFish's own filtering rules (github.com/linkx168/CASC_Fish_Climate).
+- **Lake Geneva walleye:** one 36.0 in record (2015) is a data error. Real big fish run
+  29–31 in at 10–14.5 lb; walleye are capped at 34 in.
+- **Night bites:** angler literature supports a real summer and early-fall muskie night bite
+  on clear, busy lakes; one tracking study disagrees.
+  - Muskie: summer 1.35, early fall 1.25, default 0.9.
+  - Every night bite is much stronger in clear water.
+- **Fronts:** the science finds little direct pressure effect (light and temperature
+  matter more). Anglers are unanimous that fronts hurt. Model the whole front package.
+  Numbers are in `reference_only/research/research-weather-fronts.md`.
+- **All lakes:** the RESERVOIR GeoPackage we already use holds outlines for all 479,950
+  LAGOS lakes. Including every named lake of 10 acres or more adds about 19 MB.
+- **Licenses:** all four LAGOS modules are CC BY 4.0; MidFish is CC0. Minnesota DNR data
+  allows summaries only, so ask before commercial use.
+
+## 6. Open questions for the user (asked, not answered yet)
+
+1. **Rating jump when a water temperature is entered** (Geneva, muskie, Oct 3: 5.4 without
+   a temperature → 8.0 at 65°F, best period the 7:17 PM nadir after dusk). Two causes:
+   - Without a temperature the season is unknown, so there's no season multiplier and the
+     muskie default night value 0.9 applies.
+   - Early fall then stacks activity 1.25 × night 1.25 (×1.56, near the ×1.6 cap). Both
+     reflect the same fall feed.
+
+   Options:
+   - **(a)** Estimate the water temperature when none is entered (recent air temperatures),
+     so both cases use the same season.
+   - **(b)** Soften stacking, e.g. count only part of the night bonus when the phase
+     activity is already above 1.
+   - **(c)** Lower the early fall night value.
+
+   Recommended: (a) together with the weather work, and maybe (b).
+2. **Weather story (step 4):** front sensitivity values (table 1d); thunderstorms as a
+   warning only or also a score drop; build all at once or fronts first. See
+   `docs/plans/WEATHER_STORY_PLAN.md`.
+3. **Readable font (asked in v1.6, never answered):** the user said the text "mushes
+   together". The cause is Orbitron, the wide display font used for labels, time windows,
+   buttons and scores (14 CSS rules use `var(--font-heading)`). The mockup kept Orbitron
+   for the logo, card titles and the big rating number, and used **Atkinson Hyperlegible
+   Next** (Google Fonts, designed for low vision; weights 400/600/700) for everything else
+   (`--font-body`, `.data-value`, `.data-label`, `.data-window`, `.period-score`, labels,
+   buttons), with small labels a bit larger. It looked much clearer. Apply it if the user
+   agrees.
+
+## 7. What's next (in rough order)
+
+1. **Weather history and outlook** (fronts, streaks, cold snaps, rain, persistent wind,
+   forecast confidence): `docs/plans/WEATHER_STORY_PLAN.md`. Waiting on the answers in §6.
+2. **Estimated water temperature** when none is entered (§6.1a).
+3. **All lakes** (names and outlines for named lakes ≥ 10 acres):
+   `docs/plans/ALL_LAKES_BUILD.md`. The user plans to run this in a separate chat.
+4. **Readable font** (§6.3), a quick change.
+5. **Tooltips/glossary:** a tappable ⓘ for TSI, thermocline, turnover, catch rate,
+   percentile, major/minor.
+6. **Trip planner:** a date range showing each day's rating, best hours and moon.
+7. **Newer Minnesota surveys:** LakeFinder JSON (2023+), summaries only.
+8. **Other:**
+   - Great Lakes layer (GLAHF)
+   - sub-basin names (MN DNR polygons)
+   - Wikidata names and links
+   - optional AI lake intel (needs a backend)
+   - hosting with accounts and sync of spots and logs
+9. **Smaller ideas:**
+   - scale the night bonus by moon brightness on new-moon nights?
+   - a per-lake "boat traffic" toggle?
+   - Esri key for production maps
+
+## 8. Known issues and limits
+
+- **MidFish age:** data ends in 2023 (MN 2022, MI 2019); some catch rates are old (years are
+  shown with each).
+- **Pins outside LAGOS:** a pin on a lake not in the tiles gets OpenStreetMap naming, and
+  the 2-mile water-sample search can mix lakes (fixed by the all-lakes build).
+- **Vermilion depth:** LAGOS says 44 ft, which looks low; use the max-depth override.
+- **Thermocline:** the month factor is a smooth curve; it doesn't use the actual year's
+  weather.
+- **Fish data size:** `data/fish/` is 14 MB in 152 tiles; the largest tile is ~777 KB raw
+  (~114 KB gzipped).
+- **Saved spots:** stored only in this browser (localStorage); no sync.
+- **Values to double-check** (flagged as uncertain in the research):
+  - sauger spawning temperature (sources range 39–58°F)
+  - cisco spawning temperature (38–45°F)
+  - the buffalo spawn note cites Minnesota's proposed bowfishing limits (2027): recheck
+    before release
+  - low-confidence night values: brook trout, buffalo, green sunfish
+  - walleye summer night 1.4 suits clear lakes; the clarity scaling now handles stained
+    lakes
+
+## 9. Where things are
+
+| What | Where |
+|---|---|
+| App code | `index.html`, `style.css`, `js/*.js` (`app.js` wiring; `scoring.js` rating; `solunar.js`, `weather.js`, `lake.js`, `lakedb.js`, `fishdb.js`, `turnover.js`, `species.js`, `spots.js`, `bitechart.js`, `map.js`, `geocode.js`, `timezone.js`) |
+| Species settings | `data/species.json` (guide `data/README.md`); spreadsheets in `docs/tables/` |
+| Lake tiles | `data/lakes/` (built by `tools/build_lakes.py` from LAGOS-US) |
+| Fish survey tiles | `data/fish/` (built by `tools/build_fish.py` + `tools/fish_species_map.json` from MidFish) |
+| Tools | `tools/build_lakes.py`, `tools/build_fish.py`, `tools/export_tables.py`, `tools/species_json.py`, `tools/read_filegdb.py` |
+| Tests | `tests/*.test.mjs`, `tests/load.mjs` (`npm test`) |
+| Explainer | `docs/HOW_THE_RATING_WORKS.md` |
+| Running record | `docs/PROJECT_NOTES.md` |
+| Plans | `docs/plans/WEATHER_STORY_PLAN.md`, `docs/plans/ALL_LAKES_BUILD.md` |
+| Downloads | `reference_only/` (git-ignored): LAGOS-US modules (DEPTH edi.1043.1, LOCUS edi.854.1 and the full package, LIMNO edi.1439.5, RESERVOIR edi.1016.2), MGLP crosswalks (`.gdb` + CSV), MidFish (`midfish/`) |
+| Research | `reference_only/research/`: `research-{bass,catfish,panfish,percids-esocids,trout,turnover}.md` (seasonal patterns), `research-new-species.md`, `research-state-fish-data.md` (state agency data and terms), `research-night-feeding.md` + `research-night-angler-pass.md` (night values), `research-weather-fronts.md` (step 4), `midfish-exploration.txt` |

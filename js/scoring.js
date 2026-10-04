@@ -10,7 +10,8 @@
 //      period (major/minor weight × how well it lines up with sunrise/sunset), then
 //      pulled toward 5.5 for species the moon matters less to (lunar.sensitivity).
 //   2. Conditions (conditionsAt), each a multiplier: pressure trend, wind, light (cloud ×
-//      sun height, daytime), night bite (after dark, scaled by clarity and the day's sun),
+//      sun height, daytime), night bite (full darkness only, scaled by clarity and the
+//      day's sun),
 //      heavy rain, moonlit night, seasonal phase activity, release warning, spawning
 //      moon, turnover, oxygen. Multiplied together and capped.
 //   3. Hard stops (kind 'veto'): water at or above the species' lethal temperature, or
@@ -52,6 +53,10 @@ const Scoring = (() => {
     const NIGHT_CLARITY_UNKNOWN = 0.75;
     const NIGHT_DAY_CLOUD = [[30, 1], [80, 0.5]];         // daytime cloud % -> share (after a sunny day: all)
     const NIGHT_DAY_UNKNOWN = 0.85;
+    // "Night" for the night rule means full darkness: the sun more than 6° below the horizon
+    // (after civil twilight). Dawn and dusk have their own boost (period alignment, twilight).
+    const NIGHT_SUN_ALT = -6;
+    const NIGHT_FALLBACK_MIN = 45;  // without sun heights: this long after sunset / before sunrise
     const TEMP_OPTIMAL = 1.1, TEMP_AT_LETHAL = 0.4, TEMP_COLD_FLOOR = 0.5, TEMP_COLD_SPAN_F = 25;
     const OXYGEN_MARGIN = 1.5;      // mg/L above the species minimum before oxygen is no concern
     const OXYGEN_NEAR_MIN = 0.85, OXYGEN_BELOW_MIN = 0.6, OXYGEN_VETO_FRACTION = 0.75;
@@ -157,6 +162,14 @@ const Scoring = (() => {
             sun = altitude < SUN_LOW_ALT ? `, sun low at ${a}°` : altitude >= SUN_HIGH_ALT ? `, sun high at ${a}°` : `, sun at ${a}°`;
         }
         return factor(mult, `${sky} (${hour.cloud}% cloud)${sun}`);
+    }
+
+    // Full darkness at this instant (see NIGHT_SUN_ALT)
+    function isDark(ctx, time) {
+        if (ctx.sunAltitude) return ctx.sunAltitude(time) < NIGHT_SUN_ALT;
+        if (!ctx.sunrise || !ctx.sunset) return false;
+        const margin = NIGHT_FALLBACK_MIN * 60000;
+        return time < ctx.sunrise.getTime() - margin || time > ctx.sunset.getTime() + margin;
     }
 
     // Linear interpolation in [[x, y], ...], clamped at the ends
@@ -313,7 +326,7 @@ const Scoring = (() => {
         const skyHour = isDay ? ctx.nightSky : hour; // the night before matters for daytime periods
         const clearness = skyHour && skyHour.cloud != null ? 1 - skyHour.cloud / 100 : 0.7;
         add(fullMoonFactor(species, ctx.phase, isDay, clearness));
-        if (!isDay) add(nightFactor(ctx, time));
+        if (isDark(ctx, time)) add(nightFactor(ctx, time));
 
         if (ctx.waterTempF != null && ctx.seasonPhase) {
             add(seasonalFactor(species, ctx.seasonPhase, ctx.waterTempF));

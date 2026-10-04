@@ -1,5 +1,9 @@
 # Solunar Tactical: Project Notes
 
+> **Start with `docs/PROJECT_STATE.md`** (current state, open questions, what's next). This
+> file is the detailed running record. Plans: `docs/plans/`. The rating explained for
+> people: `docs/HOW_THE_RATING_WORKS.md`.
+
 A running record of what the app does, how it's built, what was decided and why,
 and what could come next. Written 2026-10-02 at version 1.4; updated 2026-10-03 for v1.5.
 
@@ -120,7 +124,7 @@ work.
 | `js/scoring.js` | Day rating: solunar score × conditions (pressure, wind, light, rain, full-moon night shift, seasonal phase activity, turnover, spawn-moon bonus, oxygen), hard stops, labels, stars. `scoreHours()` scores every clock hour for the chart. |
 | `js/bitechart.js` | Draws the hour-by-hour SVG chart (redraws at the container width on resize). |
 | `js/geocode.js` | Nominatim search and reverse lookup (throttled to 1 request/s) plus an Overpass "which lake contains this point" fallback (5 s limit). Used only when the pin isn't on a LAGOS lake. |
-| `js/spots.js` | Saved spots in localStorage (`solunar.spots.v1`): name, region, lat/lon, trophic choice, maxDepthFt, turnoverTempF, and a `log` of readings `{date, time, surfaceF, profile[{depthFt,tempF,doMgL}], thermoclineFt, notes}`; trend and latest-reading helpers. |
+| `js/spots.js` | Saved spots in localStorage (`solunar.spots.v1`): name, region, lat/lon, lakeId (LAGOS id, v1.11), trophic choice, maxDepthFt, turnoverTempF, and a `log` of readings `{date, time, surfaceF, profile[{depthFt,tempF,doMgL}], thermoclineFt, notes}`; trend and latest-reading helpers; `sameLakeSpot()` finds an existing spot on the same lake. |
 | `js/map.js` | Leaflet map, draggable pin, layer switcher, lake outline. |
 | `js/app.js` | Wires everything: location flow, rendering, rating, Where to Look, spot log. |
 | `data/species.json` | Species profiles (see section 6). |
@@ -593,3 +597,11 @@ Recorded so they don't get lost; not started unless noted.
   - night bonus scaled by lake clarity and how sunny the preceding day was
   - `docs/HOW_THE_RATING_WORKS.md`, `tools/export_tables.py` (CSV tables in `docs/tables/`),
     `tools/species_json.py`; scoring.js header outlines the algorithm; 41 tests
+- **v1.11:**
+  - night rule only in full darkness (sun more than 6° below the horizon); dawn periods
+    were being counted as night (Geneva muskie 4.8 → 5.4 without a water temperature)
+  - saving a spot on a lake that already has one offers to move that spot (one spot per lake
+    under 500 acres; within 0.5 mi on bigger lakes; 0.25 mi when no lake matches); spots
+    now store `lakeId` (LAGOS id)
+  - `docs/PROJECT_STATE.md` (handoff), `docs/plans/WEATHER_STORY_PLAN.md`,
+    `docs/plans/ALL_LAKES_BUILD.md`; 43 tests

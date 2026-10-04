@@ -270,16 +270,37 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         // Use the name shown, unless it's a placeholder like "Dropped pin"
+        const lake = state.lagos && state.lagos.lake;
+        const fields = {
+            region: state.region, lat: state.lat, lon: state.lon,
+            lakeId: lake ? lake.id : null,
+            trophic: selectTrophic.value,
+            maxDepthFt: parseFloat(inputMaxDepth.value) || null,
+            turnoverTempF: parseFloat(inputTurnoverTemp.value) || null,
+        };
+
+        // Already have a spot on this lake (or right here)? Offer to move that spot to this
+        // pin instead of making a near-duplicate. Its name and reading log are kept.
+        const existing = state.spot ? null : Spots.sameLakeSpot(state.lat, state.lon, fields.lakeId, lake ? lake.areaHa : null);
+        if (existing) {
+            const where = existing.miles < 0.05 ? 'at this location' : `${existing.miles.toFixed(1)} mi from this pin`;
+            if (window.confirm(`You already have a saved spot "${existing.spot.name}" ${where}.\n\n`
+                + 'Update that spot to this location? Its name and reading log are kept.\n\n'
+                + 'OK = update it · Cancel = choose something else')) {
+                Spots.update(existing.spot.id, fields);
+                state.spot = Spots.get(existing.spot.id);
+                setPlaceName(state.spot.name, state.region);
+                renderSpotList();
+                return;
+            }
+            if (!window.confirm('Save this as a new, separate spot instead?')) return;
+        }
+
         let name = state.name;
         if (!name || GENERIC_NAMES.has(name)) name = (window.prompt('Name this spot:', '') || '').trim();
         if (!name) return;
 
-        const spot = Spots.add({
-            name, region: state.region, lat: state.lat, lon: state.lon,
-            trophic: selectTrophic.value,
-            maxDepthFt: parseFloat(inputMaxDepth.value) || null,
-            turnoverTempF: parseFloat(inputTurnoverTemp.value) || null,
-        });
+        const spot = Spots.add({ name, ...fields });
         if (!spot) {
             showError('Could not save the spot. Browser storage may be disabled.');
             return;

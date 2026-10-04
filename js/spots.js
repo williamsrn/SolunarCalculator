@@ -81,5 +81,38 @@ const Spots = (() => {
         return change > 0 ? 'warming' : 'cooling';
     }
 
-    return { list, get, add, update, remove, addReading, removeReading, latestReading, trend };
+    // --- Spots on the same lake ---
+    const SMALL_LAKE_ACRES = 500;   // smaller lakes: one spot per lake unless you choose otherwise
+    const NEAR_MILES = 0.5;         // bigger lakes: a spot this close counts as the same spot
+    const ACRES_PER_HA = 2.47105;
+
+    function milesBetween(lat1, lon1, lat2, lon2) {
+        const rad = Math.PI / 180;
+        const a = Math.sin((lat2 - lat1) * rad / 2) ** 2
+            + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin((lon2 - lon1) * rad / 2) ** 2;
+        return 3958.8 * 2 * Math.asin(Math.sqrt(a));
+    }
+
+    /**
+     * An existing spot the new location probably duplicates, or null: the nearest saved
+     * spot on the same lake (LAGOS id) when the lake is small (under 500 acres) or the spot
+     * is within half a mile. When either lake isn't known (a pin off the lake data, or a
+     * spot saved before lake ids were kept), any spot within a quarter mile.
+     * Returns { spot, miles }.
+     */
+    function sameLakeSpot(lat, lon, lakeId, lakeAreaHa) {
+        const small = lakeAreaHa != null && lakeAreaHa * ACRES_PER_HA < SMALL_LAKE_ACRES;
+        let best = null;
+        for (const spot of list()) {
+            const miles = milesBetween(lat, lon, spot.lat, spot.lon);
+            const known = lakeId != null && spot.lakeId != null;
+            const match = known
+                ? spot.lakeId === lakeId && (small || miles <= NEAR_MILES)
+                : miles <= NEAR_MILES / 2;
+            if (match && (!best || miles < best.miles)) best = { spot, miles };
+        }
+        return best;
+    }
+
+    return { list, get, add, update, remove, addReading, removeReading, latestReading, trend, sameLakeSpot, milesBetween };
 })();

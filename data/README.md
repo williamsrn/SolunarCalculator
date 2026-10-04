@@ -87,7 +87,7 @@ JSON mistake.
 | Field | Range | Meaning |
 |---|---|---|
 | `lowLightPreference` | -1 to 1 | 1 = loves low light (overcast raises, bright sun lowers). 0 = indifferent. Negative values favor bright days. Applies to daytime hours only. Brightness is clear sky times the sun's height, so bright sun high overhead at 1 PM counts more than bright sun low in the sky at 8 AM. |
-| `night` | 0.4 to 1.5 | How the night bite compares with daytime (sun below the horizon): 1 = no difference, 1.2 = night somewhat better, 1.4 = night is the main bite (summer walleye, flatheads, burbot), 0.5 = feeds very little after dark (perch, most sunfish). Multiplies night hours and night solunar periods. A phase can override it (see `phases`). Dawn and dusk are handled separately, and the full-moon night effect is `lunar.fullMoonNightFeeding`. |
+| `night` | 0.4 to 1.5 | How the night bite compares with daytime in full darkness (sun more than 6° below the horizon; dawn and dusk don't count): 1 = no difference, 1.2 = night somewhat better, 1.4 = night is the main bite (summer walleye, flatheads, burbot), 0.5 = feeds very little after dark (perch, most sunfish). Multiplies night hours and night solunar periods. A phase can override it (see `phases`). Dawn and dusk are handled separately, and the full-moon night effect is `lunar.fullMoonNightFeeding`. |
 
 ### `waterTempF`: surface water temperature (from the Water Body card)
 

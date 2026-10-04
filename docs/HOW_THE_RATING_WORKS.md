@@ -80,7 +80,7 @@ weather can wipe out or double the moon and sun picture. In the app's reason lis
 | **Pressure** | Change over the last 3 hours | Falling: up to ×1.25 ("feeding before a front"). Rising: down to ×0.70 ("slow after a front"). Full effect at a 0.06 in change; under 0.02 in counts as steady. High and steady (30.20+ inHg): ×0.85. All scaled by sensitivity. | `pressure.sensitivity` (0–1) |
 | **Wind** | That hour's wind speed | In the ideal range: ×1.15. Calmer: ×0.95. Stronger: easing down to ×0.80 at the max. Over the max: ×0.70. | `wind.idealMinMph`, `idealMaxMph`, `maxMph` |
 | **Light** (daytime only) | Cloud cover × how high the sun is | For light-shy fish, bright sun high overhead hurts (down to ×0.80 at full preference) and overcast helps (up to ×1.20). Low morning or evening sun counts as dim. Full glare from 50° sun height up. | `light.lowLightPreference` (−1 to 1) |
-| **Night** (after sunset) | The species' night value for the season | Night value above 1: a better night bite; below 1: fish feed little after dark. **A night bonus is scaled by conditions:** full in clear water (10+ ft) after a sunny day; about 60% at 6 ft, 25% at 3 ft or murkier; half after an overcast day (80%+ cloud). Unknown clarity counts 75%, unknown day 85%. Penalties (daytime feeders) aren't scaled. | `light.night`, and `night` per phase |
+| **Night** (full darkness: sun more than 6° below the horizon, i.e. after civil dusk and before civil dawn) | The species' night value for the season | Night value above 1: a better night bite; below 1: fish feed little after dark. **A night bonus is scaled by conditions:** full in clear water (10+ ft) after a sunny day; about 60% at 6 ft, 25% at 3 ft or murkier; half after an overcast day (80%+ cloud). Unknown clarity counts 75%, unknown day 85%. Penalties (daytime feeders) aren't scaled. | `light.night`, and `night` per phase |
 | **Moonlit night** | Full moon × how clear the night is | Night periods: up to ×1.30 for strong moonlight feeders. The next day's daytime periods: the same amount down ("fish fed overnight"). | `lunar.fullMoonNightFeeding` (0–1) |
 | **Heavy rain** | That hour's rain | ¼ in per hour or more: ×0.85 | — |
 | **Season** (needs water temperature) | The species' seasonal phase for the water temperature and season | The phase's `activity` (e.g. 1.2 = strong feeding period, 0.6 = slow) | `phases[].activity` |
@@ -92,6 +92,7 @@ weather can wipe out or double the moon and sun picture. In the app's reason lis
 
 Without a water temperature, the Season, Too hot and Release rules are skipped. The
 species' default night value (`light.night`) is then used for the night rule all year.
+Dawn and dusk (civil twilight) are never "night": they get the sunrise/sunset boost instead.
 
 ---
 
