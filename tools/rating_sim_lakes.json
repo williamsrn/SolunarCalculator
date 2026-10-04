@@ -1,0 +1,19 @@
+[
+  { "name": "Geneva Lake WI", "lat": 42.575, "lon": -88.505, "note": "clear, deep; muskie, walleye, bass; the user's reference lake" },
+  { "name": "Mille Lacs Lake MN", "lat": 46.24, "lon": -93.65, "note": "huge, moderately clear; walleye, smallmouth, muskie" },
+  { "name": "Lake Vermilion MN", "lat": 47.87, "lon": -92.30, "note": "northern, short season; muskie, walleye" },
+  { "name": "Leech Lake MN", "lat": 47.17, "lon": -94.37, "note": "big northern; muskie, walleye, perch" },
+  { "name": "Lake Mendota WI", "lat": 43.105, "lon": -89.42, "note": "eutrophic, fairly deep; muskie, walleye, pike" },
+  { "name": "Lake Winnebago WI", "lat": 44.0, "lon": -88.42, "note": "shallow, turbid; walleye, white bass, drum" },
+  { "name": "Chautauqua Lake NY", "lat": 42.15, "lon": -79.40, "note": "eastern muskie lake" },
+  { "name": "Lake Sakakawea ND", "lat": 47.60, "lon": -102.0, "note": "big prairie reservoir; walleye, pike",
+    "species": ["walleye", "northern-pike", "sauger", "channel-catfish", "smallmouth-bass"] },
+  { "name": "Table Rock Lake MO", "lat": 36.58, "lon": -93.35, "note": "clear Ozark reservoir; bass",
+    "species": ["largemouth-bass", "smallmouth-bass", "walleye", "white-bass", "black-crappie", "channel-catfish"] },
+  { "name": "Kentucky Lake KY-TN", "lat": 36.70, "lon": -88.10, "note": "big TVA reservoir; crappie, catfish, bass",
+    "species": ["largemouth-bass", "smallmouth-bass", "black-crappie", "white-crappie", "channel-catfish", "blue-catfish", "bluegill", "white-bass"] },
+  { "name": "Lake Fork TX", "lat": 32.87, "lon": -95.58, "note": "southern, stained, timber; trophy largemouth",
+    "species": ["largemouth-bass", "black-crappie", "white-crappie", "channel-catfish", "bluegill"] },
+  { "name": "Lake Okeechobee FL", "lat": 26.95, "lon": -80.80, "note": "shallow, subtropical, no winter",
+    "species": ["largemouth-bass", "black-crappie", "bluegill", "redear-sunfish", "channel-catfish"] }
+]

@@ -75,7 +75,8 @@ const BiteChart = (() => {
         const bars = hours.map((h, i) => {
             const x = xAt(h.start) + 1;
             const w = Math.max(barW - 2, 1);
-            const bar = el('rect', { x, y: yAt(h.score), width: w, height: PLOT_BOTTOM - yAt(h.score), rx: 1.5,
+            const shown = h.vetoed ? 1 : h.score; // ruled-out hours score 0 but keep a short red bar
+            const bar = el('rect', { x, y: yAt(shown), width: w, height: PLOT_BOTTOM - yAt(shown), rx: 1.5,
                 class: `bar ${h.vetoed ? 'bar-veto' : CLASS_BY_LABEL[h.label]}` });
             const hit = el('rect', { x: xAt(h.start), y: TOP, width: barW, height: BAND_Y + BAND_H - TOP, class: 'hit' });
             hit.addEventListener('mouseenter', () => select(i));

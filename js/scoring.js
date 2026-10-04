@@ -36,6 +36,15 @@ const Scoring = (() => {
     // --- Conditions ---
     const ENV_MIN = 0.4;
     const ENV_MAX = 1.6;
+    // Boosts overlap (an early-fall night bite is one feed, not two), so they are tempered:
+    // the biggest counts in full, the next ones less (weights by rank). Penalties count in full.
+    const BOOST_WEIGHTS = [1, 0.8, 0.65, 0.5];
+    const SEASON_BOOST_SHARE = 0.7; // share of a phase's activity boost (above 1) used; season lows count in full
+    // Top compression: solunar × conditions up to SOFT_START is the score; above it each point
+    // counts for less: f(x) = START + (CEILING - START)(1 - e^(-(x - START) / SCALE)).
+    // Anchors: a perfect period (solunar 10) in ordinary conditions -> 7.75; with the best
+    // season too -> about 8.3; the most conditions allow (10 × 1.6) -> 10.
+    const SOFT_START = 5, SOFT_SCALE = 14, SOFT_CEILING = 14.17;
     const PRESSURE_STEADY = 0.02;   // inHg change in 3 hrs below this counts as steady
     const PRESSURE_FULL = 0.06;     // inHg change in 3 hrs that gives the full effect
     const PRESSURE_FALL_BONUS = 0.25;
@@ -68,6 +77,26 @@ const Scoring = (() => {
     const fmt = (v, digits = 2) => v.toFixed(digits);
     const kindOf = mult => (mult > 1.005 ? 'up' : mult < 0.995 ? 'down' : 'info');
     const factor = (mult, text) => ({ mult, text, kind: kindOf(mult) });
+
+    // Multiply the factors: penalties in full, boosts tempered by rank (BOOST_WEIGHTS)
+    function combine(factors) {
+        let mult = 1;
+        const boosts = [];
+        for (const f of factors) {
+            if (f.mult > 1) boosts.push(Math.log(f.mult));
+            else mult *= f.mult;
+        }
+        boosts.sort((a, b) => b - a);
+        boosts.forEach((b, i) => { mult *= Math.exp(b * BOOST_WEIGHTS[Math.min(i, BOOST_WEIGHTS.length - 1)]); });
+        return mult;
+    }
+
+    // Solunar score × conditions -> the 1-10 score (top compression above SOFT_START)
+    function finalScore(raw) {
+        const bent = raw <= SOFT_START ? raw
+            : SOFT_START + (SOFT_CEILING - SOFT_START) * (1 - Math.exp(-(raw - SOFT_START) / SOFT_SCALE));
+        return clamp(bent, 1, 10);
+    }
 
     // 1 at the new/full moon, easing to 0 at PHASE_DAYS
     function phaseCurve(days) {
@@ -152,8 +181,9 @@ const Scoring = (() => {
         if (!preference || hour.cloud == null) return null;
         const cloud = hour.cloud / 100;
         const strength = altitude == null ? 1 : sunStrength(altitude);
-        const brightness = (1 - cloud) * strength;
-        const mult = 1 + LIGHT_EFFECT * preference * (1 - 2 * brightness);
+        // Overcast helps and bright sun hurts in proportion to the sun's height; a low sun is
+        // neutral here because dawn and dusk already count in the solunar score
+        const mult = 1 + LIGHT_EFFECT * preference * strength * (2 * cloud - 1);
         if (cloud >= 0.7) return factor(mult, `Overcast (${hour.cloud}% cloud)`);
         const sky = cloud <= 0.3 ? 'Bright, clear sky' : 'Partly cloudy';
         let sun = '';
@@ -262,7 +292,8 @@ const Scoring = (() => {
         if (!species.deepWater && lethal != null && tempF >= lethal) {
             return { mult: 0, text: `Water ${t}°F is at or above the ${lethal}°F limit: fish are stressed, not feeding`, kind: 'veto' };
         }
-        return factor(seasonPhase.activity, `${seasonPhase.name} (${t}°F water)`);
+        const a = seasonPhase.activity;
+        return factor(a > 1 ? 1 + (a - 1) * SEASON_BOOST_SHARE : a, `${seasonPhase.name} (${t}°F water)`);
     }
 
     function releaseWarning(species, tempF) {
@@ -307,7 +338,7 @@ const Scoring = (() => {
         else if (align.closeness > 0) notes.push({ text: `${period.name} is near ${align.label}`, kind: 'up' });
 
         const { factors, env, vetoed } = conditionsAt(ctx, center, isDay);
-        const score = vetoed ? 1 : clamp(solunar * env, 1, 10);
+        const score = vetoed ? 0 : finalScore(solunar * env);
         return { key, name: period.name, center, score, solunar, env, vetoed, notes, factors };
     }
 
@@ -350,7 +381,7 @@ const Scoring = (() => {
         }
 
         const vetoed = factors.some(f => f.kind === 'veto');
-        const env = clamp(factors.reduce((m, f) => m * f.mult, 1), ENV_MIN, ENV_MAX);
+        const env = clamp(combine(factors), ENV_MIN, ENV_MAX);
         return { factors, env, vetoed };
     }
 
@@ -393,7 +424,7 @@ const Scoring = (() => {
         const raw = 1 + 9 * (PHASE_SHARE * ctx.phaseValue * presence + (1 - PHASE_SHARE) * periodValue);
         const solunar = NEUTRAL_SCORE + species.lunar.sensitivity * (raw - NEUTRAL_SCORE);
         const { factors, env, vetoed } = conditionsAt(ctx, time, isDay);
-        const score = vetoed ? 1 : clamp(solunar * env, 1, 10);
+        const score = vetoed ? 0 : finalScore(solunar * env);
         return {
             start, end: new Date(start.getTime() + MS_PER_HOUR), time, isDay,
             score, label: labelFor(score), solunar, env, vetoed, source, factors,

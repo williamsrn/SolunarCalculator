@@ -4,6 +4,7 @@ const Species = (() => {
     const SECTIONS = ['lunar', 'pressure', 'wind', 'light', 'waterTempF', 'oxygen', 'turnover'];
     const DIRECTIONS = ['warming', 'cooling', 'any'];
     const TURNOVER_EFFECTS = ['full', 'twoThirds', 'half', 'none', 'positive', 'scatterThenBreakout'];
+    const PASSED_MARGIN_F = 1;  // water this far above a spring phase's band this season: that phase is over
 
     // Used when species.json can't be loaded, and to fill any setting the file's
     // defaults leave out
@@ -122,15 +123,23 @@ const Species = (() => {
      * The species' seasonal phase for a surface temperature. season is 'warming' or
      * 'cooling'; turningOver selects the phase marked "turnover". Phases tied to the
      * season win over "any" ones where bands overlap; outside every band, the nearest.
+     * seasonPeakF (optional, the warmest the water has been this spring/summer): spring
+     * phases only move forward, so a warming phase whose band the water has already
+     * passed is over (a cool July day at 70°F is not the spawn again).
      */
-    function phaseFor(profile, tempF, season, turningOver = false) {
+    function phaseFor(profile, tempF, season, turningOver = false, seasonPeakF = null) {
         const phases = profile.phases || [];
         if (!phases.length || tempF == null) return null;
         if (turningOver) {
             const turnover = phases.find(p => p.turnover);
             if (turnover) return turnover;
         }
-        const candidates = phases.filter(p => !p.turnover && (p.direction === 'any' || p.direction === season));
+        let candidates = phases.filter(p => !p.turnover && (p.direction === 'any' || p.direction === season));
+        if (season === 'warming' && seasonPeakF != null) {
+            const peak = Math.max(seasonPeakF, tempF);
+            const current = candidates.filter(p => p.direction !== 'warming' || peak <= p.tempMaxF + PASSED_MARGIN_F);
+            if (current.length) candidates = current;
+        }
         const inside = candidates.filter(p => tempF >= p.tempMinF && tempF <= p.tempMaxF);
         if (inside.length) return inside.find(p => p.direction === season) || inside[0];
         let best = null, bestGap = Infinity;

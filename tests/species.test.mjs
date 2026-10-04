@@ -43,3 +43,12 @@ test('season-specific phases win: same temperature, different season', () => {
 test('no water temperature, no phase', () => {
     assert.equal(Species.phaseFor(Species.get('walleye'), null, 'warming'), null);
 });
+
+test('spring phases only move forward: a cool July day is not the spawn again', () => {
+    const bass = Species.get('largemouth-bass'); // Spawn 60-72°F and Post-spawn 68-78°F overlap
+    assert.equal(Species.phaseFor(bass, 70, 'warming').name, 'Spawn');          // no history: first match
+    assert.equal(Species.phaseFor(bass, 70, 'warming', false, 70).name, 'Spawn'); // first warm-up to 70
+    assert.equal(Species.phaseFor(bass, 70, 'warming', false, 77).name, 'Post-spawn'); // already reached 77
+    // a June cold snap below the spawn band after the spawn: nearest phase still ahead, not pre-spawn
+    assert.notEqual(Species.phaseFor(bass, 58, 'warming', false, 76).name, 'Pre-spawn');
+});

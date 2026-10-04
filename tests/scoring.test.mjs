@@ -78,11 +78,12 @@ test('lethal water rules out every hour', () => {
     input.waterTempF = 95;
     input.seasonPhase = { name: 'Summer', activity: 1 };
     const { hours, best } = Scoring.scoreHours(input);
-    assert.ok(hours.every(h => h.vetoed && h.score === 1));
+    assert.ok(hours.every(h => h.vetoed && h.score === 0)); // 0 = no stars
     assert.equal(best.length, 0);
 });
 
 test('stars out of 5: each point of the score is half a star', () => {
+    assert.equal(Scoring.starsFor(0), 0); // hard stop: no stars
     assert.equal(Scoring.starsFor(1), 0.5);
     assert.equal(Scoring.starsFor(2), 1);
     assert.equal(Scoring.starsFor(5), 2.5);
@@ -119,7 +120,7 @@ test('bright high sun hurts a low-light species more than bright low sun', () =>
     assert.match(light(13).text, /sun high at 60°/);
     assert.match(light(7).text, /sun low at 10°/);
     assert.ok(light(13).mult < light(7).mult);
-    assert.ok(light(7).mult >= 1, 'low morning sun is not a penalty');
+    assert.ok(light(7).mult > 0.95, 'low morning sun costs little (dawn already counts in the solunar score)');
     // Without the sun's height, only cloud counts (same as before)
     delete input.sunAltitude;
     const flat = Scoring.scoreHours(input).hours;
