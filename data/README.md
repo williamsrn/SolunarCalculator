@@ -134,6 +134,9 @@ species without `phases` uses the generic list in `defaults`.
 
 ## How the rating uses these
 
+The full explanation, with every number and a worked example, is in
+`docs/HOW_THE_RATING_WORKS.md`. In short:
+
 Each solunar period (zenith, nadir, moonrise, moonset) gets its own score. The
 best one becomes the day rating.
 
@@ -141,8 +144,10 @@ best one becomes the day rating.
    `newMoonWeight`/`fullMoonWeight`) plus the period itself (`majorWeight` or
    `minorWeight`), boosted when the period lands near sunrise or sunset. It is
    then pulled toward the middle for species with low `lunar.sensitivity`.
-2. **Conditions multiply it:** pressure, wind, cloud, heavy rain, the full-moon
-   night shift, the seasonal phase's `activity`, lake turnover (from
+2. **Conditions multiply it:** pressure, wind, light (cloud × sun height), the
+   night bite (`light.night` / phase `night`, scaled by lake clarity and how sunny
+   the day was), heavy rain, the full-moon night shift, the seasonal phase's
+   `activity`, lake turnover (from
    `js/turnover.js`, scaled by the lake's trophic state and `turnover.effect`),
    the spawning moon bonus and oxygen each multiply the score (a bit up or down).
    The combined effect is capped at ×0.4 to ×1.6.

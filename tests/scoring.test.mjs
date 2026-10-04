@@ -138,3 +138,31 @@ test('night feeders score higher after dark; daytime feeders lower', () => {
     const phased = { ...withNight(1.4), waterTempF: 70, seasonPhase: { name: 'Summer', activity: 1, night: 0.6 } };
     assert.ok(Scoring.scoreHours(phased).hours[2].factors.some(f => /little after dark \(summer\)/.test(f.text)));
 });
+
+test('night bonus is full on clear lakes after a sunny day, smaller in stained water or after an overcast day', () => {
+    const nightFeeder = { ...general, name: 'Test fish', light: { ...general.light, night: 1.4 } };
+    const run = (clarityFt, cloud) => {
+        const input = makeDay('2026-07-15');
+        input.species = nightFeeder;
+        input.clarityFt = clarityFt;
+        if (cloud != null) {
+            input.weather = clearWeather(input.day);
+            input.weather.hours.forEach(h => { h.cloud = cloud; });
+        }
+        return Scoring.scoreHours(input).hours[22].factors.find(f => f.text.startsWith('Night'));
+    };
+    const full = run(16, 10);
+    assert.ok(Math.abs(full.mult - 1.4) < 1e-9, `clear + sunny = full bonus (${full.mult})`);
+    assert.match(full.text, /clear water \(16 ft\), after a sunny day/);
+    assert.ok(run(4, 10).mult < full.mult, 'stained water: smaller bonus');
+    assert.ok(run(16, 95).mult < full.mult, 'after an overcast day: smaller bonus');
+    assert.ok(run(4, 95).mult > 1, 'still a bonus, just smaller');
+    // Unknown clarity and weather: a moderate share of the bonus
+    const unknown = run(null, null);
+    assert.ok(unknown.mult > 1 && unknown.mult < full.mult);
+    // Daytime feeders are not scaled
+    const input = makeDay('2026-07-15');
+    input.species = { ...general, light: { ...general.light, night: 0.5 } };
+    input.clarityFt = 4;
+    assert.equal(Scoring.scoreHours(input).hours[22].factors.find(f => f.text.startsWith('Night')).mult, 0.5);
+});

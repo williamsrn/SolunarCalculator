@@ -133,6 +133,9 @@ work.
 | `data/fish/` | `index.json` (species names, gears, credits) plus 152 JSON tiles (14 MB raw, median tile 23 KB; largest ~777 KB raw / ~114 KB gzipped), keyed by the LAGOS lake center on the same 1° grid as `data/lakes`. Read by `js/fishdb.js`. |
 | `tests/*.test.mjs` | Node built-in test runner (`npm test`, Node 18+; no dependencies). `tests/load.mjs` runs the browser scripts in a VM context with stub `fetch`/`localStorage`. Covers TSI, turnover, thermocline, phases, hourly scoring, spot log. |
 | `package.json` | Only holds the `npm test` script; the app has no build step or dependencies. |
+| `docs/HOW_THE_RATING_WORKS.md` | Plain-language explanation of the rating, lake model, phases, chart and fish data, with a worked example. |
+| `tools/species_json.py` | Reads/writes `species.json` in its hand-edited layout (`--check` verifies the layout). Use it for scripted edits. |
+| `tools/export_tables.py` | Writes spreadsheet (CSV) views: `docs/tables/species_settings.csv`, `species_phases.csv`, `species_tips.csv`, and `build/tables/lake_fish.csv` (97k rows, git-ignored). |
 | `docs/PROJECT_NOTES.md` | This file. |
 
 **Pinned libraries (CDN):**
@@ -243,7 +246,13 @@ All three have SRI hashes.
     `lowLightPreference`; bright high sun at 1 PM hurts light-shy fish more than bright low
     sun at 8 AM (v1.9)
   - night (after sunset): the phase's `night` value, else the species' `light.night`
-    (1 = no difference; v1.9, research in `reference_only/research/research-night-feeding.md`)
+    (1 = no difference; v1.9, research in `reference_only/research/research-night-feeding.md`
+    and the angler pass `research-night-angler-pass.md`). A night bonus (value above 1) is
+    scaled by lake clarity (full at 10+ ft, 60% at 6 ft, 25% at 3 ft; unknown 75%) and the
+    preceding daylight's cloud (full after ≤30% cloud, half after ≥80%; unknown 85%)
+    (v1.10). Penalties (daytime feeders) aren't scaled.
+- **Full explanation for people:** `docs/HOW_THE_RATING_WORKS.md` (every factor and number,
+  a worked example computed by the real code, where each piece lives).
   - heavy rain (0.25 in/hr or more)
   - full-moon night shift
   - **seasonal phase activity**
@@ -577,3 +586,10 @@ Recorded so they don't get lost; not started unless noted.
     0.55); multiplies night hours and night solunar periods
   - light factor uses the sun's height (Solunar.sunHeight), wording "sun high at 42°"
   - 40 tests
+- **v1.10:**
+  - night values from the angler-literature pass (19 phase changes); muskie default 0.9
+    (season unknown), late fall 1.0, summer 1.35, early fall 1.25; walleye, channel
+    catfish, drum, rock bass and carp defaults trimmed by 0.1
+  - night bonus scaled by lake clarity and how sunny the preceding day was
+  - `docs/HOW_THE_RATING_WORKS.md`, `tools/export_tables.py` (CSV tables in `docs/tables/`),
+    `tools/species_json.py`; scoring.js header outlines the algorithm; 41 tests

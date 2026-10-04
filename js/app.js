@@ -507,6 +507,7 @@ document.addEventListener('DOMContentLoaded', () => {
             seasonPhase,
             turnover,
             sunAltitude: date => Solunar.sunHeight(state.lat, state.lon, date),
+            clarityFt: lakeClarityFt(),
         };
         let rating, hourly;
         try {
@@ -970,6 +971,12 @@ document.addEventListener('DOMContentLoaded', () => {
         if (lake.shorelineDev != null && lake.shorelineDev >= 3) items.push(['Irregular', 'shoreline (many bays and arms)']);
         if (CONNECTIVITY_LABELS[lake.connectivity]) items.push([CONNECTIVITY_LABELS[lake.connectivity], '']);
         facts.replaceChildren(...factItems(items.filter(Boolean)));
+    }
+
+    // Water clarity (Secchi depth, ft) from the lake data, or null
+    function lakeClarityFt() {
+        const lake = state.lagos && state.lagos.lake;
+        return lake && lake.secchiM != null ? lake.secchiM * FT_PER_M : null;
     }
 
     // --- Fish surveys (MidFish) ---

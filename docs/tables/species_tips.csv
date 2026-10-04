@@ -1,0 +1,289 @@
+﻿species id,species,kind,key,phase,tip
+largemouth-bass,Largemouth Bass,forage,gizzard_shad,Winter,A shad die-off below about 40°F concentrates bass under dying shad; a fluttering spoon or slow jerkbait matches it.
+largemouth-bass,Largemouth Bass,forage,gizzard_shad,Post-spawn,"Shad spawn at first light on riprap, grass and floating cover in the 60s to low 70s; bass ambush them for an hour or two."
+largemouth-bass,Largemouth Bass,forage,gizzard_shad,Early fall,Young shad pour into the backs of creeks and onto flats; find the bait and you find the bass.
+largemouth-bass,Largemouth Bass,condition,sun,,"Bright sun: tight to shade (mats, docks, the shady side of wood) and a little deeper. Overcast: roaming, so cover water with moving baits."
+largemouth-bass,Largemouth Bass,condition,wind,,Windward banks and points pile up bait and break light; spawners use the lee side.
+largemouth-bass,Largemouth Bass,condition,front,,"Tighter to cover and slightly deeper, worst the day after. In fall a front can trigger feeding."
+largemouth-bass,Largemouth Bass,condition,rain,,Warm spring rain pulls fish shallow to inflows; mudlines and creek mouths hold fish.
+largemouth-bass,Largemouth Bass,condition,night,,Bass get more nocturnal as summer peaks; night is good on clear or busy lakes.
+largemouth-bass,Largemouth Bass,condition,lowOxygen,,Bass avoid water under about 2 mg/L; in fertile lakes they stay shallow near living weeds.
+largemouth-bass,Largemouth Bass,condition,clarity,,"Clear water: deeper (spawn to 15 ft, winter to 40+ in highland lakes). Stained: shallow and tied to visible cover."
+largemouth-bass,Largemouth Bass,forage,gizzard_shad,(any season),"In shad reservoirs, largemouth follow shad into creek arms and coves in fall, and the early-summer shad spawn on shallow cover sets up a dawn topwater bite."
+smallmouth-bass,Smallmouth Bass,forage,alewife,Post-spawn,Alewives move inshore to spawn as water passes about 55–60°F; smallmouth feed heavily on them along rocky shores.
+smallmouth-bass,Smallmouth Bass,forage,cisco,Early fall,"Look for smallmouth suspended near cisco schools over the basin, and on bars topping at about 20 ft next to gravel cisco spawning banks."
+smallmouth-bass,Smallmouth Bass,forage,gizzard_shad,Early fall,Young shad bunch up on wind-blown points and flats; smallmouth leave the rocks to chase them.
+smallmouth-bass,Smallmouth Bass,forage,cisco,Late fall,The cisco spawn in the low to mid 40s can pull big smallmouth onto gravel bars near deep water late in the season.
+smallmouth-bass,Smallmouth Bass,condition,sun,,Bright sun: deeper and tight to the bottom near boulders and breaks. Cloud: up on shoal tops and flats hunting.
+smallmouth-bass,Smallmouth Bass,condition,wind,,Windward points and shoals are classic; chop makes them less wary. Spawners use protected water.
+smallmouth-bass,Smallmouth Bass,condition,front,,Drop from 2–12 ft flats to the base of the 12–25 ft break and hug the bottom; finesse baits. Fall fronts can trigger feeding.
+smallmouth-bass,Smallmouth Bass,condition,rain,,Mild warm spring rain helps; cold muddy runoff hurts. Mudlines at creek mouths hold fish.
+smallmouth-bass,Smallmouth Bass,condition,night,,They come shallower at night in summer; night fishing is good on clear lakes.
+smallmouth-bass,Smallmouth Bass,condition,lowOxygen,,Fewer and shallower in fertile lakes; never send them below a thermocline with no oxygen.
+smallmouth-bass,Smallmouth Bass,condition,clarity,,Clear water: deeper every season. Muddy water hurts smallmouth more than largemouth.
+smallmouth-bass,Smallmouth Bass,forage,cisco,(any season),"In clear northern cisco lakes some big smallmouth roam the basin after ciscoes, suspended 20–30 ft down over deep water, mostly late summer into fall."
+smallmouth-bass,Smallmouth Bass,forage,alewife,(any season),On the Great Lakes alewives are a top smallmouth food; alewives spawning near shore in early summer draw smallmouth shallow.
+smallmouth-bass,Smallmouth Bass,forage,gizzard_shad,(any season),"In shad rivers and reservoirs, fall smallmouth follow young shad onto points, flats and creek mouths."
+striped-bass,Striped Bass (Landlocked),forage,gizzard_shad,Winter,"Cold snaps that kill shad bring stripers to dying shad near dams, tailraces and wind-blown banks."
+striped-bass,Striped Bass (Landlocked),forage,gizzard_shad,Summer squeeze,Shad stay above the oxygen-poor layer; stripers rise out of their cool refuge to hit them at dawn and dusk.
+striped-bass,Striped Bass (Landlocked),forage,gizzard_shad,Late fall,Stripers follow shad into creek arms and up-lake; surface blitzes peak.
+striped-bass,Striped Bass (Landlocked),condition,sun,,Bright sun drives schools and bait deeper and ends the surface bite soon after sunrise; overcast extends it.
+striped-bass,Striped Bass (Landlocked),condition,wind,,"Wind onto points, humps and banks pushes bait there and mixes oxygen in."
+striped-bass,Striped Bass (Landlocked),condition,front,,Schools drop deeper and tighten on the bait; switch to downlines or vertical jigging.
+striped-bass,Striped Bass (Landlocked),condition,rain,,"Rising, warming spring flows trigger the spawning run; cold inflows and tailwaters are summer refuges."
+striped-bass,Striped Bass (Landlocked),condition,night,,Summer night fishing under lights is strong; darker nights are generally better.
+striped-bass,Striped Bass (Landlocked),condition,lowOxygen,,"The summer squeeze is worst in fertile reservoirs: fish pack into tiny cool, oxygenated refuges."
+striped-bass,Striped Bass (Landlocked),condition,clarity,,"Clear, deep reservoirs: deeper fish (60–90 ft for big fish in summer). Stained: shallower, more surface schooling."
+striped-bass,Striped Bass (Landlocked),forage,gizzard_shad,(any season),"Stripers follow shad all year, and big stripers take large gizzard shad (8–12 in); find the shad and you find the stripers."
+striped-bass,Striped Bass (Landlocked),forage,alewife,(any season),"In reservoirs with alewives, stripers chase these cool-water herring deep in summer and up to the surface in fall."
+hybrid-striped-bass,Hybrid Striped Bass (Wiper),forage,gizzard_shad,Winter,Shad die-offs below about 40°F draw hybrids to tailraces and warm-water discharges.
+hybrid-striped-bass,Hybrid Striped Bass (Wiper),forage,gizzard_shad,Summer,"Dawn and dusk blitzes on young shad over points, humps and flats; watch for birds."
+hybrid-striped-bass,Hybrid Striped Bass (Wiper),forage,gizzard_shad,Early fall,Peak: young shad bunch up in creek mouths and on wind-blown points.
+hybrid-striped-bass,Hybrid Striped Bass (Wiper),condition,sun,,Bright sun pushes schools down along bait; overcast keeps them up and chasing.
+hybrid-striped-bass,Hybrid Striped Bass (Wiper),condition,wind,,Wind-blown points and dam faces collect shad and hybrids.
+hybrid-striped-bass,Hybrid Striped Bass (Wiper),condition,front,,Schools drop deeper and feed in short windows; jigging spoons work.
+hybrid-striped-bass,Hybrid Striped Bass (Wiper),condition,rain,,Spring rains and rising flows draw them up tributaries and to tailraces.
+hybrid-striped-bass,Hybrid Striped Bass (Wiper),condition,night,,Summer night fishing under lights works; dawn and dusk surface blitzes are classic.
+hybrid-striped-bass,Hybrid Striped Bass (Wiper),condition,lowOxygen,,"More tolerant than stripers, but still avoid low-oxygen deep water in fertile lakes."
+hybrid-striped-bass,Hybrid Striped Bass (Wiper),condition,clarity,,Stained reservoirs keep schools shallower; clear water pushes them deeper by day.
+hybrid-striped-bass,Hybrid Striped Bass (Wiper),forage,gizzard_shad,(any season),Hybrids feed mostly on young shad (2–4 in); surface blitzes from summer through fall follow the shad schools.
+white-bass,White Bass,forage,gizzard_shad,Winter,Shad dying below about 40°F feed white bass at tailraces and warm-water discharges.
+white-bass,White Bass,forage,gizzard_shad,Summer,Watch for gulls and surface boils at dawn and dusk over points and flats as schools drive young shad up.
+white-bass,White Bass,forage,gizzard_shad,Early fall,Peak jump fishing as young shad grow to 2–4 in and move into creek arms.
+white-bass,White Bass,condition,sun,,Bright sun ends surface feeding soon after sunrise and drops schools to 15–30 ft along breaks; overcast keeps them up longer.
+white-bass,White Bass,condition,wind,,"Wind-blown points, riprap and dam faces collect shad and white bass."
+white-bass,White Bass,condition,front,,Schools drop to the bottom on deep flats and ledges; vertical jigging and blade baits work.
+white-bass,White Bass,condition,rain,,Moderate rain and rising flow in spring push runs upstream; in dry springs fish stall at tributary mouths.
+white-bass,White Bass,condition,night,,Adults use open water by day and move onto shallow sandy shoals at night; summer night fishing under lights works.
+white-bass,White Bass,condition,lowOxygen,,Need well-oxygenated water; in fertile lakes they stay above the oxygen-poor layer.
+white-bass,White Bass,condition,clarity,,Stained water keeps schools shallower and surface feeding longer; clear water pushes them deeper by day.
+white-bass,White Bass,forage,gizzard_shad,(any season),White bass live on young shad: summer and fall jumps happen where schools pin young shad at the surface.
+walleye,Walleye,forage,gizzard_shad,Under ice / winter,Cooling below about 40°F kills young shad; walleyes gorging on easy dead shad can be full and slow to bite.
+walleye,Walleye,forage,rainbow_smelt,Post-spawn,"Smelt spawn near shore and in tributaries soon after ice-out (about 40–50°F, at night); walleyes feed along those shorelines and river mouths after dark."
+walleye,Walleye,forage,cisco,Summer,"Basin walleyes suspend near the thermocline under cisco schools; troll crankbaits or spinners at that depth, best in low light."
+walleye,Walleye,forage,gizzard_shad,Summer,Walleyes pin young shad against breaks and temperature layers; trolling at bait depth (often suspended) beats bottom rigs.
+walleye,Walleye,forage,rainbow_smelt,Summer,"Smelt stay in cold water at or below the thermocline; walleyes work the top of those schools, often 25–50 ft down in big reservoirs."
+walleye,Walleye,forage,gizzard_shad,Early fall,"As young shad move to shoreline drop-offs and flats, walleyes follow and feed shallow at night."
+walleye,Walleye,forage,cisco,Late fall,Ciscoes spawn on clean sand and gravel at about 38–45°F; big walleyes move onto those shoals after dark.
+walleye,Walleye,condition,sun,,"Bright sun in clear water: 5–15 ft deeper or a dawn, dusk and night bite. Overcast, chop or stain: daytime feeding."
+walleye,Walleye,condition,wind,,"""Walleye chop"" on the windward shore, points and reefs is the strongest condition effect. Below 45°F a calm, sunny lee bay can be better."
+walleye,Walleye,condition,front,,Tight to structure on the bottom for 1–3 days; big fish affected most. Much less effect at night.
+walleye,Walleye,condition,rain,,Mudlines and stained inflows let walleye feed shallow in daylight along the stain edge.
+walleye,Walleye,condition,night,,"In clear lakes the summer and fall bite is at night on flats and reef edges, sometimes under 10 ft."
+walleye,Walleye,condition,lowOxygen,,"The usable band shrinks to water with 3–5+ mg/L oxygen and under about 75°F; expect shallower, suspended fish."
+walleye,Walleye,condition,clarity,,Moderate stain (5–7 ft clarity) is ideal. Clear water (10+ ft): deeper and night-oriented.
+walleye,Walleye,forage,cisco,(any season),"In cisco lakes some walleyes suspend over the basin with ciscoes in summer, and big walleyes move onto cisco spawning shoals at night in late fall."
+walleye,Walleye,forage,gizzard_shad,(any season),A big crop of young shad makes walleyes fat and hard to catch in late summer and fall; in years with fewer shad the bite is better. Follow the shad schools on sonar.
+walleye,Walleye,forage,rainbow_smelt,(any season),"In smelt waters walleyes chase smelt suspended over deep, cool water; smelt spawn along shorelines and in tributaries at night right after ice-out."
+walleye,Walleye,forage,alewife,(any season),"On the Great Lakes and their bays, walleyes follow alewife schools offshore in summer and back toward shore in fall."
+sauger,Sauger,forage,gizzard_shad,Winter,Shad killed by cold water drift into tailwaters and eddies; sauger feed on them below dams.
+sauger,Sauger,forage,gizzard_shad,Late fall run,Shad gather in tailwaters and deep holes below dams; sauger stage under and beside them.
+sauger,Sauger,condition,sun,,More light-sensitive than walleye: in clear water and sun they hold deeper or feed only early and late. Turbid water lets them feed all day.
+sauger,Sauger,condition,wind,,"In reservoirs, wind-blown points and flats help; in rivers current matters more than wind."
+sauger,Sauger,condition,front,,Hold tight to the bottom in the deepest part of holes; they often still bite when walleyes shut down.
+sauger,Sauger,condition,rain,,"Rising, muddy water is fine for sauger (unlike walleye); big rises push them to current breaks."
+sauger,Sauger,condition,night,,Primarily night and low-light feeders.
+sauger,Sauger,condition,lowOxygen,,Similar to walleye; in reservoirs stay above the oxygen-poor layer.
+sauger,Sauger,condition,clarity,,"Prefer turbid water; in clear water expect deeper fish and a dawn, dusk and night bite."
+sauger,Sauger,forage,gizzard_shad,(any season),"From September through winter, gizzard shad (with emerald shiners and young drum) make up much of the sauger diet in rivers and reservoirs; shad-colored jigs and blades near the bottom match it."
+yellow-perch,Yellow Perch,condition,sun,,Sight feeders that do fine in bright light; in very clear water sun pushes them deeper or tighter to weeds.
+yellow-perch,Yellow Perch,condition,wind,,"Moderate wind helps; strong waves on shallow flats scatter schools, so fish the protected edge."
+yellow-perch,Yellow Perch,condition,front,,Schools tighten to the bottom and bites get light for 1–2 days; downsize.
+yellow-perch,Yellow Perch,condition,rain,,Warm inflows draw pre-spawn schools; muddy plumes push them to the edges.
+yellow-perch,Yellow Perch,condition,night,,Perch rarely feed at night; the best bite is late afternoon to dusk.
+yellow-perch,Yellow Perch,condition,lowOxygen,,"More tolerant than walleye, but they won't go below a thermocline with under about 3 mg/L in warm water."
+yellow-perch,Yellow Perch,condition,clarity,,Clear lakes: deeper schools and deeper spawning (15–30 ft). Stained lakes: shallow and weed-bound.
+northern-pike,Northern Pike,forage,cisco,Under ice / winter,Set tip-ups with dead cisco along basin edges at 15–35 ft; mid-winter pike suspend near cisco schools.
+northern-pike,Northern Pike,forage,rainbow_smelt,Under ice / winter,Smelt suspend over the deep basin under the ice; smelt on tip-ups along the basin edges match the hatch.
+northern-pike,Northern Pike,forage,cisco,Summer,"Big pike suspend near the thermocline over cisco schools, or sit on deep humps where the thermocline meets the bottom."
+northern-pike,Northern Pike,forage,cisco,Late fall,Big pike join muskies and walleyes around cisco spawning shoals late in the fall; dead cisco on a quick-strike rig is a classic bait.
+northern-pike,Northern Pike,condition,sun,,Bite in sun; in clear water bright sun pulls them tighter to weed edges and deeper pockets.
+northern-pike,Northern Pike,condition,wind,,"Moderate chop on weedy points and windward edges helps; in cold spring water choose calm, warm bays."
+northern-pike,Northern Pike,condition,front,,"Among the least front-sensitive predators; maybe a slow day. In fall, fronts often trigger feeding."
+northern-pike,Northern Pike,condition,rain,,Warm spring runoff into marshes speeds up spawning moves; cool inflows draw big pike in summer.
+northern-pike,Northern Pike,condition,night,,Mainly daylight feeders; don't count on a night bite.
+northern-pike,Northern Pike,condition,lowOxygen,,Big pike get squeezed between warm surface water and oxygen-poor depths in fertile lakes; look for springs and inlets.
+northern-pike,Northern Pike,condition,clarity,,Prefer clearer water; clear lakes have deeper weedlines and deeper fish.
+northern-pike,Northern Pike,forage,cisco,(any season),Big pike (over about 28 in) in cisco lakes follow ciscoes into cool water near the thermocline in summer and feed on them all winter under the ice.
+northern-pike,Northern Pike,forage,rainbow_smelt,(any season),"In smelt waters such as the Missouri River reservoirs, smelt help grow trophy pike; look for pike on the edges of deep water where smelt suspend."
+muskellunge,Muskellunge (Muskie),forage,cisco,Early summer,"Before the thermocline sets, ciscoes and big muskies suspend shallow over the basin: one of the best windows for open-water trophies."
+muskellunge,Muskellunge (Muskie),forage,cisco,Summer,"Ciscoes spread about 10 ft above and below the thermocline; troll or cast over the basin at that depth, mostly at night and in the last hour of light."
+muskellunge,Muskellunge (Muskie),forage,gizzard_shad,Summer,Open-water muskies sit under shad schools over the deep basin and creek channels; cover water at the depth the bait shows on sonar.
+muskellunge,Muskellunge (Muskie),forage,gizzard_shad,Early fall,Young shad move toward creek arms and shallow flats; muskies follow onto the green weeds and wood next to them.
+muskellunge,Muskellunge (Muskie),forage,cisco,Fall turnover,Turnover frees ciscoes to roam the whole water column; follow the bait on sonar instead of fishing set structure.
+muskellunge,Muskellunge (Muskie),forage,cisco,Late fall,Ciscoes spawn at night on clean sand and gravel in about 5–20 ft when the water reaches the low 40s; big muskies set up on the breaklines next to those areas after dark.
+muskellunge,Muskellunge (Muskie),forage,gizzard_shad,Late fall,"Shad school tightly in deep creek-channel bends and basin edges; fish big, slow baits just beside or under the schools."
+muskellunge,Muskellunge (Muskie),condition,sun,,"Overcast, gloomy, humid days are favored in summer and early fall; in late fall sunny afternoons warm the water and can be best."
+muskellunge,Muskellunge (Muskie),condition,wind,,Wind-blown rock reefs and windward weed points concentrate bait; wind-blown rocky banks are key in fall.
+muskellunge,Muskellunge (Muskie),condition,front,,They often feed hard before and during a front; afterward they bury in thick weeds or suspend. The hour before dark on a fall front day is a classic window.
+muskellunge,Muskellunge (Muskie),condition,rain,,Warm rain on warming water helps; cold rain speeds up fall turnover.
+muskellunge,Muskellunge (Muskie),condition,night,,"Strong night bite in summer, peaking at the full moon."
+muskellunge,Muskellunge (Muskie),condition,lowOxygen,,"With little cool, oxygenated water they're stuck in warm surface water: stressed, poor bite, high release mortality."
+muskellunge,Muskellunge (Muskie),condition,clarity,,"Clear lakes: deeper weed edges, a stronger night bite and an open-water pattern. Stained: shallower, more daytime feeding."
+muskellunge,Muskellunge (Muskie),forage,cisco,(any season),"In cisco lakes the biggest muskies key on ciscoes all year: suspended over the basin near the thermocline in summer, then on shallow cisco spawning areas at night in late fall."
+muskellunge,Muskellunge (Muskie),forage,gizzard_shad,(any season),"In shad lakes muskies roam open water under shad schools in summer and follow shad into creek arms and onto flats in fall. Match lure size to the shad, which reach about 5 in by late fall."
+rainbow-trout,Rainbow Trout / Steelhead,condition,sun,,Bright summer sun drives them deeper into the thermocline; overcast stretches the feeding window.
+rainbow-trout,Rainbow Trout / Steelhead,condition,wind,,"On big lakes, offshore wind brings cold water up along the windward shore; follow the 50–62°F water. Inland, onshore wind stacks food on the bank."
+rainbow-trout,Rainbow Trout / Steelhead,condition,front,,"A short, low-light bite; fish deeper, slower and smaller. Less affected than bass."
+rainbow-trout,Rainbow Trout / Steelhead,condition,rain,,Warm spring rains trigger runs into inlets; cool inflows hold fish in summer.
+rainbow-trout,Rainbow Trout / Steelhead,condition,night,,"Some feed at night under ice and in summer, but there's no good moon evidence."
+rainbow-trout,Rainbow Trout / Steelhead,condition,lowOxygen,,"They need about 4+ mg/L; in a squeeze they sit in the thin cool, oxygenated band and can die off where none exists."
+rainbow-trout,Rainbow Trout / Steelhead,condition,clarity,,"Clear water: deeper and leader-shy (long leads, fluorocarbon). Stained: shallower."
+rainbow-trout,Rainbow Trout / Steelhead,forage,alewife,(any season),"On the Great Lakes, rainbows and steelhead feed on alewives offshore along temperature breaks in summer, alongside insects."
+brown-trout,Brown Trout,forage,rainbow_smelt,Ice-out / spring,"Smelt runs right after ice-out bring browns to river mouths and harbors; fish dusk, night and dawn."
+brown-trout,Brown Trout,forage,alewife,Ice-out / spring,Alewives move into the warmest harbors and shallows first; browns follow them.
+brown-trout,Brown Trout,forage,alewife,Late spring,Alewives spawn along shore at night in late spring and early summer (about 55–65°F); browns feed along those shores at dusk and first light.
+brown-trout,Brown Trout,condition,sun,,"On bright days look deeper, tighter to cover, or wait for dusk. Overcast or rainy days are best for shallow browns."
+brown-trout,Brown Trout,condition,wind,,In spring an onshore wind pushes warm water and bait onto the bank; an offshore wind can bring icy upwelling.
+brown-trout,Brown Trout,condition,front,,Deeper and tighter to cover; the bite moves to dusk and night.
+brown-trout,Brown Trout,condition,rain,,"Stained runoff plumes are prime in spring; in fall, rain plus a temperature drop starts the runs."
+brown-trout,Brown Trout,condition,night,,"Strongly nocturnal, especially big fish in summer; dawn is also strong."
+brown-trout,Brown Trout,condition,lowOxygen,,They avoid water under about 5 mg/L; in a squeeze look for cold springs and inlet plumes.
+brown-trout,Brown Trout,condition,clarity,,Stained water is better in spring; in clear lakes fish low light and night with natural colors.
+brown-trout,Brown Trout,forage,alewife,(any season),"On the Great Lakes, browns hunt alewives in warm harbors and river plumes in spring and along the thermocline in summer."
+brown-trout,Brown Trout,forage,rainbow_smelt,(any season),"Browns feed on smelt in early spring, when smelt crowd shorelines and tributary mouths at night to spawn."
+brook-trout,Brook Trout,condition,sun,,Much easier to catch in low light and on cloudy days; unsettled weather can fish very well.
+brook-trout,Brook Trout,condition,wind,,"Waves on shallow shoals stir up food and cut light; in summer, wind can shrink the cool band."
+brook-trout,Brook Trout,condition,front,,High pressure narrows the bite to dawn.
+brook-trout,Brook Trout,condition,rain,,"Cool inflows hold fish in summer; warm, muddy runoff hurts (sight feeders)."
+brook-trout,Brook Trout,condition,night,,Large brook trout feed at night in some lakes; no good moon evidence.
+brook-trout,Brook Trout,condition,lowOxygen,,The main cause of summer losses; rank spring-fed lakes higher.
+brook-trout,Brook Trout,condition,clarity,,"Need clear water to feed by sight; tea-stained bog water is fine, turbidity is not."
+lake-trout,Lake Trout,forage,cisco,Under ice,Lakers chase ciscoes up off the bottom under the ice; jig big spoons or tubes and lift them through the school.
+lake-trout,Lake Trout,forage,rainbow_smelt,Under ice,Watch sonar for smelt suspended over the basin; lakers often ride just above or inside the schools.
+lake-trout,Lake Trout,forage,rainbow_smelt,Ice-out / spring,Smelt crowding shorelines and inlets to spawn after ice-out pull lakers shallow at night and dawn.
+lake-trout,Lake Trout,forage,cisco,Summer,Lake trout make quick up-and-down runs into cisco schools; fish just below the thermocline over basins that show cisco.
+lake-trout,Lake Trout,forage,rainbow_smelt,Summer,Smelt share the cold layer below the thermocline with the lakers; fish where the bait marks are.
+lake-trout,Lake Trout,condition,sun,,"Light matters little in deep water; when shallow in spring and fall, bright calm days push them to deeper reef edges."
+lake-trout,Lake Trout,condition,wind,,Spawning shoals are wind-exposed; on big lakes upwellings can bring them shallow in midsummer.
+lake-trout,Lake Trout,condition,front,,Little effect on deep summer fish; shallow spring and fall fish go deeper.
+lake-trout,Lake Trout,condition,rain,,"Minor, except cold tributaries in summer."
+lake-trout,Lake Trout,condition,night,,They spawn at night; a night bite is known on some lakes.
+lake-trout,Lake Trout,condition,lowOxygen,,The species most exposed to a squeeze: they need about 5–7 mg/L in deep water; in late summer they suspend just under the thermocline.
+lake-trout,Lake Trout,condition,clarity,,Lake trout lakes are usually clear; in stained lakes they hold shallower.
+lake-trout,Lake Trout,forage,cisco,(any season),Where ciscoes live they dominate big lake trout diets; suspended cisco schools over deep water hold lakers summer and winter.
+lake-trout,Lake Trout,forage,rainbow_smelt,(any season),Smelt are the main lake trout food in many smelt lakes; in summer they are often the only forage sharing the cold water below the thermocline.
+lake-trout,Lake Trout,forage,alewife,(any season),"In the Great Lakes and Finger Lakes, lake trout feed on alewives along the thermocline and over deep structure."
+burbot,Burbot (Eelpout),forage,cisco,Under ice / spawn,"Fish cisco cutbait, or a glow jig tipped with cisco, on the bottom along rock-to-mud edges near the spawning shoals after dark."
+burbot,Burbot (Eelpout),condition,sun,,"Under ice, snow cover and darkness matter more than clouds; daytime fish stay in the deep basin."
+burbot,Burbot (Eelpout),condition,wind,,Little effect on deep or under-ice fish.
+burbot,Burbot (Eelpout),condition,front,,Little documented effect; deep fish are buffered from weather.
+burbot,Burbot (Eelpout),condition,rain,,Little direct effect.
+burbot,Burbot (Eelpout),condition,night,,"The core bite is sunset to about 2 am, moving from the basin up the break onto flats after dark. On bright moonlit nights over clear ice it can start later."
+burbot,Burbot (Eelpout),condition,lowOxygen,,"Need cold, oxygenated deep water all summer; lakes that lose deep oxygen hold few burbot."
+burbot,Burbot (Eelpout),condition,clarity,,"Hunt by smell, touch and the lateral line: smelly baits (cisco cutbait, minnow heads) and glow jigs work in any clarity."
+burbot,Burbot (Eelpout),forage,cisco,(any season),"Ciscoes are the top burbot food where they occur, and ciscoes raid burbot spawning areas to eat the eggs, so cisco cutbait is a top bait."
+burbot,Burbot (Eelpout),forage,rainbow_smelt,(any season),In smelt lakes (including Lake Superior) smelt are a major burbot food; fish basin edges where smelt suspend.
+channel-catfish,Channel Catfish,forage,gizzard_shad,Winter,"When shad die below about 40°F, channel cats scavenge them in tailraces, around riprap and on downwind banks."
+channel-catfish,Channel Catfish,forage,gizzard_shad,Early fall,Young shad on flats and wind-blown points pull channel cats shallow.
+channel-catfish,Channel Catfish,condition,sun,,In cold water bright sun helps (sun-warmed pockets); in summer it pushes fish to shade and 10–20 ft ledges.
+channel-catfish,Channel Catfish,condition,wind,,"Spring through fall, wind-blown banks, points and flats pull channel cats shallow."
+channel-catfish,Channel Catfish,condition,front,,Tough for 24–48 hours after a front; fish slide deeper. Downsize and slow down.
+channel-catfish,Channel Catfish,condition,rain,,Muddy inflows into creek arms are a top pattern; cold spring rains stall the bite.
+channel-catfish,Channel Catfish,condition,night,,Night is best in summer (dusk to about 2 am); daytime bites are strong in spring and fall.
+channel-catfish,Channel Catfish,condition,lowOxygen,,"The most tolerant catfish; in very fertile lakes stay shallow near wind and inflows, and dusk/night beats dawn."
+channel-catfish,Channel Catfish,condition,clarity,,They favor turbid water; in clear lakes go deeper and later.
+channel-catfish,Channel Catfish,forage,gizzard_shad,(any season),Fresh-cut gizzard shad is the top channel cat bait in shad waters; winter die-offs put channel cats on dead shad below dams and on wind-blown banks.
+blue-catfish,Blue Catfish,forage,gizzard_shad,Winter,Dying shad below about 45°F trigger the trophy bite: drift cut shad on channel ledges and flats under the bait.
+blue-catfish,Blue Catfish,forage,gizzard_shad,Summer,Blues suspend under shad schools near the top of the thermocline.
+blue-catfish,Blue Catfish,forage,gizzard_shad,Early fall,The diet shifts to fish; drift fresh-cut shad across big flats next to the channel.
+blue-catfish,Blue Catfish,condition,sun,,Winter: sunny days warm the flats and pull bait and blues shallow. Summer: sun keeps them deep under bait.
+blue-catfish,Blue Catfish,condition,wind,,"The number one winter trigger: cold, windy days put big blues on 4–10 ft flats and points."
+blue-catfish,Blue Catfish,condition,front,,"Fewer, gentler bites and a shift to deeper ledges; still the least front-sensitive catfish in cold water."
+blue-catfish,Blue Catfish,condition,rain,,"Rising water triggers moves; below dams, generation concentrates shad and turns blues on."
+blue-catfish,Blue Catfish,condition,night,,Darker nights are better than full-moon nights.
+blue-catfish,Blue Catfish,condition,lowOxygen,,"They avoid very low oxygen; use shallower ledges next to the channel, current and wind-blown banks in summer."
+blue-catfish,Blue Catfish,condition,clarity,,"Moderately stained, productive water near the channel is best; edges of mud lines near creek mouths hold fish."
+blue-catfish,Blue Catfish,forage,gizzard_shad,(any season),Blues are open-water shad eaters; gizzard shad is the most common item in their diet in reservoir studies.
+flathead-catfish,Flathead Catfish,forage,gizzard_shad,Early fall,Live gizzard shad of 6–10 in fished at the edge of the lair after dark.
+flathead-catfish,Flathead Catfish,forage,gizzard_shad,Late fall,A big live shad on deep wood near the winter holes.
+flathead-catfish,Flathead Catfish,condition,sun,,Bright days keep them in dense cover; put baits right into the lair.
+flathead-catfish,Flathead Catfish,condition,wind,,"Onshore wind against riprap, points and jetties draws them after dark."
+flathead-catfish,Flathead Catfish,condition,front,,"Strongly negative, especially in spring; expect 1–3 slow nights."
+flathead-catfish,Flathead Catfish,condition,rain,,"Rising water is good, falling water bad; nights after summer storms are productive."
+flathead-catfish,Flathead Catfish,condition,night,,"Dusk flurry, a midnight lull, then a second peak before dawn. Prefer new or dark-moon nights."
+flathead-catfish,Flathead Catfish,condition,lowOxygen,,Need oxygenated water near cover; deep timber below the oxygen line is empty in summer.
+flathead-catfish,Flathead Catfish,condition,clarity,,Turbid lakes: shallower (3–4 ft pre-spawn). Clear highland lakes: deep rock at 20–30 ft by day.
+flathead-catfish,Flathead Catfish,forage,gizzard_shad,(any season),Big flatheads pick large gizzard shad (about 6 in and up) in fall and winter; sunfish and small catfish matter more in late spring and summer.
+bullheads,"Bullheads (Black, Brown & Yellow)",condition,sun,,They avoid bright light; daytime fishing is best in stained water or deep weed edges.
+bullheads,"Bullheads (Black, Brown & Yellow)",condition,wind,,"Little effect in the small, shallow waters they favor; wind-blown mud lines can draw fish."
+bullheads,"Bullheads (Black, Brown & Yellow)",condition,front,,"A slower night after a hard front, but less affected than panfish."
+bullheads,"Bullheads (Black, Brown & Yellow)",condition,rain,,Warm spring rains and inflows are a classic trigger: fish the mouths of ditches and creeks.
+bullheads,"Bullheads (Black, Brown & Yellow)",condition,night,,Adults leave deeper water to feed in the first hours of darkness and return before dawn.
+bullheads,"Bullheads (Black, Brown & Yellow)",condition,lowOxygen,,Black bullheads are among the most tolerant fish here and often outlast winterkill; brown and yellow are less tolerant.
+bullheads,"Bullheads (Black, Brown & Yellow)",condition,clarity,,"Black: muddy, silty water. Brown: moderately clear, weedy water. Yellow: clear, weedy water; avoids silt."
+black-crappie,Black Crappie,forage,gizzard_shad,Early fall,Follow young shad into creek arms and around docks; the crappie are with the bait.
+black-crappie,Black Crappie,condition,sun,,"Bright sun: tighter to cover and shade (docks, brush cores) or deeper. Overcast, chop or light rain: schools rise from about 15 ft to 6–8 ft."
+black-crappie,Black Crappie,condition,wind,,Moderate wind is good: it breaks light and pushes bait onto windblown points. Sheltered coves warm faster for spawning.
+black-crappie,Black Crappie,condition,front,,Deeper or tighter to cover within hours; spring fronts push shallow fish out to 6–15 ft for several days.
+black-crappie,Black Crappie,condition,rain,,Light rain is positive; slowly rising muddy water pulls crappie onto newly flooded brush.
+black-crappie,Black Crappie,condition,night,,"Summer crappie feed at night under lights at 10–14 ft over deep water; under ice, dusk and dark are prime."
+black-crappie,Black Crappie,condition,lowOxygen,,In fertile lakes they compress into a shallow band above the oxygen-poor layer; under late ice they rise to 5–10 ft below the ice.
+black-crappie,Black Crappie,condition,clarity,,"Clear water: deeper spawning (6–20 ft) and summer fish (25–40 ft), more low-light bias."
+black-crappie,Black Crappie,forage,gizzard_shad,(any season),In shad reservoirs crappie feed on young shad; in fall they roam with the shad schools into creek arms.
+white-crappie,White Crappie,forage,gizzard_shad,Post-spawn,Look for suspended crappie over channel edges next to shad schools.
+white-crappie,White Crappie,forage,gizzard_shad,Early fall,Follow young shad into creek arms and onto flats.
+white-crappie,White Crappie,condition,sun,,Bright sun: tighter to brush and shade or deeper; overcast brings them up.
+white-crappie,White Crappie,condition,wind,,Tolerates some wind; wave-washed clay points and bridges hold fish beside dirty water.
+white-crappie,White Crappie,condition,front,,Fronts glue schools to the bottom; falling pressure lifts them.
+white-crappie,White Crappie,condition,rain,,"Slowly rising muddy water pulls them onto flooded brush, sometimes in 1–2 ft."
+white-crappie,White Crappie,condition,night,,Night fishing under lights works in summer.
+white-crappie,White Crappie,condition,lowOxygen,,In fertile lakes they compress above the oxygen-poor layer.
+white-crappie,White Crappie,condition,clarity,,Handle stained and muddy water better than black crappie; spawn very shallow in turbid water.
+white-crappie,White Crappie,forage,gizzard_shad,(any season),"White crappie move offshore quickly after spawning to suspend with young shad, and follow them back into creek arms in fall."
+bluegill,Bluegill,condition,sun,,Sun: deeper on edges or tight under docks and overhangs. Overcast: roaming the flats and rising.
+bluegill,Bluegill,condition,wind,,Light wind on a weedline concentrates food; strong wind on spawning flats moves them slightly deeper.
+bluegill,Bluegill,condition,front,,Shallow spring fish slide from 1–2 ft to 6–10 ft or bury in cover; 1–3 slow days.
+bluegill,Bluegill,condition,rain,,Warm rain warms shallows and washes in insects; cold rain acts like a front.
+bluegill,Bluegill,condition,night,,Mainly daytime feeders; evening surface feeding runs into dusk.
+bluegill,Bluegill,condition,lowOxygen,,In summer they stay shallower (5–12 ft) in weeds; never place summer fish below the thermocline.
+bluegill,Bluegill,condition,clarity,,Clear water: deeper nests (to 13–19 ft) and weedlines. Stained: shallower everything.
+redear-sunfish,Redear Sunfish (Shellcracker),condition,sun,,Bright sun: deeper or under heavy shade; they stay on the bottom in all light.
+redear-sunfish,Redear Sunfish (Shellcracker),condition,wind,,Matters less than for bluegill; avoid muddy windblown banks during the spawn.
+redear-sunfish,Redear Sunfish (Shellcracker),condition,front,,During the spawn beds may be abandoned for a few days and fish slide to 6–12 ft.
+redear-sunfish,Redear Sunfish (Shellcracker),condition,rain,,"Muddy inflows push them off affected flats; clear, stable water is preferred."
+redear-sunfish,Redear Sunfish (Shellcracker),condition,night,,Daytime feeders; no real night pattern.
+redear-sunfish,Redear Sunfish (Shellcracker),condition,lowOxygen,,"They avoid low oxygen, which squeezes them onto shallower bottom zones."
+redear-sunfish,Redear Sunfish (Shellcracker),condition,clarity,,"Do best in fairly clear, vegetated water; turbid lakes hold weaker populations."
+pumpkinseed,Pumpkinseed Sunfish,condition,sun,,Fine in bright light; feeds in dappled light along weed edges.
+pumpkinseed,Pumpkinseed Sunfish,condition,wind,,Uses dense weeds to break wave energy; fish sheltered leeward edges.
+pumpkinseed,Pumpkinseed Sunfish,condition,front,,High pressure buries them in weed stalks; pre-front they roam weed edges.
+pumpkinseed,Pumpkinseed Sunfish,condition,rain,,Light rain is fine; muddy runoff pushes them deeper into weeds.
+pumpkinseed,Pumpkinseed Sunfish,condition,night,,"Daytime feeders, heaviest in the afternoon."
+pumpkinseed,Pumpkinseed Sunfish,condition,lowOxygen,,More tolerant than bluegill; may stay shallow in weeds in hot fertile lakes.
+pumpkinseed,Pumpkinseed Sunfish,condition,clarity,,Prefer clear water with good weed growth.
+green-sunfish,Green Sunfish,condition,sun,,"Sun: tight in shade (undercuts, overhangs, dock edges). Overcast: moving along the bank."
+green-sunfish,Green Sunfish,condition,wind,,Little effect in the small waters they live in.
+green-sunfish,Green Sunfish,condition,front,,"Tighter to cover and fewer bites, but they recover faster than crappie."
+green-sunfish,Green Sunfish,condition,rain,,Rain washes in insects and worms; they handle muddy runoff better than other sunfish.
+green-sunfish,Green Sunfish,condition,night,,Daytime feeders.
+green-sunfish,Green Sunfish,condition,lowOxygen,,"Highly tolerant: often the last panfish still biting in hot, fertile ponds."
+green-sunfish,Green Sunfish,condition,clarity,,Do well in clear or muddy water.
+rock-bass,Rock Bass,condition,sun,,"Bright days: deep in shade, rock crevices or under docks. Overcast: feeding in the shallows all day."
+rock-bass,Rock Bass,condition,wind,,Wind on rocky shorelines helps by breaking light and stirring up crayfish.
+rock-bass,Rock Bass,condition,front,,They tuck into rock and bite slowly; fish right on the bottom.
+rock-bass,Rock Bass,condition,rain,,Light rain is fine; muddy runoff is strongly negative.
+rock-bass,Rock Bass,condition,night,,Dusk plus several hours of dark is prime.
+rock-bass,Rock Bass,condition,lowOxygen,,"Avoids it; uncommon in fertile, silty lakes."
+rock-bass,Rock Bass,condition,clarity,,"Strongly prefers clear water; in stained water expect fewer fish, more active by day."
+common-carp,Common Carp,condition,sun,,"Sunny spring days pull carp onto warm, shallow flats where you can sight-fish them; in summer heat they feed shallow early and late and drop to weed edges at midday."
+common-carp,Common Carp,condition,wind,,A steady warm wind piles food and warmer water onto the downwind bank; fish into it. A cold wind in spring sends them to the sheltered side.
+common-carp,Common Carp,condition,front,,"Expect a slower day or two after a sharp cold front, especially in spring; stable warm weather is best."
+common-carp,Common Carp,condition,rain,,"Warm rain and rising water push carp into flooded grass, marsh edges and creek mouths; mudlines at inflows hold feeding fish."
+common-carp,Common Carp,condition,night,,Feeds day and night in summer; night bowfishing with lights is very productive.
+common-carp,Common Carp,condition,lowOxygen,,"Among the most tolerant fish here; carp are often the last fish feeding in hot, fertile shallows."
+common-carp,Common Carp,condition,clarity,,Does well in muddy water (and makes it muddier). In clear water carp are spooky: long casts or a stealthy approach on the flats.
+buffalo,Buffalo (Bigmouth & Smallmouth),condition,sun,,"Calm, sunny days bring buffalo up: bigmouth cruise and 'fin' near the surface, which is when bowfishers spot them. Cloudy days keep them lower."
+buffalo,Buffalo (Bigmouth & Smallmouth),condition,wind,,"Wind piles plankton on the downwind shore, where bigmouth feed; strong waves send fish deeper and muddy the shallows."
+buffalo,Buffalo (Bigmouth & Smallmouth),condition,front,,Little documented effect; fish drop off the flats for a day after a hard spring front.
+buffalo,Buffalo (Bigmouth & Smallmouth),condition,rain,,"Rising water is the spawning trigger: buffalo pour into newly flooded marshes, sedges and river bottoms."
+buffalo,Buffalo (Bigmouth & Smallmouth),condition,night,,Feed day and night; night bowfishing with lights works well in summer.
+buffalo,Buffalo (Bigmouth & Smallmouth),condition,lowOxygen,,"Bigmouth tolerate under 1 mg/L and water over 90°F; smallmouth buffalo want cleaner, flowing water."
+buffalo,Buffalo (Bigmouth & Smallmouth),condition,clarity,,"Bigmouth do fine in turbid, fertile water; smallmouth prefer clearer water with some current."
+freshwater-drum,Freshwater Drum (Sheepshead),condition,sun,,"Bright sun sends them deeper (channel edges, 20–40 ft); low light brings them onto shallow rock and flats."
+freshwater-drum,Freshwater Drum (Sheepshead),condition,wind,,Wind-blown rocky shorelines stir up crayfish and insect larvae.
+freshwater-drum,Freshwater Drum (Sheepshead),condition,front,,A slower day or two; fish stay deeper and bite lightly.
+freshwater-drum,Freshwater Drum (Sheepshead),condition,rain,,"Rising, muddy water doesn't bother them; current seams and stained inflows hold fish."
+freshwater-drum,Freshwater Drum (Sheepshead),condition,night,,Feed heavily at night; bottom baits after dark are productive.
+freshwater-drum,Freshwater Drum (Sheepshead),condition,lowOxygen,,"Moderately tolerant, but in fertile lakes they stay above the oxygen-poor bottom water."
+freshwater-drum,Freshwater Drum (Sheepshead),condition,clarity,,Do well in turbid water; in clear lakes they hold deeper by day.

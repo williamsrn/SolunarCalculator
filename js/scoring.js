@@ -1,9 +1,20 @@
-// Day rating: scores each solunar period for a species, from the moon, sun, weather
-// and water. The best period is the day's rating. Pure functions: no DOM access.
+// Day rating: scores each solunar period (and each clock hour, for the chart) for a
+// species, from the moon, sun, weather and water. Pure functions: no DOM access.
+// Plain-language explanation with a worked example: docs/HOW_THE_RATING_WORKS.md.
 //
-//   period score = solunar score (1-10) × conditions multiplier (capped ×0.4 to ×1.6)
+//   period score = solunar score (1-10) × conditions (capped ×0.4 to ×1.6), kept 1-10
+//   day rating   = the best period's score;  stars = score ÷ 2 (half stars, out of 5)
 //
-// A hard stop (lethal water temperature, very low oxygen) drops a period to 1.
+// How a period is scored (scorePeriod; scoreHour does the same for an hour):
+//   1. Solunar score: 45% moon phase (phaseFactor: closeness to new/full moon) + 55% the
+//      period (major/minor weight × how well it lines up with sunrise/sunset), then
+//      pulled toward 5.5 for species the moon matters less to (lunar.sensitivity).
+//   2. Conditions (conditionsAt), each a multiplier: pressure trend, wind, light (cloud ×
+//      sun height, daytime), night bite (after dark, scaled by clarity and the day's sun),
+//      heavy rain, moonlit night, seasonal phase activity, release warning, spawning
+//      moon, turnover, oxygen. Multiplied together and capped.
+//   3. Hard stops (kind 'veto'): water at or above the species' lethal temperature, or
+//      oxygen far below its minimum, make the score 1.
 // Species settings come from data/species.json; the tuning constants below decide
 // how those settings turn into points.
 const Scoring = (() => {
@@ -36,6 +47,11 @@ const Scoring = (() => {
     const SUN_LOW_ALT = 20, SUN_HIGH_ALT = 40; // wording: "low sun" / "high sun"
     const HEAVY_RAIN_IN_HR = 0.25, HEAVY_RAIN = 0.85;
     const FULL_MOON_NIGHT_EFFECT = 0.3;
+    // Night bonus (a species' night value above 1) is scaled by conditions:
+    const NIGHT_CLARITY = [[3, 0.25], [6, 0.6], [10, 1]]; // clarity ft -> share of the bonus (clear lakes: all)
+    const NIGHT_CLARITY_UNKNOWN = 0.75;
+    const NIGHT_DAY_CLOUD = [[30, 1], [80, 0.5]];         // daytime cloud % -> share (after a sunny day: all)
+    const NIGHT_DAY_UNKNOWN = 0.85;
     const TEMP_OPTIMAL = 1.1, TEMP_AT_LETHAL = 0.4, TEMP_COLD_FLOOR = 0.5, TEMP_COLD_SPAN_F = 25;
     const OXYGEN_MARGIN = 1.5;      // mg/L above the species minimum before oxygen is no concern
     const OXYGEN_NEAR_MIN = 0.85, OXYGEN_BELOW_MIN = 0.6, OXYGEN_VETO_FRACTION = 0.75;
@@ -143,13 +159,54 @@ const Scoring = (() => {
         return factor(mult, `${sky} (${hour.cloud}% cloud)${sun}`);
     }
 
+    // Linear interpolation in [[x, y], ...], clamped at the ends
+    function lerp(table, x) {
+        if (x <= table[0][0]) return table[0][1];
+        for (let i = 1; i < table.length; i++) {
+            const [x0, y0] = table[i - 1], [x1, y1] = table[i];
+            if (x <= x1) return y0 + (y1 - y0) * (x - x0) / (x1 - x0);
+        }
+        return table[table.length - 1][1];
+    }
+
+    // Average cloud cover over the daylight before a night hour: the same day's daylight
+    // for evening hours, the previous day's for hours before sunrise. Null without data.
+    function daylightCloud(ctx, time) {
+        if (!ctx.weather || !ctx.sunrise || !ctx.sunset) return null;
+        const shift = time < ctx.sunrise ? 24 * MS_PER_HOUR : 0;
+        const from = ctx.sunrise.getTime() - shift, to = ctx.sunset.getTime() - shift;
+        const clouds = ctx.weather.hours
+            .filter(h => h.time >= from && h.time <= to && h.cloud != null)
+            .map(h => h.cloud);
+        return clouds.length >= 3 ? clouds.reduce((a, b) => a + b, 0) / clouds.length : null;
+    }
+
     // After dark: species and seasons with a better (or weaker) night bite. The phase's
     // "night" value wins over the species' light.night; 1 = no difference.
-    function nightFactor(species, seasonPhase) {
+    // A night BONUS (value above 1) is scaled down in stained water and after an overcast
+    // day: the strong night bites anglers describe are on clear lakes after bright days,
+    // when fish held back in daylight. A night PENALTY (daytime feeders) is not scaled.
+    function nightFactor(ctx, time) {
+        const { species, seasonPhase } = ctx;
         const n = seasonPhase && seasonPhase.night != null ? seasonPhase.night : species.light.night;
         if (n == null || Math.abs(n - 1) < 0.005) return null;
         const when = seasonPhase && seasonPhase.night != null ? ` (${seasonPhase.name.toLowerCase()})` : '';
-        return factor(n, n > 1 ? `Night: ${species.name} feed well after dark${when}` : `Night: ${species.name} feed little after dark${when}`);
+        if (n < 1) return factor(n, `Night: ${species.name} feed little after dark${when}`);
+
+        const clarityFt = ctx.clarityFt;
+        const clarity = clarityFt != null ? lerp(NIGHT_CLARITY, clarityFt) : NIGHT_CLARITY_UNKNOWN;
+        const cloud = daylightCloud(ctx, time);
+        const day = cloud != null ? lerp(NIGHT_DAY_CLOUD, cloud) : NIGHT_DAY_UNKNOWN;
+        const mult = 1 + (n - 1) * clarity * day;
+        const why = [];
+        if (clarityFt != null) {
+            const ft = Math.round(clarityFt);
+            why.push(ft >= 10 ? `clear water (${ft} ft)` : ft >= 5 ? `moderately clear water (${ft} ft)` : `stained water (${ft} ft): weaker night bite`);
+        }
+        if (cloud != null) {
+            why.push(cloud <= 30 ? 'after a sunny day' : cloud >= 80 ? 'after an overcast day: weaker night bite' : 'after a partly cloudy day');
+        }
+        return factor(mult, `Night: ${species.name} feed well after dark${when}${why.length ? `; ${why.join(', ')}` : ''}`);
     }
 
     function rainFactor(hour) {
@@ -256,7 +313,7 @@ const Scoring = (() => {
         const skyHour = isDay ? ctx.nightSky : hour; // the night before matters for daytime periods
         const clearness = skyHour && skyHour.cloud != null ? 1 - skyHour.cloud / 100 : 0.7;
         add(fullMoonFactor(species, ctx.phase, isDay, clearness));
-        if (!isDay) add(nightFactor(species, ctx.seasonPhase));
+        if (!isDay) add(nightFactor(ctx, time));
 
         if (ctx.waterTempF != null && ctx.seasonPhase) {
             add(seasonalFactor(species, ctx.seasonPhase, ctx.waterTempF));
@@ -344,7 +401,8 @@ const Scoring = (() => {
      *          waterTempF, oxygen: { measured } | { estimate } | null,
      *          seasonPhase (species phase for the water temperature) | null,
      *          turnover (Turnover.factor result) | null,
-     *          sunAltitude (date => degrees) | null: the sun's height, for the light factor }
+     *          sunAltitude (date => degrees) | null: the sun's height, for the light factor,
+     *          clarityFt (lake water clarity, Secchi depth in ft) | null: scales the night bonus }
      */
     function buildContext(input) {
         const { species, solunar, day, weather } = input;
