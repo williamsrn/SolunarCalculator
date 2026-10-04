@@ -26,11 +26,11 @@ Days per year, one lake, one species:
 
 | Rating | Target days per year |
 |---|---|
-| 10 | 1–3 (depends on the year) |
+| 10 | 1–3 (depends on the year, maybe 5+ on a "perfect year") |
 | 9.5–9.9 | 3–6 |
 | 9–9.5 | 8–12 |
 | 8–9 | 15–25 |
-| ½★ (score under 1.5) | a few, somewhat more often than 10s |
+| ½★ (score under 1.5) | a few, somewhat more often than 10s, depnending on the year.  A great year will have extra 10's and probably less under 1.5 days. |
 | 1★ (1.5–2.5) | about 5–10 |
 | 0★ | hard stops only (lethal water, very low oxygen) |
 
@@ -39,10 +39,10 @@ Days per year, one lake, one species:
 1. From the repo root (`C:\Users\willi\source\repos\SolunarCalculator`), check `node --version`;
    Node 18 or newer is needed. Nothing to install.
 2. **Pick lakes.**
-   - Start from `tools/rating_sim_lakes.json` (12 seed lakes), then add about 20–30 more.
+   - Start from `tools/rating_sim_lakes.json` (12 seed lakes), then add about 120–150 more.
    - **Coverage:** north to south (MN/WI/MI down to TX/FL), clear and stained, deep and shallow,
      natural lakes and reservoirs, eastern lakes (NY/PA), plains reservoirs.
-   - **Muskie:** include several muskie lakes (WI/MN/MI/NY/PA).
+   - **Muskie:** include several muskie lakes (WI/MN/MI/IL/NY/PA).
    - **Species:**
      - Leave `species` out for lakes in states with fish surveys (MN, WI, MI, IA, and others).
        The tool then picks the default species recorded in that lake.
