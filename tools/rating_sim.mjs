@@ -1,27 +1,36 @@
 // Rating calibration simulation: scores every day of some years on a list of lakes with
-// the app's own code and archive weather, under the OLD rating (commit f6710b2, v1.11)
-// and the NEW one (the working tree), and counts how often each rating band comes up.
-// Handoff and targets: docs/plans/RATING_CALIBRATION_SIM.md.
+// the app's own code (the working tree) and archive weather, and counts how often each
+// rating band comes up. Every run is saved under its own label and never overwritten, so
+// any run can be compared with any earlier one. How to run it, what to save and what to
+// report: docs/plans/RATING_CALIBRATION_SIM.md.
 //
-//   node tools/rating_sim.mjs [lakes.json] [--years 2022-2024] [--only <lake name substring>]
+//   node tools/rating_sim.mjs --label <name> [lakes.json] [--years 2022-2024]
+//        [--baseline <earlier label>] [--git <commit>] [--only <lake name part>] [--dump]
+//
+//   --label     required; output goes to build/sim/runs/<label>/ (refused if it exists)
+//   --baseline  compare with an earlier run's saved results (no re-scoring)
+//   --git       also score with js/scoring.js + js/species.js from that commit (slower)
+//   --dump      also write dump.jsonl.gz: every period's solunar inputs and factors, for
+//               tools/rating_fit.mjs to try other rating settings in seconds
 //
 // lakes.json (default tools/rating_sim_lakes.json): [{ "name", "lat", "lon",
 //   "species": [app ids] (optional), "maxDepthFt", "clarityFt", "tsi" (optional overrides) }]
-// The pin must be on the lake: depth, area, clarity (Secchi) and TSI come from the lake
-// tiles (data/lakes), species from the lake's fish surveys (data/fish) when it has any.
+// The pin must be on the lake: depth, area, clarity and TSI come from the lake tiles, species
+// from the lake's fish surveys when it has any (else DEFAULT_SPECIES).
 //
-// Needs internet the first time: Astronomy Engine and tz-lookup (the same CDN files the
-// page loads) and Open-Meteo archive weather, all cached in build/sim/ (git-ignored).
-// Writes build/sim/results.csv, build/sim/summary.md and build/sim/top_days.csv.
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+// Caches in build/sim/ (git-ignored): Astronomy Engine and tz-lookup (the page's CDN files)
+// and each lake's Open-Meteo archive weather (wx_*.json). Keep them: Open-Meteo has a daily
+// request limit, and with the cache a rerun makes no requests.
+import { readFileSync, writeFileSync, existsSync, mkdirSync, appendFileSync, createWriteStream } from 'node:fs';
+import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execSync } from 'node:child_process';
+import { createGzip } from 'node:zlib';
 import vm from 'node:vm';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'build', 'sim');
-const OLD_COMMIT = 'f6710b2'; // v1.11: the rating before the calibration work
+const RUNS = join(OUT, 'runs');
 const VENDOR = {
     'astronomy.browser.min.js': 'https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js',
     'tz.js': 'https://cdn.jsdelivr.net/npm/@photostructure/tz-lookup@11.7.0/tz.js',
@@ -31,7 +40,7 @@ const DEFAULT_SPECIES = ['muskellunge', 'walleye', 'largemouth-bass', 'smallmout
 const MODULES = ['timezone', 'solunar', 'weather', 'lake', 'species', 'turnover', 'watertemp', 'scoring', 'lakedb', 'fishdb'];
 const BANDS = [['d10', s => s >= 9.95], ['d95', s => s >= 9.5 && s < 9.95], ['d9', s => s >= 9 && s < 9.5], ['d8', s => s >= 8 && s < 9],
     ['zero', s => s === 0], ['half', s => s > 0 && s < 1.5], ['one', s => s >= 1.5 && s < 2.5]];
-// Targets agreed with the user (days per year, one lake, a species' whole year)
+// Targets agreed with the user (open-water days per year, one lake, one species)
 const TARGETS = { d10: '1-3', d95: '3-6', d9: '8-12', d8: '15-25', half: 'a few (more than 10s)', one: '~5-10' };
 const H = 3600e3;
 const ICE_WATER_F = 34; // estimated surface at or below this: ice season, counted apart from the bands
@@ -39,11 +48,29 @@ const ICE_WATER_F = 34; // estimated surface at or below this: ice season, count
 // --- arguments ---
 const args = process.argv.slice(2);
 const opt = name => { const i = args.indexOf(name); return i >= 0 ? args.splice(i, 2)[1] : null; };
-const [y0, y1] = (opt('--years') || '2022-2024').split('-').map(Number);
+const flag = name => { const i = args.indexOf(name); return i >= 0 ? (args.splice(i, 1), true) : false; };
+const label = opt('--label');
+const baseline = opt('--baseline');
+const gitCommit = opt('--git');
 const only = opt('--only');
+const dump = flag('--dump');
+const [y0, y1] = (opt('--years') || '2022-2024').split('-').map(Number);
 const YEARS = Array.from({ length: (y1 || y0) - y0 + 1 }, (_, i) => y0 + i);
 const lakesFile = args[0] || join(ROOT, 'tools', 'rating_sim_lakes.json');
-mkdirSync(OUT, { recursive: true });
+if (!label || !/^[\w.-]+$/.test(label)) {
+    console.error('Give the run a name: --label <name> (letters, digits, . _ -). See docs/plans/RATING_CALIBRATION_SIM.md.');
+    process.exit(1);
+}
+const RUN = join(RUNS, label);
+if (existsSync(RUN)) {
+    console.error(`build/sim/runs/${label} already exists. Runs are never overwritten: pick a new label.`);
+    process.exit(1);
+}
+if (baseline && !existsSync(join(RUNS, baseline, 'results.csv'))) {
+    console.error(`No saved run "${baseline}" (build/sim/runs/${baseline}/results.csv).`);
+    process.exit(1);
+}
+mkdirSync(RUN, { recursive: true });
 
 // --- setup ---
 async function vendor(file) {
@@ -66,17 +93,18 @@ async function repoFetch(url) {
     }
 }
 
-// One VM context per rating version, loaded like the page's <script> tags
-async function makeApp(version) {
+// The app's modules in one VM context, like the page's <script> tags. commit: take
+// scoring.js and species.js from that git commit instead of the working tree.
+async function makeApp(commit = null) {
     const ctx = vm.createContext({ console, Intl, Date, Math, JSON, setTimeout, clearTimeout, TextDecoder, fetch: repoFetch });
     ctx.window = ctx; ctx.self = ctx;
     vm.runInContext(await vendor('astronomy.browser.min.js'), ctx);
     vm.runInContext(await vendor('tz.js'), ctx);
     for (const name of MODULES) {
-        const old = version === 'old' && (name === 'scoring' || name === 'species');
-        const code = old ? execSync(`git show ${OLD_COMMIT}:js/${name}.js`, { cwd: ROOT, encoding: 'utf8' })
+        const fromGit = commit && (name === 'scoring' || name === 'species');
+        const code = fromGit ? execSync(`git show ${commit}:js/${name}.js`, { cwd: ROOT, encoding: 'utf8' })
             : readFileSync(join(ROOT, 'js', `${name}.js`), 'utf8');
-        vm.runInContext(code, ctx, { filename: `${version}/${name}.js` });
+        vm.runInContext(code, ctx, { filename: `${commit || 'tree'}/${name}.js` });
     }
     const app = new Proxy({}, { get: (_, key) => (key === 'then' ? undefined : vm.runInContext(String(key), ctx)) }); // not a promise
     await app.Species.load();
@@ -118,12 +146,33 @@ async function findLake(app, lat, lon) {
 
 const csvCell = v => (v == null ? '' : /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
 const keyOf = name => name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+function readCsv(path) {
+    const lines = readFileSync(path, 'utf8').trim().split('\n');
+    const head = lines[0].split(',');
+    return lines.slice(1).map(line => {
+        const cells = [];
+        let cell = '', quoted = false;
+        for (let i = 0; i < line.length; i++) {
+            const ch = line[i];
+            if (ch === '"') { if (quoted && line[i + 1] === '"') { cell += '"'; i++; } else quoted = !quoted; continue; }
+            if (ch === ',' && !quoted) { cells.push(cell); cell = ''; continue; }
+            cell += ch;
+        }
+        cells.push(cell);
+        return Object.fromEntries(head.map((k, i) => [k, cells[i] === '' ? null : isNaN(cells[i]) ? cells[i] : Number(cells[i])]));
+    });
+}
+const gitText = cmd => { try { return execSync(cmd, { cwd: ROOT, encoding: 'utf8' }).trim(); } catch { return ''; } };
 
 // --- run ---
-const versions = { old: await makeApp('old'), new: await makeApp('new') };
-const A = versions.new; // shared, unchanged modules
+const versions = { [label]: await makeApp() };
+if (gitCommit) versions[`git-${gitCommit}`] = await makeApp(gitCommit);
+const A = versions[label]; // the unchanged shared modules come from here too
 const lakes = JSON.parse(readFileSync(lakesFile, 'utf8')).filter(l => !only || l.name.toLowerCase().includes(only.toLowerCase()));
-const results = [], topDays = [], problems = [];
+const results = [], topDays = [], lakesUsed = [], problems = [];
+const dumpStream = dump ? createGzip() : null;
+if (dumpStream) dumpStream.pipe(createWriteStream(join(RUN, 'dump.jsonl.gz')));
+const started = Date.now();
 
 for (const spec of lakes) {
     const t0 = Date.now();
@@ -154,7 +203,7 @@ for (const spec of lakes) {
     const airDates = [...dailyAir.keys()].sort();
     const airMeans = airDates.map(d => dailyAir.get(d).reduce((s, v) => s + v, 0) / dailyAir.get(d).length);
 
-    // Per day: solunar (once, shared by both versions and all species), weather slice, water estimate
+    // Per day: solunar (once, shared by every version and species), weather slice, water estimate
     const days = [];
     let first = 0;
     for (const year of YEARS) {
@@ -170,13 +219,15 @@ for (const spec of lakes) {
                 weather: { source: 'archive', hours: hours.slice(first, last) }, est });
         }
     }
+    lakesUsed.push({ lake: spec.name, state: lake.state || '', lagosId: lake.id, maxDepthFt: maxDepthFt && Math.round(maxDepthFt),
+        clarityFt: clarityFt && +clarityFt.toFixed(1), tsi: tsi && +tsi.toFixed(1), species: species.join(' ') });
 
     for (const [version, app] of Object.entries(versions)) {
         const trophic = tsi != null ? app.Lake.trophicInfo(tsi) : null;
         for (const id of species) {
             const sp = app.Species.get(id);
             const counts = Object.fromEntries(BANDS.map(([k]) => [k, 0]));
-            const scored = [];
+            const scored = [], dumpDays = [];
             let sum = 0, openDays = 0, iceDays = 0, iceSum = 0;
             for (const d of days) {
                 const surfaceF = d.est ? d.est.surfaceF : null;
@@ -188,20 +239,32 @@ for (const spec of lakes) {
                 const seasonPhase = app.Species.phaseFor(sp, surfaceF, layers.season, layers.phase === 'turnover', d.est && d.est.seasonPeakF);
                 const r = app.Scoring.scoreDay({ species: sp, solunar: d.solunar, day: d.day, tz, weather: d.weather,
                     waterTempF: surfaceF, oxygen: null, seasonPhase, turnover: app.Turnover.factor(layers, sp, trophic),
-                    sunAltitude: x => app.Solunar.sunHeight(spec.lat, spec.lon, x), clarityFt });
-                if (surfaceF != null && surfaceF <= ICE_WATER_F) { iceDays++; iceSum += r.score; continue; }
+                    sunAltitude: x => app.Solunar.sunHeight(spec.lat, spec.lon, x), clarityFt,
+                    coolRefuge: app.Turnover.coolRefuge ? app.Turnover.coolRefuge(layers, trophic) : false });
+                const ice = surfaceF != null && surfaceF <= ICE_WATER_F;
+                if (dump && version === label) {
+                    // [date, water °F, phase, ice, [[moon phase 0-1, period 0-1, [[type, mult, activity]...]]...]]
+                    dumpDays.push([d.dateStr, surfaceF == null ? null : +surfaceF.toFixed(1), seasonPhase ? seasonPhase.name : null, ice ? 1 : 0,
+                        Object.values(r.periods).map(p => [+(p.parts ? p.parts.phase : 0).toFixed(4), +(p.parts ? p.parts.period : 0).toFixed(4),
+                            p.factors.map(f => [f.kind === 'veto' ? `${f.type}!` : f.type, +f.mult.toFixed(4), f.activity ?? null])])]);
+                }
+                if (ice) { iceDays++; iceSum += r.score; continue; }
                 sum += r.score; openDays++;
                 for (const [k, test] of BANDS) if (test(r.score)) counts[k]++;
-                if (version === 'new') scored.push({ d, r, surfaceF, phase: seasonPhase && seasonPhase.name });
+                if (version === label) scored.push({ d, r, surfaceF, phase: seasonPhase && seasonPhase.name });
+            }
+            if (dumpDays.length) {
+                dumpStream.write(JSON.stringify({ lake: spec.name, lagosId: lake.id, lat: spec.lat, maxDepthFt, clarityFt, tsi,
+                    species: id, lunarSensitivity: sp.lunar.sensitivity, years: YEARS, days: dumpDays }) + '\n');
             }
             const perYear = k => +(counts[k] / YEARS.length).toFixed(1);
             results.push({ lake: spec.name, lagosId: lake.id, state: lake.state || '', lat: spec.lat, lon: spec.lon,
                 maxDepthFt: maxDepthFt && Math.round(maxDepthFt), clarityFt: clarityFt && +clarityFt.toFixed(1), tsi: tsi && +tsi.toFixed(1),
                 species: id, version, years: YEARS.join('+'),
                 openDaysPerYear: Math.round(openDays / YEARS.length), meanScore: +(sum / Math.max(openDays, 1)).toFixed(2),
-                iceDaysPerYear: Math.round(iceDays / YEARS.length), iceMean: iceDays ? +(iceSum / iceDays).toFixed(2) : null,
                 ...Object.fromEntries(BANDS.map(([k]) => [k, perYear(k)])),
-                eightPlus: +(perYear('d10') + perYear('d95') + perYear('d9') + perYear('d8')).toFixed(1) });
+                eightPlus: +(perYear('d10') + perYear('d95') + perYear('d9') + perYear('d8')).toFixed(1),
+                iceDaysPerYear: Math.round(iceDays / YEARS.length), iceMean: iceDays ? +(iceSum / iceDays).toFixed(2) : null });
             for (const x of scored.sort((a, b) => b.r.score - a.r.score).slice(0, 3)) {
                 topDays.push({ lake: spec.name, species: id, date: x.d.dateStr, score: x.r.score.toFixed(2), period: x.r.best && x.r.best.name,
                     solunar: x.r.best && x.r.best.solunar.toFixed(2), conditions: x.r.best && x.r.best.env.toFixed(2),
@@ -212,15 +275,23 @@ for (const spec of lakes) {
     }
     console.log(`${spec.name}: ${lake.name || 'unnamed'} (LAGOS ${lake.id}), ${species.length} species, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 }
+if (dumpStream) dumpStream.end();
 
 // --- output ---
 const writeCsv = (file, rows) => {
     if (!rows.length) return;
     const cols = Object.keys(rows[0]);
-    writeFileSync(join(OUT, file), [cols.join(','), ...rows.map(r => cols.map(c => csvCell(r[c])).join(','))].join('\n') + '\n');
+    writeFileSync(join(RUN, file), [cols.join(','), ...rows.map(r => cols.map(c => csvCell(r[c])).join(','))].join('\n') + '\n');
 };
 writeCsv('results.csv', results);
 writeCsv('top_days.csv', topDays);
+writeCsv('lakes_used.csv', lakesUsed);
+
+// Comparison rows: this run, any --git version, and the baseline's saved rows for the same lakes
+const ranLakes = new Set(results.map(r => r.lake));
+const compare = baseline ? readCsv(join(RUNS, baseline, 'results.csv')).filter(r => ranLakes.has(r.lake)).map(r => ({ ...r, version: baseline })) : [];
+const all = [...compare, ...results];
+const order = [...(baseline ? [baseline] : []), ...Object.keys(versions).reverse()];
 
 const avg = (rows, k) => {
     const v = rows.filter(r => r[k] != null);
@@ -229,17 +300,48 @@ const avg = (rows, k) => {
 const cols = ['openDaysPerYear', 'meanScore', 'd10', 'd95', 'd9', 'd8', 'eightPlus', 'half', 'one', 'zero', 'iceDaysPerYear', 'iceMean'];
 const head = '| Species | Lakes | Version | Open days | Mean | 10 | 9.5–9.9 | 9–9.5 | 8–9 | 8+ | ½★ | 1★ | 0★ | Ice days | Ice mean |\n' +
     '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|';
-let md = `# Rating simulation ${YEARS.join(', ')}\n\nAverage open-water days per year per lake; ice days (estimated surface at or ` +
-    `below ${ICE_WATER_F}°F) are counted apart. OLD = commit ${OLD_COMMIT}, NEW = working tree. ` +
-    `Targets: 10 ${TARGETS.d10}, 9.5–9.9 ${TARGETS.d95}, 9–9.5 ${TARGETS.d9}, 8–9 ${TARGETS.d8}, ½★ ${TARGETS.half}, 1★ ${TARGETS.one}.\n\n## By species (all lakes)\n\n${head}\n`;
+const commit = gitText('git rev-parse --short HEAD');
+const dirty = gitText('git status --porcelain -- js data') !== '';
+let md = `# Rating simulation: ${label}\n\n` +
+    `- Run ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC, code at commit ${commit}${dirty ? ' plus uncommitted changes in js/ or data/' : ''}\n` +
+    `- Lakes: ${relative(ROOT, lakesFile)} (${ranLakes.size} ran${problems.length ? `, ${problems.length} problems` : ''}); years ${YEARS.join(', ')}\n` +
+    `- Compared with: ${[baseline && `saved run ${baseline}`, gitCommit && `git ${gitCommit}`].filter(Boolean).join(', ') || 'nothing'}\n\n` +
+    `Average open-water days per year per lake; ice days (estimated surface at or below ${ICE_WATER_F}°F) are counted apart. ` +
+    `Targets: 10 ${TARGETS.d10}, 9.5–9.9 ${TARGETS.d95}, 9–9.5 ${TARGETS.d9}, 8–9 ${TARGETS.d8}, ½★ ${TARGETS.half}, 1★ ${TARGETS.one}.\n\n` +
+    `## By species (all lakes)\n\n${head}\n`;
 for (const id of [...new Set(results.map(r => r.species))]) {
-    for (const v of ['old', 'new']) {
-        const rows = results.filter(r => r.species === id && r.version === v);
-        md += `| ${id} | ${rows.length} | ${v} | ${cols.map(c => avg(rows, c)).join(' | ')} |\n`;
+    for (const v of order) {
+        const rows = all.filter(r => r.species === id && r.version === v);
+        if (rows.length) md += `| ${id} | ${rows.length} | ${v} | ${cols.map(c => avg(rows, c)).join(' | ')} |\n`;
     }
 }
 md += `\n## By lake and species\n\n${head.replace('| Lakes ', '| Lake ')}\n`;
-for (const r of results) md += `| ${r.species} | ${r.lake} | ${r.version} | ${cols.map(c => r[c]).join(' | ')} |\n`;
+for (const r of results.filter(x => x.version === label)) {
+    for (const v of order) {
+        const row = all.find(x => x.lake === r.lake && x.species === r.species && x.version === v);
+        if (row) md += `| ${r.species} | ${r.lake} | ${v} | ${cols.map(c => row[c] ?? '').join(' | ')} |\n`;
+    }
+}
 if (problems.length) md += `\n## Problems\n\n${problems.map(p => `- ${p}`).join('\n')}\n`;
-writeFileSync(join(OUT, 'summary.md'), md);
-console.log(`\nWrote build/sim/results.csv, summary.md, top_days.csv${problems.length ? `\nProblems:\n  ${problems.join('\n  ')}` : ''}`);
+writeFileSync(join(RUN, 'summary.md'), md);
+
+// Constants at the top of scoring.js and watertemp.js, so each run records its settings
+const constants = file => (readFileSync(join(ROOT, 'js', file), 'utf8').match(/^ {4}const [A-Z_]+ = [^;]+;/gm) || []).map(s => s.trim());
+const runInfo = { label, finished: new Date().toISOString(), minutes: +((Date.now() - started) / 60000).toFixed(1), commit, uncommittedChanges: dirty,
+    lakesFile: relative(ROOT, lakesFile), lakesRan: ranLakes.size, years: YEARS, baseline, git: gitCommit, dump,
+    problems, constants: { scoring: constants('scoring.js'), watertemp: constants('watertemp.js') } };
+writeFileSync(join(RUN, 'run.json'), JSON.stringify(runInfo, null, 2) + '\n');
+
+// One line per run in build/sim/RUNS.md
+const runsLog = join(OUT, 'RUNS.md');
+if (!existsSync(runsLog)) writeFileSync(runsLog, '# Simulation runs\n\n| Label | Finished (UTC) | Commit | Lakes | Years | Baseline | Muskie 8+/9+/10 | Walleye 8+/9+/10 | Largemouth 8+/9+/10 |\n|---|---|---|---|---|---|---|---|---|\n');
+const headline = id => {
+    const rows = results.filter(r => r.species === id && r.version === label);
+    if (!rows.length) return '';
+    const nine = rows.reduce((s, r) => s + r.d10 + r.d95 + r.d9, 0) / rows.length;
+    return `${avg(rows, 'eightPlus')}/${nine.toFixed(1)}/${avg(rows, 'd10')}`;
+};
+appendFileSync(runsLog, `| ${label} | ${runInfo.finished.slice(0, 16).replace('T', ' ')} | ${commit}${dirty ? '+' : ''} | ${ranLakes.size} | ${YEARS[0]}-${YEARS[YEARS.length - 1]} | ${baseline || ''} | ${headline('muskellunge')} | ${headline('walleye')} | ${headline('largemouth-bass')} |\n`);
+
+console.log(`\nSaved build/sim/runs/${label}/ (summary.md, results.csv, top_days.csv, lakes_used.csv, run.json${dump ? ', dump.jsonl.gz' : ''}); logged in build/sim/RUNS.md` +
+    `${problems.length ? `\nProblems:\n  ${problems.join('\n  ')}` : ''}`);

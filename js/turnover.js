@@ -178,6 +178,14 @@ const Turnover = (() => {
         return { ...base, phase, label: labels[phase], probability, surfaceF: s };
     }
 
+    // A stratified lake that isn't too fertile keeps cool water with oxygen below the
+    // thermocline, so fish can escape a too-warm surface (fertile lakes lose that oxygen)
+    const REFUGE_MAX_TSI = 55;
+    function coolRefuge(assessment, trophic) {
+        if (!assessment || !['stratified', 'pre'].includes(assessment.phase)) return false;
+        return !trophic || trophic.dystrophic || trophic.tsi < REFUGE_MAX_TSI;
+    }
+
     // Rating multiplier for the phase, adjusted for the species and trophic state
     function factor(assessment, species, trophic) {
         const { phase, probability, surfaceF, turnoverTempF: turnF } = assessment;
@@ -216,5 +224,5 @@ const Turnover = (() => {
         return { mult: blended, text: text + suffix, kind: blended > 1.005 ? 'up' : blended < 0.995 ? 'down' : 'info' };
     }
 
-    return { assess, factor, profileSummary, seasonFromDate, estimateThermoclineFt, thermoclineMonthFactor };
+    return { assess, factor, coolRefuge, profileSummary, seasonFromDate, estimateThermoclineFt, thermoclineMonthFactor };
 })();

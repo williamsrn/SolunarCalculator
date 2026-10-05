@@ -12,6 +12,9 @@ const WaterTemp = (() => {
     const SUN_BONUS_F = 5;          // summer surface above the mean air temperature, at full warmth...
     const SUN_BONUS_FROM = 39, SUN_BONUS_FULL = 70; // ...growing from none at 39°F to full at 70°F
     const ICE_F = 33;
+    // Hot climates: evaporation and mixing hold the surface down (Texas reservoirs peak near
+    // 88-90°F, Lake Mead near 84°F), so above HOT_KNEE_F the estimate rises at HOT_SLOPE
+    const HOT_KNEE_F = 82, HOT_SLOPE = 0.5;
     const MIN_DAYS = 21;            // fewer days of air temperatures than this: no estimate
     const TREND_DAYS = 7, TREND_F = 1; // change over a week that counts as warming / cooling
 
@@ -44,7 +47,8 @@ const WaterTemp = (() => {
             const target = Math.max(a, ICE_F);
             ema += (target - ema) / (target < ema ? lag * COOLING_LAG : lag);
             const warmth = Math.min(Math.max((ema - SUN_BONUS_FROM) / (SUN_BONUS_FULL - SUN_BONUS_FROM), 0), 1);
-            series.push(Math.max(ICE_F, ema + SUN_BONUS_F * warmth));
+            const raw = ema + SUN_BONUS_F * warmth;
+            series.push(Math.max(ICE_F, raw > HOT_KNEE_F ? HOT_KNEE_F + (raw - HOT_KNEE_F) * HOT_SLOPE : raw));
         }
 
         const surfaceF = series[series.length - 1];

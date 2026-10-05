@@ -30,3 +30,8 @@ test('deep lakes lag more than shallow ones', () => {
     const deep = WaterTemp.estimate(warmUp, { maxDepthFt: 120 });
     assert.ok(shallow.surfaceF > deep.surfaceF);
 });
+
+test('hot climates: the surface stays below the air (evaporation, mixing)', () => {
+    const desert = WaterTemp.estimate(days(90, () => 96));
+    assert.ok(desert.surfaceF < 92 && desert.surfaceF > 84, `${desert.surfaceF}`);
+});

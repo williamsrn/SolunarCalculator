@@ -529,6 +529,7 @@ document.addEventListener('DOMContentLoaded', () => {
             turnover,
             sunAltitude: date => Solunar.sunHeight(state.lat, state.lon, date),
             clarityFt: lakeClarityFt(),
+            coolRefuge: Turnover.coolRefuge(layers, effectiveTrophic()),
         };
         let rating, hourly;
         try {

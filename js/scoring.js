@@ -39,7 +39,9 @@ const Scoring = (() => {
     // Boosts overlap (an early-fall night bite is one feed, not two), so they are tempered:
     // the biggest counts in full, the next ones less (weights by rank). Penalties count in full.
     const BOOST_WEIGHTS = [1, 0.8, 0.65, 0.5];
-    const SEASON_BOOST_SHARE = 0.7; // share of a phase's activity boost (above 1) used; season lows count in full
+    const SEASON_BOOST_SHARE = 0.7; // share of a phase's activity boost (above 1) used
+    const SEASON_LOW_SHARE = 1;     // share of a phase's activity drop (below 1) used (cold water still has a bite)
+    const REFUGE_MULT = 0.75;       // lethal surface water, but the lake has cool deep water: fish hold deep
     // Top compression: solunar × conditions up to SOFT_START is the score; above it each point
     // counts for less: f(x) = START + (CEILING - START)(1 - e^(-(x - START) / SCALE)).
     // Anchors: a perfect period (solunar 10) in ordinary conditions -> 7.75; with the best
@@ -266,12 +268,17 @@ const Scoring = (() => {
             : factor(1 + effect, 'Bright full-moon night: prime night bite');
     }
 
-    function temperatureFactor(species, tempF) {
+    // Surface at or above the lethal limit: a hard stop, unless the lake has cool deep water
+    // to retreat to (Turnover.coolRefuge), where the fish hold deep and bite poorly
+    function lethalWater(species, t, lethal, coolRefuge) {
+        if (coolRefuge) return factor(REFUGE_MULT, `Surface ${t}°F is too warm (${lethal}°F limit): ${species.name} hold deep, below the thermocline`);
+        return { mult: 0, text: `Water ${t}°F is at or above the ${lethal}°F limit: fish are stressed, not feeding`, kind: 'veto' };
+    }
+
+    function temperatureFactor(species, tempF, coolRefuge) {
         const { optimalMin, optimalMax, lethalMax } = species.waterTempF;
         const t = Math.round(tempF);
-        if (lethalMax != null && tempF >= lethalMax) {
-            return { mult: 0, text: `Water ${t}°F is at or above the ${lethalMax}°F limit: fish are stressed, not feeding`, kind: 'veto' };
-        }
+        if (lethalMax != null && tempF >= lethalMax) return lethalWater(species, t, lethalMax, coolRefuge);
         if (tempF >= optimalMin && tempF <= optimalMax) {
             return factor(TEMP_OPTIMAL, `Water ${t}°F: in the ideal ${optimalMin}–${optimalMax}°F range`);
         }
@@ -286,14 +293,13 @@ const Scoring = (() => {
 
     // With seasonal phases, the phase's activity replaces the optimal-range rule;
     // lethal water is still a hard stop
-    function seasonalFactor(species, seasonPhase, tempF) {
+    function seasonalFactor(species, seasonPhase, tempF, coolRefuge) {
         const t = Math.round(tempF);
         const lethal = species.waterTempF.lethalMax;
-        if (!species.deepWater && lethal != null && tempF >= lethal) {
-            return { mult: 0, text: `Water ${t}°F is at or above the ${lethal}°F limit: fish are stressed, not feeding`, kind: 'veto' };
-        }
+        if (!species.deepWater && lethal != null && tempF >= lethal) return lethalWater(species, t, lethal, coolRefuge);
         const a = seasonPhase.activity;
-        return factor(a > 1 ? 1 + (a - 1) * SEASON_BOOST_SHARE : a, `${seasonPhase.name} (${t}°F water)`);
+        const mult = a > 1 ? 1 + (a - 1) * SEASON_BOOST_SHARE : 1 - (1 - a) * SEASON_LOW_SHARE;
+        return { ...factor(mult, `${seasonPhase.name} (${t}°F water)`), activity: a };
     }
 
     function releaseWarning(species, tempF) {
@@ -339,44 +345,46 @@ const Scoring = (() => {
 
         const { factors, env, vetoed } = conditionsAt(ctx, center, isDay);
         const score = vetoed ? 0 : finalScore(solunar * env);
-        return { key, name: period.name, center, score, solunar, env, vetoed, notes, factors };
+        // parts: the solunar inputs (moon phase 0-1, period value 0-1), for the calibration tools
+        return { key, name: period.name, center, score, solunar, env, vetoed, notes, factors, parts: { phase: phaseValue, period: periodValue } };
     }
 
     // Weather and water factors at one instant, combined and capped
     function conditionsAt(ctx, time, isDay) {
         const { species } = ctx;
         const factors = [];
-        const add = f => { if (f) factors.push(f); };
+        // type: what the factor is (for the calibration tools); kept out of the wording
+        const add = (f, type) => { if (f) factors.push({ ...f, type }); };
         const hour = ctx.weather ? Weather.hourAt(ctx.weather, time) : null;
         if (hour) {
-            add(pressureFactor(species, ctx.weather, time));
-            add(windFactor(species, hour));
-            if (isDay) add(lightFactor(species, hour, ctx.sunAltitude ? ctx.sunAltitude(time) : null));
-            add(rainFactor(hour));
+            add(pressureFactor(species, ctx.weather, time), 'pressure');
+            add(windFactor(species, hour), 'wind');
+            if (isDay) add(lightFactor(species, hour, ctx.sunAltitude ? ctx.sunAltitude(time) : null), 'light');
+            add(rainFactor(hour), 'rain');
         }
         const skyHour = isDay ? ctx.nightSky : hour; // the night before matters for daytime periods
         const clearness = skyHour && skyHour.cloud != null ? 1 - skyHour.cloud / 100 : 0.7;
-        add(fullMoonFactor(species, ctx.phase, isDay, clearness));
-        if (isDark(ctx, time)) add(nightFactor(ctx, time));
+        add(fullMoonFactor(species, ctx.phase, isDay, clearness), 'fullMoon');
+        if (isDark(ctx, time)) add(nightFactor(ctx, time), 'night');
 
         if (ctx.waterTempF != null && ctx.seasonPhase) {
-            add(seasonalFactor(species, ctx.seasonPhase, ctx.waterTempF));
-            add(releaseWarning(species, ctx.waterTempF));
+            add(seasonalFactor(species, ctx.seasonPhase, ctx.waterTempF, ctx.coolRefuge), 'season');
+            add(releaseWarning(species, ctx.waterTempF), 'release');
         }
-        add(spawnMoonFactor(species, ctx.seasonPhase, ctx.phase));
-        add(ctx.turnover);
+        add(spawnMoonFactor(species, ctx.seasonPhase, ctx.phase), 'spawnMoon');
+        add(ctx.turnover, 'turnover');
 
         if (species.deepWater) {
             if (ctx.oxygen) {
                 factors.push({ mult: 1, text: 'Lives deep in summer, so surface oxygen is ignored', kind: 'info' });
             }
         } else {
-            if (ctx.waterTempF != null && !ctx.seasonPhase) add(temperatureFactor(species, ctx.waterTempF));
+            if (ctx.waterTempF != null && !ctx.seasonPhase) add(temperatureFactor(species, ctx.waterTempF, ctx.coolRefuge), 'temperature');
             if (ctx.oxygen) {
                 const mgL = ctx.oxygen.measured != null
                     ? ctx.oxygen.measured
                     : ctx.oxygen.estimate.atHour(TimeZone.hourOf(time, ctx.tz));
-                add(oxygenFactor(species, mgL, ctx.oxygen.measured != null ? 'measured' : 'estimated'));
+                add(oxygenFactor(species, mgL, ctx.oxygen.measured != null ? 'measured' : 'estimated'), 'oxygen');
             }
         }
 
@@ -446,7 +454,8 @@ const Scoring = (() => {
      *          seasonPhase (species phase for the water temperature) | null,
      *          turnover (Turnover.factor result) | null,
      *          sunAltitude (date => degrees) | null: the sun's height, for the light factor,
-     *          clarityFt (lake water clarity, Secchi depth in ft) | null: scales the night bonus }
+     *          clarityFt (lake water clarity, Secchi depth in ft) | null: scales the night bonus,
+     *          coolRefuge (Turnover.coolRefuge): cool deep water, so lethal surface water isn't a hard stop }
      */
     function buildContext(input) {
         const { species, solunar, day, weather } = input;

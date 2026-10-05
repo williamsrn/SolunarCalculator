@@ -182,3 +182,13 @@ test('the night rule applies only in full darkness, not at dawn or dusk', () => 
     input.sunAltitude = () => -12;
     assert.equal(night(5), true);
 });
+
+test('lethal surface water is not a hard stop when the lake has cool deep water', () => {
+    const input = makeDay('2026-07-15');
+    input.waterTempF = 95;
+    input.seasonPhase = { name: 'Summer', activity: 1 };
+    input.coolRefuge = true;
+    const { hours } = Scoring.scoreHours(input);
+    assert.ok(hours.every(h => !h.vetoed && h.score >= 1));
+    assert.ok(hours[12].factors.some(f => /hold deep/.test(f.text)));
+});
