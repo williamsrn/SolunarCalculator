@@ -9,7 +9,7 @@ const Species = (() => {
     // Used when species.json can't be loaded, and to fill any setting the file's
     // defaults leave out
     const BUILT_IN_DEFAULTS = {
-        lunar: { sensitivity: 0.7, newMoonWeight: 1.0, fullMoonWeight: 0.75, majorWeight: 0.8, minorWeight: 1.0, fullMoonNightFeeding: 0.3 },
+        lunar: { sensitivity: 0.7, newMoonWeight: 1.0, fullMoonWeight: 0.75, majorWeight: 0.9, minorWeight: 1.0, fullMoonNightFeeding: 0.3, riseSetOffsetMin: 0 },
         pressure: { sensitivity: 0.6 },
         wind: { idealMinMph: 3, idealMaxMph: 15, maxMph: 25 },
         light: { lowLightPreference: 0.4, night: 1.0 },
@@ -24,7 +24,8 @@ const Species = (() => {
     // [section, field, min, max]; null bounds are unchecked
     const RULES = [
         ['lunar', 'sensitivity', 0, 1], ['lunar', 'newMoonWeight', 0, 1], ['lunar', 'fullMoonWeight', 0, 1],
-        ['lunar', 'majorWeight', 0, 1], ['lunar', 'minorWeight', 0, 1], ['lunar', 'fullMoonNightFeeding', 0, 1],
+        ['lunar', 'majorWeight', 0, 1], ['lunar', 'minorWeight', 0, 1], ['lunar', 'fullMoonNightFeeding', -1, 1],
+        ['lunar', 'riseSetOffsetMin', 0, 120],
         ['pressure', 'sensitivity', 0, 1],
         ['wind', 'idealMinMph', 0, 60], ['wind', 'idealMaxMph', 0, 60], ['wind', 'maxMph', 0, 80],
         ['light', 'lowLightPreference', -1, 1], ['light', 'night', 0.4, 1.5],

@@ -47,7 +47,7 @@ test('hours far from any period or twilight score lowest', () => {
     assert.ok(at(3).score < at(6).score, 'small hours vs dawn major');
     assert.ok(at(15).score < at(12).score, 'afternoon vs minor period');
     assert.ok(at(9).score < at(6).score);
-    assert.equal(at(6).source, 'Zenith period');
+    assert.equal(at(6).source, 'Dawn'); // a period on sunrise: twilight is the bigger part
 });
 
 test('dawn and dusk count even without a solunar period', () => {
@@ -58,11 +58,53 @@ test('dawn and dusk count even without a solunar period', () => {
     assert.equal(hours[19].source, 'Dusk');
 });
 
-test('a stronger moon phase lifts period hours more than off-period hours', () => {
+test('a new or full moon lifts the whole day, not just the periods', () => {
     const newMoon = Scoring.scoreHours(makeDay('2026-07-15')).hours;
     const quarter = Scoring.scoreHours(makeDay('2026-07-15', { daysFromNew: 7.4, daysFromFull: -7.4 })).hours;
-    const lift = h => newMoon[h].score - quarter[h].score;
-    assert.ok(lift(6) > lift(3));
+    assert.ok(newMoon[6].score > quarter[6].score);
+    assert.ok(newMoon[3].score > quarter[3].score);
+});
+
+test('minor periods outweigh majors when the species says so', () => {
+    const input = makeDay('2026-07-15');
+    input.species = { ...general, lunar: { ...general.lunar, majorWeight: 0.8, minorWeight: 1 } };
+    const { periods } = Scoring.scoreDay(input);
+    // moonrise (minor) at 12:30 vs a major moved to 15:30, both far from sunrise/sunset
+    input.solunar.periods.zenith.window = { center: new Date(+periods.moonrise.center + 3 * 3600e3), start: new Date(+periods.moonrise.center + 2 * 3600e3), end: new Date(+periods.moonrise.center + 4 * 3600e3) };
+    const r = Scoring.scoreDay(input);
+    assert.ok(r.periods.moonrise.solunar > r.periods.zenith.solunar);
+});
+
+test('dusk can be the best time of the day with no period near it', () => {
+    const input = makeDay('2026-07-15');
+    input.solunar.periods.nadir.window = null;
+    input.solunar.periods.zenith.window = null;
+    const r = Scoring.scoreDay(input);
+    assert.equal(r.best.name, 'Dusk');
+});
+
+test('moonlight counts only while the moon is up, and can hurt', () => {
+    const input = makeDay('2026-07-15', { daysFromNew: 14.8, daysFromFull: 0, illumination: 100 });
+    input.species = { ...general, lunar: { ...general.lunar, fullMoonNightFeeding: 0.8 } };
+    input.sunAltitude = () => -30; // dark all day, to test night hours
+    input.moonLight = () => 1;
+    const up = Scoring.scoreHours(input).hours[2].factors.find(f => f.type === 'moonlight');
+    assert.ok(up && up.mult > 1);
+    input.moonLight = () => 0;
+    assert.ok(!Scoring.scoreHours(input).hours[2].factors.some(f => f.type === 'moonlight'));
+    input.moonLight = () => 1;
+    input.species = { ...general, lunar: { ...general.lunar, fullMoonNightFeeding: -0.4 } };
+    assert.ok(Scoring.scoreHours(input).hours[2].factors.find(f => f.type === 'moonlight').mult < 1);
+});
+
+test('lunar sensitivity scales only the moon phase: every species can reach the top', () => {
+    const input = makeDay('2026-07-15');
+    input.solunar.periods.nadir.window = { center: input.solunar.sunset, start: new Date(+input.solunar.sunset - 3600e3), end: new Date(+input.solunar.sunset + 3600e3) };
+    input.species = { ...general, lunar: { ...general.lunar, sensitivity: 1, majorWeight: 1, newMoonWeight: 1 } };
+    const full = Scoring.scoreDay(input).periods.nadir.solunar;
+    input.species = { ...general, lunar: { ...general.lunar, sensitivity: 0.2, majorWeight: 1, newMoonWeight: 1 } };
+    const low = Scoring.scoreDay(input).periods.nadir.solunar;
+    assert.ok(Math.abs(full - 10) < 1e-9 && Math.abs(low - 10) < 1e-9, `${full} ${low}`);
 });
 
 test('best hours cover the top periods', () => {

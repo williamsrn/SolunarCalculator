@@ -1,37 +1,39 @@
-// Day rating: scores each solunar period (and each clock hour, for the chart) for a
-// species, from the moon, sun, weather and water. Pure functions: no DOM access.
+// Day rating: scores each solunar period, dawn and dusk (and each clock hour, for the
+// chart) for a species, from the moon, sun, weather and water. Pure functions: no DOM access.
 // Plain-language explanation with a worked example: docs/HOW_THE_RATING_WORKS.md.
 //
-//   period score = solunar score (1-10) × conditions (capped ×0.4 to ×1.6), kept 1-10
-//   day rating   = the best period's score;  stars = score ÷ 2 (half stars, out of 5)
+//   score = top-compressed (solunar timing score x conditions), 1-10; 0 for a hard stop
+//   day rating = the best of the periods, dawn and dusk;  stars = score / 2 (half stars)
 //
-// How a period is scored (scorePeriod; scoreHour does the same for an hour):
-//   1. Solunar score: 45% moon phase (phaseFactor: closeness to new/full moon) + 55% the
-//      period (major/minor weight × how well it lines up with sunrise/sunset), then
-//      pulled toward 5.5 for species the moon matters less to (lunar.sensitivity).
-//   2. Conditions (conditionsAt), each a multiplier: pressure trend, wind, light (cloud ×
-//      sun height, daytime), night bite (full darkness only, scaled by clarity and the
-//      day's sun),
-//      heavy rain, moonlit night, seasonal phase activity, release warning, spawning
-//      moon, turnover, oxygen. Multiplied together and capped.
-//   3. Hard stops (kind 'veto'): water at or above the species' lethal temperature, or
-//      oxygen far below its minimum, make the score 1.
+// How an instant is scored (scoreAt; periods, dawn/dusk and chart hours all use it):
+//   1. Solunar timing score, 1-10, from three parts (each 0-1), weighted by TIMING_SHARES:
+//      - sunrise/sunset: closeness to either (dusk counts a little more than dawn); the
+//        strongest timing effect in catch data, the same for every species
+//      - solunar period: inside a major (moon overhead/underfoot) or minor (moonrise/set)
+//        window, times the species' major/minor weight (minors slightly ahead)
+//      - moon phase: closeness to new/full moon, by the species' new/full weights; only
+//        this part is scaled by lunar.sensitivity, and the share a species doesn't use
+//        goes to the other two parts, so every species can reach the full range
+//   2. Conditions (conditionsAt), each a multiplier: pressure trend, wind, light (cloud x
+//      sun height, daytime), night bite and moonlight (full darkness only), heavy rain,
+//      seasonal phase activity, release warning, spawning moon, turnover, oxygen.
+//      Penalties multiply in full; boosts are tempered by rank (BOOST_WEIGHTS); capped.
+//   3. Top compression (finalScore): above SOFT_START each point counts for less, so 9s
+//      take good weather on a good day and a 10 takes nearly everything.
+//   4. Hard stops (kind 'veto'): lethal water with no cool deep water, or oxygen far below
+//      the species' minimum, make the score 0 (no stars).
 // Species settings come from data/species.json; the tuning constants below decide
-// how those settings turn into points.
+// how those settings turn into points. Calibration: docs/plans/RATING_CALIBRATION_SIM.md.
 const Scoring = (() => {
-    // --- Solunar score ---
+    // --- Solunar timing score ---
+    // Shares of the three timing parts (sum 1) for a species with lunar.sensitivity 1
+    const TIMING_SHARES = { twilight: 0.40, period: 0.25, phase: 0.35 };
     const PHASE_DAYS = 5;           // new/full moon influence fades to nothing this many days away
-    const PHASE_SHARE = 0.45;       // share of the solunar score from moon phase; the rest is the period itself
-    const PERIOD_BASE = 0.35;       // value of a period that doesn't line up with sunrise/sunset (of 1)
-    const ALIGN_FULL_MIN = 30;      // period center within this many minutes of sunrise/sunset: full credit
-    const ALIGN_ZERO_MIN = 120;     // ...fading to no credit at this many minutes
-    const NEUTRAL_SCORE = 5.5;      // low lunar sensitivity pulls the solunar score toward this
-
-    // --- Hour-by-hour chart ---
+    const ALIGN_FULL_MIN = 30;      // within this many minutes of sunrise/sunset: full twilight credit
+    const ALIGN_ZERO_MIN = 120;     // ...fading to none at this many minutes
+    const DAWN_WEIGHT = 0.9;        // dawn's credit relative to dusk (dusk is usually the better bite)
     const MS_PER_HOUR = 60 * 60 * 1000;
     const HOUR_FADE_MIN = 60;       // a period's pull fades to nothing this far past its window
-    const TWILIGHT_VALUE = 0.3;     // dawn/dusk without a solunar period (a period is up to 1)
-    const TWILIGHT_PHASE = 0.5;     // how much of the moon-phase boost dawn/dusk alone gets
 
     // --- Conditions ---
     const ENV_MIN = 0.4;
@@ -58,7 +60,7 @@ const Scoring = (() => {
     const SUN_FULL_ALT = 50;        // sun this high (degrees) or higher counts as full midday glare
     const SUN_LOW_ALT = 20, SUN_HIGH_ALT = 40; // wording: "low sun" / "high sun"
     const HEAVY_RAIN_IN_HR = 0.25, HEAVY_RAIN = 0.85;
-    const FULL_MOON_NIGHT_EFFECT = 0.3;
+    const MOONLIGHT_EFFECT = 0.3;   // moon up, full and high, clear sky and water, x lunar.fullMoonNightFeeding (-1 to 1)
     // Night bonus (a species' night value above 1) is scaled by conditions:
     const NIGHT_CLARITY = [[3, 0.25], [6, 0.6], [10, 1]]; // clarity ft -> share of the bonus (clear lakes: all)
     const NIGHT_CLARITY_UNKNOWN = 0.75;
@@ -124,15 +126,17 @@ const Scoring = (() => {
         return { value, note };
     }
 
-    // How close the period center is to sunrise/sunset: 1 = right on it, 0 = 2+ hours off
-    function alignment(center, sunEvents) {
-        let best = { closeness: 0, label: null };
-        for (const event of sunEvents) {
-            const minutes = Math.abs(center - event.time) / 60000;
+    // Twilight credit at an instant: 1 within ALIGN_FULL_MIN of sunset (DAWN_WEIGHT at
+    // sunrise), fading to 0 at ALIGN_ZERO_MIN. label: 'sunrise' | 'sunset' | null
+    function twilightAt(ctx, time) {
+        let best = { value: 0, label: null };
+        for (const event of ctx.sunEvents) {
+            const minutes = Math.abs(time - event.time) / 60000;
             const closeness = minutes <= ALIGN_FULL_MIN ? 1
                 : minutes >= ALIGN_ZERO_MIN ? 0
                 : 1 - (minutes - ALIGN_FULL_MIN) / (ALIGN_ZERO_MIN - ALIGN_FULL_MIN);
-            if (closeness > best.closeness) best = { closeness, label: event.label };
+            const value = closeness * (event.label === 'sunrise' ? DAWN_WEIGHT : 1);
+            if (value > best.value) best = { value, label: event.label };
         }
         return best;
     }
@@ -259,13 +263,23 @@ const Scoring = (() => {
         return factor(HEAVY_RAIN, `Heavy rain (${fmt(hour.precip)} in/hr)`);
     }
 
-    // Night feeders gorge under a bright full moon and are sluggish the next day
-    function fullMoonFactor(species, phase, isDay, clearness) {
-        const effect = FULL_MOON_NIGHT_EFFECT * species.lunar.fullMoonNightFeeding * phaseCurve(phase.daysFromFull) * clearness;
-        if (effect < 0.02) return null;
-        return isDay
-            ? factor(1 - effect, 'Bright full-moon night: fish fed overnight and are slower by day')
-            : factor(1 + effect, 'Bright full-moon night: prime night bite');
+    // Moonlight in full darkness, only while the moon is up: its light (phase brightness x
+    // height, from ctx.moonLight) x the clear sky that hour x water clarity. The sign and
+    // size come from lunar.fullMoonNightFeeding: positive for night hunters that see well by
+    // moonlight (muskie, walleye, bass), negative where bright nights put fish off (trout,
+    // catfish), 0 for daytime feeders. No next-day penalty: catch data don't support one.
+    function moonlightFactor(ctx, time, hour) {
+        const { species, phase } = ctx;
+        const feeding = species.lunar.fullMoonNightFeeding;
+        if (!feeding) return null;
+        const light = ctx.moonLight ? ctx.moonLight(time) : phaseCurve(phase.daysFromFull);
+        const clearness = hour && hour.cloud != null ? 1 - hour.cloud / 100 : 0.7;
+        const clarity = ctx.clarityFt != null ? lerp(NIGHT_CLARITY, ctx.clarityFt) : NIGHT_CLARITY_UNKNOWN;
+        const effect = MOONLIGHT_EFFECT * feeding * light * clearness * clarity;
+        if (Math.abs(effect) < 0.02) return null;
+        return effect > 0
+            ? factor(1 + effect, `Bright moonlight (moon up, ${phase.illumination}% lit): good night bite`)
+            : factor(1 + effect, `Bright moonlight (moon up, ${phase.illumination}% lit): ${species.name} hold back on bright nights`);
     }
 
     // Surface at or above the lethal limit: a hard stop, unless the lake has cool deep water
@@ -311,9 +325,10 @@ const Scoring = (() => {
     function spawnMoonFactor(species, seasonPhase, phase) {
         const bonus = species.spawnMoonBonus;
         if (!bonus || !seasonPhase || seasonPhase.name !== bonus.phase) return null;
-        const d = phase.daysFromFull; // negative = full moon ahead
-        if (d < -bonus.daysBefore || d > bonus.daysAfter) return null;
-        return factor(bonus.bonus, 'Full-moon spawning timing: beds peak around now');
+        const near = d => d >= -bonus.daysBefore && d <= bonus.daysAfter; // negative d = moon ahead
+        if (near(phase.daysFromFull)) return factor(bonus.bonus, 'Full-moon spawning timing: beds peak around now');
+        if (bonus.newMoonBonus && near(phase.daysFromNew)) return factor(bonus.newMoonBonus, 'New-moon spawning timing: a second, smaller peak of bedding');
+        return null;
     }
 
     function oxygenFactor(species, mgL, source) {
@@ -328,30 +343,94 @@ const Scoring = (() => {
     }
 
     // --- Scoring ---
-    function scorePeriod(ctx, key, period) {
-        const { species, phaseValue, sunEvents, sunrise, sunset } = ctx;
-        const center = period.window.center;
-        const isDay = sunrise && sunset ? center >= sunrise && center < sunset : true;
-        const notes = [];
+    // The species' solunar windows: with lunar.riseSetOffsetMin, moonrise windows sit that
+    // much before moonrise and moonset windows after moonset (muskie: Bucher's "right before
+    // moon rise and just after moon set"). Periods without a window that day are left out.
+    function speciesPeriods(species, periods) {
+        const shift = (species.lunar.riseSetOffsetMin || 0) * 60000;
+        const out = {};
+        for (const [key, p] of Object.entries(periods)) {
+            if (!p.window) continue;
+            const by = key === 'moonrise' ? -shift : key === 'moonset' ? shift : 0;
+            const w = p.window;
+            out[key] = by ? { ...p, window: { center: new Date(+w.center + by), start: new Date(+w.start + by), end: new Date(+w.end + by) } } : p;
+        }
+        return out;
+    }
 
-        // Solunar score: phase + the period, boosted near sunrise/sunset
-        const align = alignment(center, sunEvents);
-        const typeWeight = period.major ? species.lunar.majorWeight : species.lunar.minorWeight;
-        const periodValue = typeWeight * (PERIOD_BASE + (1 - PERIOD_BASE) * align.closeness);
-        const raw = 1 + 9 * (PHASE_SHARE * phaseValue + (1 - PHASE_SHARE) * periodValue);
-        const solunar = NEUTRAL_SCORE + species.lunar.sensitivity * (raw - NEUTRAL_SCORE);
-        if (align.closeness >= 0.99) notes.push({ text: `${period.name} lines up with ${align.label}`, kind: 'up' });
-        else if (align.closeness > 0) notes.push({ text: `${period.name} is near ${align.label}`, kind: 'up' });
+    // How strongly a period covers an instant: 1 inside its window, fading to 0
+    // HOUR_FADE_MIN minutes past either edge
+    function periodReach(window, time) {
+        const pastEdge = (Math.abs(time - window.center) - (window.end - window.center)) / 60000;
+        return pastEdge <= 0 ? 1 : Math.max(0, 1 - pastEdge / HOUR_FADE_MIN);
+    }
 
-        const { factors, env, vetoed } = conditionsAt(ctx, center, isDay);
+    // The strongest period at an instant: reach × the species' major/minor weight
+    function periodAt(ctx, time) {
+        const { majorWeight, minorWeight } = ctx.species.lunar;
+        let best = { value: 0, period: null, reach: 0 };
+        for (const period of Object.values(ctx.periods)) {
+            const reach = periodReach(period.window, time);
+            const value = reach * (period.major ? majorWeight : minorWeight);
+            if (value > best.value) best = { value, period, reach };
+        }
+        return best;
+    }
+
+    // The timing shares for a species: lunar.sensitivity scales only the moon-phase share;
+    // what it doesn't use goes to twilight and periods in proportion
+    function sharesFor(species) {
+        const phase = TIMING_SHARES.phase * species.lunar.sensitivity;
+        const spare = TIMING_SHARES.phase - phase;
+        const rest = TIMING_SHARES.twilight + TIMING_SHARES.period;
+        return {
+            twilight: TIMING_SHARES.twilight + spare * TIMING_SHARES.twilight / rest,
+            period: TIMING_SHARES.period + spare * TIMING_SHARES.period / rest,
+            phase,
+        };
+    }
+
+    // Solunar timing score (1-10) and conditions at one instant, and the resulting score.
+    // parts: the three timing parts, 0-1 (kept for the calibration tools)
+    function scoreAt(ctx, time) {
+        const twilight = twilightAt(ctx, time);
+        const period = periodAt(ctx, time);
+        const parts = { twilight: twilight.value, period: period.value, phase: ctx.phaseValue };
+        const w = ctx.shares;
+        const solunar = 1 + 9 * (w.twilight * parts.twilight + w.period * parts.period + w.phase * parts.phase);
+        const { factors, env, vetoed } = conditionsAt(ctx, time);
         const score = vetoed ? 0 : finalScore(solunar * env);
-        // parts: the solunar inputs (moon phase 0-1, period value 0-1), for the calibration tools
-        return { key, name: period.name, center, score, solunar, env, vetoed, notes, factors, parts: { phase: phaseValue, period: periodValue } };
+        return { twilight, period, parts, solunar, factors, env, vetoed, score };
+    }
+
+    function scorePeriod(ctx, key, period) {
+        const center = period.window.center;
+        const s = scoreAt(ctx, center);
+        const notes = [];
+        if (s.twilight.value >= 0.89) notes.push({ text: `${period.name} lines up with ${s.twilight.label}`, kind: 'up' });
+        else if (s.twilight.value > 0) notes.push({ text: `${period.name} is near ${s.twilight.label}`, kind: 'up' });
+        const offset = ctx.species.lunar.riseSetOffsetMin;
+        if (offset && (key === 'moonrise' || key === 'moonset')) {
+            notes.push({ text: `${ctx.species.name}: window set ${offset} min ${key === 'moonrise' ? 'before moonrise' : 'after moonset'}`, kind: 'info' });
+        }
+        return { key, name: period.name, center, score: s.score, solunar: s.solunar, env: s.env, vetoed: s.vetoed,
+            notes, factors: s.factors, parts: s.parts };
+    }
+
+    // Dawn or dusk as a candidate for the day's best time, with or without a period there
+    function scoreTwilight(ctx, event) {
+        const s = scoreAt(ctx, event.time);
+        const name = event.label === 'sunrise' ? 'Dawn' : 'Dusk';
+        const notes = [{ text: `${name}: the hours around sunrise and sunset are the strongest daily bite`, kind: 'up' }];
+        if (s.period.period) notes.push({ text: `${s.period.period.name} period ${s.period.reach >= 1 ? 'at' : 'near'} ${event.label}`, kind: 'up' });
+        return { key: event.label, name, center: event.time, score: s.score, solunar: s.solunar, env: s.env, vetoed: s.vetoed,
+            notes, factors: s.factors, parts: s.parts };
     }
 
     // Weather and water factors at one instant, combined and capped
-    function conditionsAt(ctx, time, isDay) {
+    function conditionsAt(ctx, time) {
         const { species } = ctx;
+        const isDay = ctx.sunrise && ctx.sunset ? time >= ctx.sunrise && time < ctx.sunset : true;
         const factors = [];
         // type: what the factor is (for the calibration tools); kept out of the wording
         const add = (f, type) => { if (f) factors.push({ ...f, type }); };
@@ -362,10 +441,10 @@ const Scoring = (() => {
             if (isDay) add(lightFactor(species, hour, ctx.sunAltitude ? ctx.sunAltitude(time) : null), 'light');
             add(rainFactor(hour), 'rain');
         }
-        const skyHour = isDay ? ctx.nightSky : hour; // the night before matters for daytime periods
-        const clearness = skyHour && skyHour.cloud != null ? 1 - skyHour.cloud / 100 : 0.7;
-        add(fullMoonFactor(species, ctx.phase, isDay, clearness), 'fullMoon');
-        if (isDark(ctx, time)) add(nightFactor(ctx, time), 'night');
+        if (isDark(ctx, time)) {
+            add(nightFactor(ctx, time), 'night');
+            add(moonlightFactor(ctx, time, hour), 'moonlight');
+        }
 
         if (ctx.waterTempF != null && ctx.seasonPhase) {
             add(seasonalFactor(species, ctx.seasonPhase, ctx.waterTempF, ctx.coolRefuge), 'season');
@@ -393,49 +472,21 @@ const Scoring = (() => {
         return { factors, env, vetoed };
     }
 
-    // How strongly a period covers an instant: 1 inside its window, fading to 0
-    // HOUR_FADE_MIN minutes past either edge
-    function periodReach(window, time) {
-        const pastEdge = (Math.abs(time - window.center) - (window.end - window.center)) / 60000;
-        return pastEdge <= 0 ? 1 : Math.max(0, 1 - pastEdge / HOUR_FADE_MIN);
-    }
-
-    // Score for one clock hour, sampled at its middle. Inside a solunar period it matches
-    // scorePeriod; between periods only dawn/dusk adds anything, and the moon-phase boost
-    // scales with how close a period (or twilight) is.
+    // Score for one clock hour, sampled at its middle (the same math as the periods)
     function scoreHour(ctx, start) {
-        const { species } = ctx;
         const time = new Date(start.getTime() + MS_PER_HOUR / 2);
         const isDay = ctx.sunrise && ctx.sunset ? time >= ctx.sunrise && time < ctx.sunset : true;
-
-        let periodValue = 0, presence = 0, source = null;
-        for (const period of Object.values(ctx.solunar.periods)) {
-            if (!period.window) continue;
-            const reach = periodReach(period.window, time);
-            if (!reach) continue;
-            const typeWeight = period.major ? species.lunar.majorWeight : species.lunar.minorWeight;
-            const align = alignment(period.window.center, ctx.sunEvents);
-            const value = reach * typeWeight * (PERIOD_BASE + (1 - PERIOD_BASE) * align.closeness);
-            if (value > periodValue) {
-                periodValue = value;
-                source = reach === 1 ? `${period.name} period` : `Near ${period.name.toLowerCase()} period`;
-            }
-            presence = Math.max(presence, reach);
+        const s = scoreAt(ctx, time);
+        const w = ctx.shares;
+        let source = null;
+        if (s.period.period && w.period * s.period.value >= w.twilight * s.twilight.value) {
+            source = s.period.reach === 1 ? `${s.period.period.name} period` : `Near ${s.period.period.name.toLowerCase()} period`;
+        } else if (s.twilight.label) {
+            source = s.twilight.label === 'sunrise' ? 'Dawn' : 'Dusk';
         }
-        const twilight = alignment(time, ctx.sunEvents);
-        if (TWILIGHT_VALUE * twilight.closeness > periodValue) {
-            periodValue = TWILIGHT_VALUE * twilight.closeness;
-            source = twilight.label === 'sunrise' ? 'Dawn' : 'Dusk';
-        }
-        presence = Math.max(presence, TWILIGHT_PHASE * twilight.closeness);
-
-        const raw = 1 + 9 * (PHASE_SHARE * ctx.phaseValue * presence + (1 - PHASE_SHARE) * periodValue);
-        const solunar = NEUTRAL_SCORE + species.lunar.sensitivity * (raw - NEUTRAL_SCORE);
-        const { factors, env, vetoed } = conditionsAt(ctx, time, isDay);
-        const score = vetoed ? 0 : finalScore(solunar * env);
         return {
             start, end: new Date(start.getTime() + MS_PER_HOUR), time, isDay,
-            score, label: labelFor(score), solunar, env, vetoed, source, factors,
+            score: s.score, label: labelFor(s.score), solunar: s.solunar, env: s.env, vetoed: s.vetoed, source, factors: s.factors,
         };
     }
 
@@ -454,11 +505,12 @@ const Scoring = (() => {
      *          seasonPhase (species phase for the water temperature) | null,
      *          turnover (Turnover.factor result) | null,
      *          sunAltitude (date => degrees) | null: the sun's height, for the light factor,
-     *          clarityFt (lake water clarity, Secchi depth in ft) | null: scales the night bonus,
+     *          moonLight (date => 0-1) | null: moonlight with the moon up (Solunar.moonLight),
+     *          clarityFt (lake water clarity, Secchi depth in ft) | null: scales the night bonus and moonlight,
      *          coolRefuge (Turnover.coolRefuge): cool deep water, so lethal surface water isn't a hard stop }
      */
     function buildContext(input) {
-        const { species, solunar, day, weather } = input;
+        const { species, solunar, weather } = input;
         const { value: phaseValue, note: phaseNote } = phaseFactor(species, solunar.phase);
         const sunEvents = [
             { label: 'sunrise', time: solunar.sunrise },
@@ -469,35 +521,37 @@ const Scoring = (() => {
             ...input,
             phase: solunar.phase,
             phaseValue,
+            phaseNote,
             sunEvents,
             sunrise: solunar.sunrise,
             sunset: solunar.sunset,
+            periods: speciesPeriods(species, solunar.periods),
+            shares: sharesFor(species),
             weather: weather && weather.hours ? weather : null,
-            // Cloud cover in the small hours, for the full-moon night effect on daytime periods
-            nightSky: weather && weather.hours ? Weather.hourAt(weather, new Date(day.start.getTime() + MS_PER_HOUR)) : null,
-            phaseNote,
         };
     }
 
+    /**
+     * The day's rating: { score, label, stars, best, periods: { key: scored period },
+     * twilights: [dawn, dusk], general: [notes] }. best is the top period, dawn or dusk.
+     */
     function scoreDay(input) {
         const ctx = buildContext(input);
-        const { species, solunar, phaseNote } = ctx;
+        const { species, phaseNote } = ctx;
 
         const periods = {};
-        for (const [key, period] of Object.entries(solunar.periods)) {
-            if (period.window) periods[key] = scorePeriod(ctx, key, period);
-        }
-        const ranked = Object.values(periods).sort((a, b) => b.score - a.score);
-        const best = ranked[0] || null;
+        for (const [key, period] of Object.entries(ctx.periods)) periods[key] = scorePeriod(ctx, key, period);
+        const twilights = ctx.sunEvents.map(e => scoreTwilight(ctx, e));
+        const best = [...Object.values(periods), ...twilights].sort((a, b) => b.score - a.score)[0] || null;
         const score = best ? best.score : 1;
 
         const general = [phaseNote];
         if (species.lunar.sensitivity < 0.5) {
-            general.push({ text: `The moon matters less for ${species.name}; conditions count more`, kind: 'info' });
+            general.push({ text: `The moon phase matters less for ${species.name}; sunrise, sunset and conditions count more`, kind: 'info' });
         }
         if (!ctx.weather) general.push({ text: 'No weather for this date, so the rating leaves it out', kind: 'info' });
 
-        return { score, label: labelFor(score), stars: starsFor(score), best, periods, general };
+        return { score, label: labelFor(score), stars: starsFor(score), best, periods, twilights, general };
     }
 
     /**

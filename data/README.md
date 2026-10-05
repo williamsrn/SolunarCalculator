@@ -62,12 +62,13 @@ JSON mistake.
 
 | Field | Range | Meaning |
 |---|---|---|
-| `sensitivity` | 0–1 | How much the moon matters at all. 1 = full solunar effect; 0 = the moon is ignored and only conditions count. |
+| `sensitivity` | 0–1 | How much the moon **phase** (new/full vs. quarter) matters. 1 = its full share of the timing score; 0 = phase ignored. Sunrise/sunset and the solunar periods count for every species; the share a species doesn't use goes to them, so every species can reach the full range. |
 | `newMoonWeight` | 0–1 | Strength of the boost near a new moon. |
 | `fullMoonWeight` | 0–1 | Strength of the boost near a full moon. |
-| `majorWeight` | 0–1 | Value of major periods (moon overhead/underfoot, ~2 hours). |
-| `minorWeight` | 0–1 | Value of minor periods (moonrise/moonset, ~1 hour). |
-| `fullMoonNightFeeding` | 0–1 | How strongly bright full-moon nights shift feeding to night (raising night periods and lowering the next day's). 0 = no shift. |
+| `majorWeight` | 0–1 | Value of major periods (moon overhead/underfoot, ~2 hours). Set a little below `minorWeight`: no data favour majors (0.8 for muskie, 0.9 for most). |
+| `minorWeight` | 0–1 | Value of minor periods (moonrise/moonset, ~1 hour). 1.0 for every species. |
+| `riseSetOffsetMin` | 0–120 (optional, default 0) | Moves minor windows: moonrise windows this many minutes before moonrise, moonset windows after moonset (muskie 30, from Joe Bucher). |
+| `fullMoonNightFeeding` | −1 to 1 | Moonlight in full darkness, counted only while the moon is up and scaled by its brightness, the cloud and the water clarity. Positive: night hunters that see well by moonlight (muskie 0.8, walleye 0.4, bass 0.2–0.3). Negative: bright nights put fish off (brown trout −0.4, catfish −0.1 to −0.2). 0: daytime feeders. No next-day penalty. |
 
 ### `pressure`: barometer
 
@@ -128,7 +129,7 @@ species without `phases` uses the generic list in `defaults`.
 |---|---|
 | `conditions` | Text tips shown under "Where to Look" when they apply today: `sun`, `wind`, `front`, `rain`, `night`, `lowOxygen`, `clarity`. |
 | `turnover.effect` | How turnover affects the species: `full` (default), `twoThirds`, `half`, `none`, `positive` (trout that spawn during turnover) or `scatterThenBreakout` (stripers: scattered, then a strong bite after). |
-| `spawnMoonBonus` | `{ "phase": "Spawn", "daysBefore": 4, "daysAfter": 3, "bonus": 1.15 }`: rating bonus around the full moon while in that phase (bluegill, redear). |
+| `spawnMoonBonus` | `{ "phase": "Spawn", "daysBefore": 4, "daysAfter": 3, "bonus": 1.15, "newMoonBonus": 1.075 }`: rating bonus around the full moon while in that phase (bluegill, redear, largemouth); optional `newMoonBonus` for a second window around the new moon (redear). |
 | `releaseWarningF` | Shows a catch-and-release mortality warning at or above this water temperature (muskie, stripers). |
 | `forage` | Tips for lakes that hold a forage fish, keyed by `cisco`, `gizzard_shad`, `rainbow_smelt` or `alewife`: `{ "cisco": "In cisco lakes the biggest muskies…" }`. A phase can carry its own `forage` object for that season; the phase tip is used first. Shown when the lake's fish surveys (data/fish) list that forage. |
 
@@ -137,26 +138,29 @@ species without `phases` uses the generic list in `defaults`.
 The full explanation, with every number and a worked example, is in
 `docs/HOW_THE_RATING_WORKS.md`. In short:
 
-Each solunar period (zenith, nadir, moonrise, moonset) gets its own score. The
-best one becomes the day rating.
+Each solunar period (zenith, nadir, moonrise, moonset), dawn and dusk gets its own
+score. The best one becomes the day rating.
 
-1. **Solunar score (1–10):** moon phase (closeness to new/full, weighted by
-   `newMoonWeight`/`fullMoonWeight`) plus the period itself (`majorWeight` or
-   `minorWeight`), boosted when the period lands near sunrise or sunset. It is
-   then pulled toward the middle for species with low `lunar.sensitivity`.
+1. **Solunar timing score (1–10)** from three parts: closeness to sunrise or sunset
+   (the strongest, for every species; dusk slightly ahead of dawn), being inside a
+   solunar period (`majorWeight` or `minorWeight`), and the moon phase (closeness to
+   new/full, weighted by `newMoonWeight`/`fullMoonWeight` and scaled by
+   `lunar.sensitivity`).
 2. **Conditions multiply it:** pressure, wind, light (cloud × sun height), the
    night bite (`light.night` / phase `night`, scaled by lake clarity and how sunny
-   the day was), heavy rain, the full-moon night shift, the seasonal phase's
+   the day was), moonlight (moon up, `lunar.fullMoonNightFeeding`), heavy rain, the seasonal phase's
    `activity`, lake turnover (from
    `js/turnover.js`, scaled by the lake's trophic state and `turnover.effect`),
    the spawning moon bonus and oxygen each multiply the score (a bit up or down).
-   The combined effect is capped at ×0.4 to ×1.6.
-3. **Hard stops:** water at or above `lethalMax`, or oxygen far below
-   `minMgL`, drop the rating to 1.
+   Penalties count in full; boosts are tempered (the biggest in full, the next ones
+   less). The combined effect is capped at ×0.4 to ×1.6, and high scores are
+   compressed so 9s and 10s stay rare.
+3. **Hard stops:** water at or above `lethalMax` in a lake with no cool deep water,
+   or oxygen far below `minMgL`, drop the rating to 0 (no stars).
 
 The "Bite by hour" chart scores every clock hour the same way: an hour inside a
 solunar period scores like the period, the score fades over the hour after a
-window ends, dawn and dusk add a little on their own, and each hour uses its own
+window ends, dawn and dusk count fully on their own, and each hour uses its own
 weather. The species settings above apply to every hour.
 
 The weights that turn these into a score (for example, how much of the solunar

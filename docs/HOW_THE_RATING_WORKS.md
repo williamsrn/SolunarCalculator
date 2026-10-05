@@ -1,5 +1,10 @@
 # How the rating works
 
+> **Out of date (2026-10-05):** the rating is being reworked and calibrated (v1.13; see
+> `docs/PROJECT_STATE.md` §6). The timing score now has sunrise/sunset, period and moon
+> phase parts; boosts are tempered; high scores are compressed; moonlight counts only with
+> the moon up. This page will be rewritten when the numbers are final.
+
 This page explains, in plain terms, how Solunar Tactical turns the moon, sun, weather,
 water and the target species into the day rating, the "Bite by hour" chart and the
 "Where to Look" advice. Every number here comes from the code; the file that holds it is

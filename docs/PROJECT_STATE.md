@@ -115,40 +115,55 @@ seasonal patterns of the target species.
 - **Licenses:** all four LAGOS modules are CC BY 4.0; MidFish is CC0. Minnesota DNR data
   allows summaries only, so ask before commercial use.
 
-## 6. Open questions for the user (asked, not answered yet)
+## 6. In progress: rating calibration (v1.13, not released)
 
-1. **Rating jump when a water temperature is entered** (Geneva, muskie, Oct 3: 5.4 without
-   a temperature → 8.0 at 65°F, best period the 7:17 PM nadir after dusk). Two causes:
-   - Without a temperature the season is unknown, so there's no season multiplier and the
-     muskie default night value 0.9 applies.
-   - Early fall then stacks activity 1.25 × night 1.25 (×1.56, near the ×1.6 cap). Both
-     reflect the same fall feed.
+The rating was far too generous at the top (v1.11: muskie 55 days a year at 8+, 23 at 10
+on 151 lakes, 2022-2024) and is being reworked against targets agreed with the user, with a
+simulation over many lakes. Everything: `docs/plans/RATING_CALIBRATION_SIM.md`; results in
+`docs/calibration/` (committed) and `build/sim/runs/` (this machine only; never delete
+`build/sim/wx_*.json`, the cached weather).
 
-   Options:
-   - **(a)** Estimate the water temperature when none is entered (recent air temperatures),
-     so both cases use the same season.
-   - **(b)** Soften stacking, e.g. count only part of the night bonus when the phase
-     activity is already above 1.
-   - **(c)** Lower the early fall night value.
+- **Targets** (open-water days per year, one lake, one species): 10: 1-3 (more in a great
+  year); 9.5-9.9: 3-6; 9-9.5: 8-12; 8-9: 15-25; ½★ a few; 1★ about 5-10; 0★ only hard
+  stops. Anchors: perfect timing with ordinary weather about 7.75; with the best season
+  about 8.4. A 10 needs nearly everything: front, twilight, minor, good moon.
+- **Done so far (draft1, draft2):**
+  - Boosts tempered by rank, penalties in full; top compression above 5; smaller season
+    boost; setting for raising cold-water lows (`SEASON_LOW_SHARE`).
+  - Hard stops score 0 (no stars), and lethal surface water isn't a hard stop where the
+    lake has cool deep water (`Turnover.coolRefuge`).
+  - Water temperature estimate from air temperatures (`js/watertemp.js`; hot-climate
+    ceiling), used by the simulation; **not yet shown or used in the app** (needs a
+    longer weather fetch). Spring phases only move forward (fixes "Spawn" in July).
+  - **Moon (draft2, from `reference_only/research/research-moon*.md`):** the timing score
+    is sunrise/sunset + period + moon phase; only the phase is scaled by
+    `lunar.sensitivity`, so every species reaches the full range; minors 1.0, majors 0.9
+    (muskie 0.8); muskie windows 30 min before moonrise / after moonset (Bucher); dawn and
+    dusk count on their own; moonlight only while the moon is up (positive for muskie,
+    walleye, bass; negative for trout, catfish; no next-day penalty); largemouth new = full,
+    largemouth spawn moon, redear new-moon window.
+- **Next:** the separate chat runs Job A (label `draft2-fit`, baseline `draft1`); the main
+  chat tunes with `tools/rating_fit.mjs`; then Job B on all lakes; then update
+  `docs/HOW_THE_RATING_WORKS.md` (out of date until then) and release as v1.13.
+- **User decisions made:** the moon always matters (minors slightly above majors,
+  especially muskie); cold open-water days raised a bit; thunderstorms are a bold warning
+  only ("Don't become a Darwinian statistic!"), no score drop; per-species pressure effect
+  likely relates to swim-bladder type (use as a check when setting front sensitivity).
 
-   Recommended: (a) together with the weather work, and maybe (b).
-2. **Weather story (step 4):** front sensitivity values (table 1d); thunderstorms as a
-   warning only or also a score drop; build all at once or fronts first. See
-   `docs/plans/WEATHER_STORY_PLAN.md`.
-3. **Readable font (asked in v1.6, never answered):** the user said the text "mushes
-   together". The cause is Orbitron, the wide display font used for labels, time windows,
-   buttons and scores (14 CSS rules use `var(--font-heading)`). The mockup kept Orbitron
-   for the logo, card titles and the big rating number, and used **Atkinson Hyperlegible
-   Next** (Google Fonts, designed for low vision; weights 400/600/700) for everything else
-   (`--font-body`, `.data-value`, `.data-label`, `.data-window`, `.period-score`, labels,
-   buttons), with small labels a bit larger. It looked much clearer. Apply it if the user
-   agrees.
+### Still open
+1. **Weather story (step 4):** front sensitivity values (table 1d) and scope. See
+   `docs/plans/WEATHER_STORY_PLAN.md`. Thunderstorms decided (warning only).
+2. **Readable font (asked in v1.6, never answered):** Orbitron "mushes together"; mockup
+   uses **Atkinson Hyperlegible Next** for everything but the logo, card titles and the big
+   rating number. Apply if the user agrees.
+3. **Bucher ideas not used yet** (low confidence): wider windows at new moon, shorter and
+   stronger at full moon; "moon down beats moon up" (contradicted by the muskie catch data).
 
 ## 7. What's next (in rough order)
 
-1. **Weather history and outlook** (fronts, streaks, cold snaps, rain, persistent wind,
-   forecast confidence): `docs/plans/WEATHER_STORY_PLAN.md`. Waiting on the answers in §6.
-2. **Estimated water temperature** when none is entered (§6.1a).
+1. **Rating calibration** (§6), then show the estimated water temperature in the app.
+2. **Weather history and outlook** (fronts, streaks, cold snaps, rain, persistent wind,
+   forecast confidence): `docs/plans/WEATHER_STORY_PLAN.md`.
 3. ~~**All lakes**~~ (done in v1.12; `docs/plans/ALL_LAKES_BUILD.md`). Open choices:
    unnamed lakes ≥ 10 acres (`--include all10`). Decided: keep tailings/waste ponds; no
    Git LFS (repo ~35 MB; GitHub recommends under 1 GB, and Pages can't serve LFS files).

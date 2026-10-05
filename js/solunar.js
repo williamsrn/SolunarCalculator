@@ -158,5 +158,19 @@ const Solunar = (() => {
         return sunAltitude(new Astronomy.Observer(lat, lon, 0), date);
     }
 
-    return { PERIODS, computeDay, sunHeight };
+    // Moonlight at a place and time, 0-1: 0 with the moon below the horizon; a full moon
+    // MOON_FULL_ALT or more above it gives 1. Brightness falls much faster than the lit
+    // fraction (a quarter moon gives about a tenth of full moonlight), hence the power.
+    const MOON_BRIGHTNESS_POWER = 3.3, MOON_FULL_ALT = 30;
+    function moonLight(lat, lon, date) {
+        const observer = new Astronomy.Observer(lat, lon, 0);
+        const equ = Astronomy.Equator('Moon', date, observer, true, true);
+        const altitude = Astronomy.Horizon(date, observer, equ.ra, equ.dec, 'normal').altitude;
+        if (altitude <= 0) return 0;
+        const lit = Astronomy.Illumination('Moon', date).phase_fraction;
+        const height = Math.min(Math.sin(altitude * Math.PI / 180) / Math.sin(MOON_FULL_ALT * Math.PI / 180), 1);
+        return Math.pow(lit, MOON_BRIGHTNESS_POWER) * height;
+    }
+
+    return { PERIODS, computeDay, sunHeight, moonLight };
 })();

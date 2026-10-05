@@ -239,14 +239,18 @@ for (const spec of lakes) {
                 const seasonPhase = app.Species.phaseFor(sp, surfaceF, layers.season, layers.phase === 'turnover', d.est && d.est.seasonPeakF);
                 const r = app.Scoring.scoreDay({ species: sp, solunar: d.solunar, day: d.day, tz, weather: d.weather,
                     waterTempF: surfaceF, oxygen: null, seasonPhase, turnover: app.Turnover.factor(layers, sp, trophic),
-                    sunAltitude: x => app.Solunar.sunHeight(spec.lat, spec.lon, x), clarityFt,
+                    sunAltitude: x => app.Solunar.sunHeight(spec.lat, spec.lon, x),
+                    moonLight: app.Solunar.moonLight ? x => app.Solunar.moonLight(spec.lat, spec.lon, x) : null, clarityFt,
                     coolRefuge: app.Turnover.coolRefuge ? app.Turnover.coolRefuge(layers, trophic) : false });
                 const ice = surfaceF != null && surfaceF <= ICE_WATER_F;
                 if (dump && version === label) {
-                    // [date, water °F, phase, ice, [[moon phase 0-1, period 0-1, [[type, mult, activity]...]]...]]
+                    // [date, water °F, phase, ice, candidates]: each candidate (period, dawn, dusk) is
+                    // [twilight 0-1, period 0-1, moon phase 0-1, [[type, mult, activity]...]]; a type
+                    // ending in "!" is a hard stop
+                    const candidates = [...Object.values(r.periods), ...(r.twilights || [])];
                     dumpDays.push([d.dateStr, surfaceF == null ? null : +surfaceF.toFixed(1), seasonPhase ? seasonPhase.name : null, ice ? 1 : 0,
-                        Object.values(r.periods).map(p => [+(p.parts ? p.parts.phase : 0).toFixed(4), +(p.parts ? p.parts.period : 0).toFixed(4),
-                            p.factors.map(f => [f.kind === 'veto' ? `${f.type}!` : f.type, +f.mult.toFixed(4), f.activity ?? null])])]);
+                        candidates.map(c => [+c.parts.twilight.toFixed(4), +c.parts.period.toFixed(4), +c.parts.phase.toFixed(4),
+                            c.factors.map(f => [f.kind === 'veto' ? `${f.type}!` : f.type, +f.mult.toFixed(4), f.activity ?? null])])]);
                 }
                 if (ice) { iceDays++; iceSum += r.score; continue; }
                 sum += r.score; openDays++;

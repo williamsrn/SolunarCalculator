@@ -528,6 +528,7 @@ document.addEventListener('DOMContentLoaded', () => {
             seasonPhase,
             turnover,
             sunAltitude: date => Solunar.sunHeight(state.lat, state.lon, date),
+            moonLight: date => Solunar.moonLight(state.lat, state.lon, date),
             clarityFt: lakeClarityFt(),
             coolRefuge: Turnover.coolRefuge(layers, effectiveTrophic()),
         };
@@ -799,7 +800,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // When every period hits a hard stop there's no meaningful "best"
         const best = rating.best && !rating.best.vetoed ? rating.best : null;
         const shown = best || rating.best; // its reasons still explain the rating
-        valText('val-rating-best', best ? `Best period: ${best.name} at ${time(best.center)}`
+        valText('val-rating-best', best ? `Best time: ${best.name} at ${time(best.center)}`
             : rating.best ? 'Every period is ruled out by water conditions' : 'No solunar periods this day');
 
         // Why: phase, the best period's sun alignment, then conditions, worst problems first
