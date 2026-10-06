@@ -14,7 +14,7 @@ const WaterTemp = (() => {
     const ICE_F = 33;
     // Hot climates: evaporation and mixing hold the surface down (Texas reservoirs peak near
     // 88-90°F, Lake Mead near 84°F), so above HOT_KNEE_F the estimate rises at HOT_SLOPE
-    const HOT_KNEE_F = 82, HOT_SLOPE = 0.5;
+    const HOT_KNEE_F = 82, HOT_SLOPE = 0.3;
     const MIN_DAYS = 21;            // fewer days of air temperatures than this: no estimate
     const TREND_DAYS = 7, TREND_F = 1; // change over a week that counts as warming / cooling
 

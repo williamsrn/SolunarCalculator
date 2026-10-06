@@ -5,6 +5,8 @@
 //
 //   node tools/rating_fit.mjs <run label> [settings.json]   one setting set, full table
 //   node tools/rating_fit.mjs <run label> --grid            search; prints the best few
+//   node tools/rating_fit.mjs <run label> --calibrate [settings.json]
+//        fits a piecewise curve (knots) to the targets from the pooled days of every species
 //
 // The math here mirrors js/scoring.js (timing shares, combine, finalScore, season factor).
 // Check: with the code's settings (CODE below) it must reproduce the run's results.csv;
@@ -27,9 +29,13 @@ const BEST_SEASON_ACTIVITY = 1.25, BEST_SEASON_TARGET = 8.4; // ...with the best
 // The settings in js/scoring.js today (update with the code)
 const CODE = {
     shares: { twilight: 0.40, period: 0.25, phase: 0.35 },
-    boostWeights: [1, 0.8, 0.65, 0.5], seasonBoostShare: 0.7, seasonLowShare: 1,
+    // How a species with lunar.sensitivity < 1 uses the moon-phase share it doesn't need:
+    // 'redistribute' (give it to twilight and periods) or 'fill' (the phase part counts
+    // sensitivity x phase + (1 - sensitivity) x phaseNeutral: the moon neither helps nor hurts)
+    timingMode: 'redistribute', phaseNeutral: 0.35,
+    boostWeights: [1, 0.9, 0.8, 0.7], seasonBoostShare: 0.2, seasonLowShare: 0.6,
     envMin: 0.4, envMax: 1.6,
-    curve: { start: 5, scale: 14, ceiling: 14.17 },
+    curve: { knots: [[3.226, 1], [3.772, 1.5], [4.374, 2.5], [10, 7.75], [10.05, 8], [10.779, 9], [11.552, 9.5], [12.32, 9.95], [12.62, 10]] },
 };
 
 const [label, second] = process.argv.slice(2);
@@ -58,6 +64,17 @@ for (const line of gunzipSync(readFileSync(dumpPath)).toString('utf8').split('\n
 const SEASON = TYPES.indexOf('season');
 
 // --- the rating math (mirrors js/scoring.js) ---
+function timingOf(c, sens, cfg, species) {
+    if (cfg.sensitivity && species && cfg.sensitivity[species] != null) sens = cfg.sensitivity[species];
+    const sh = cfg.shares;
+    if (cfg.timingMode === 'fill') {
+        const phase = sens * c.ph + (1 - sens) * cfg.phaseNeutral;
+        return 1 + 9 * (sh.twilight * c.tw + sh.period * c.pe + sh.phase * phase);
+    }
+    const w = sharesFor(sens, sh);
+    return 1 + 9 * (w.twilight * c.tw + w.period * c.pe + w.phase * c.ph);
+}
+
 function sharesFor(sens, shares) {
     const phase = shares.phase * sens;
     const spare = shares.phase - phase;
@@ -80,6 +97,14 @@ function env(c, cfg) {
 }
 
 function finalScore(raw, c) {
+    if (c.knots) { // piecewise linear through [raw, score] points; identity below the first
+        const k = c.knots;
+        if (raw <= k[0][0]) return 1;
+        for (let i = 1; i < k.length; i++) {
+            if (raw <= k[i][0]) return Math.min(Math.max(k[i - 1][1] + (k[i][1] - k[i - 1][1]) * (raw - k[i - 1][0]) / (k[i][0] - k[i - 1][0]), 1), 10);
+        }
+        return 10;
+    }
     const bent = raw <= c.start ? raw : c.start + (c.ceiling - c.start) * (1 - Math.exp(-(raw - c.start) / c.scale));
     return Math.min(Math.max(bent, 1), 10);
 }
@@ -88,13 +113,12 @@ function finalScore(raw, c) {
 function evaluate(cfg) {
     const bySpecies = {};
     for (const s of series) {
-        const w = sharesFor(s.sens, cfg.shares);
         const counts = Object.fromEntries(BANDS.map(([k]) => [k, 0]));
         for (const d of s.days) {
             if (d.ice) continue;
             let score = d.cands.length ? -1 : 1;
             for (const c of d.cands) {
-                const timing = 1 + 9 * (w.twilight * c.tw + w.period * c.pe + w.phase * c.ph);
+                const timing = timingOf(c, s.sens, cfg, s.species);
                 score = Math.max(score, c.veto ? 0 : finalScore(timing * env(c, cfg), cfg.curve));
             }
             for (const [k, test] of BANDS) if (test(score)) counts[k]++;
@@ -158,10 +182,51 @@ const avgRun = (id, k) => { const r = runRows.filter(c => c[col('species')] === 
 const mine = evaluate(CODE);
 let worst = 0;
 for (const id of Object.keys(mine)) for (const k of ['d10', 'd95', 'd9', 'd8', 'one']) worst = Math.max(worst, Math.abs(avgRun(id, k) - mine[id][k]));
-console.log(`Check: the code's settings reproduce ${label}'s results within ${worst.toFixed(2)} days/year ${worst < 0.15 ? '(ok)' : '(MISMATCH: rating_fit.mjs and js/scoring.js differ)'}\n`);
+console.log(`Check: the code's settings reproduce ${label}'s results within ${worst.toFixed(2)} days/year ${worst < 0.15 ? '(ok)' : '(MISMATCH: fine if js/scoring.js changed since this run; for a run made with the current code it means rating_fit.mjs and js/scoring.js differ)'}\n`);
+
+// Day-best raw (timing x conditions) of every open-water day, pooled; -1 for a hard stop
+function pooledRaws(cfg) {
+    const raws = [];
+    let lakeYears = 0;
+    for (const s of series) {
+        lakeYears += s.years;
+        for (const d of s.days) {
+            if (d.ice || !d.cands.length) continue;
+            let best = -1;
+            for (const c of d.cands) if (!c.veto) best = Math.max(best, timingOf(c, s.sens, cfg, s.species) * env(c, cfg));
+            raws.push(best);
+        }
+    }
+    return { raws: raws.filter(v => v >= 0).sort((a, b) => a - b), lakeYears };
+}
+
+// Knots so that, pooled over every lake and species, the bands get the target middles:
+// from the top 2 / 6.5 / 16.5 / 36.5 days a year (10, 9.5, 9, 8), from the bottom 3 / 10.5
+// (½★, 1★); timing 10 in ordinary weather keeps the user's 7.75
+function calibrate(cfg) {
+    const { raws, lakeYears } = pooledRaws(cfg);
+    const top = d => raws[Math.max(0, raws.length - Math.round(d * lakeYears))];
+    const bottom = d => raws[Math.min(raws.length - 1, Math.round(d * lakeYears))];
+    const r10 = top(2), r95 = top(6.5), r9 = top(16.5), r8 = Math.max(top(36.5), PERFECT_TIMING + 0.05);
+    const knots = [[bottom(0.5), 1], [bottom(3), 1.5], [bottom(10.5), 2.5], [PERFECT_TIMING, PERFECT_SCORE], [r8, 8], [r9, 9], [r95, 9.5], [r10, 9.95], [r10 + 0.3, 10]];
+    for (let i = 1; i < knots.length; i++) if (knots[i][0] <= knots[i - 1][0]) knots[i][0] = knots[i - 1][0] + 0.01;
+    return knots.map(([r, v]) => [+r.toFixed(3), v]);
+}
 
 // --- one setting set, or a search ---
-if (second !== '--grid') {
+if (second === '--calibrate') {
+    const extra = process.argv[4] ? JSON.parse(readFileSync(process.argv[4], 'utf8')) : {};
+    for (const mode of ['redistribute', 'fill']) {
+        const cfg = { ...CODE, ...extra, timingMode: extra.timingMode || mode };
+        cfg.curve = { knots: calibrate(cfg) };
+        const r = evaluate(cfg);
+        console.log(`timingMode ${cfg.timingMode}: knots ${JSON.stringify(cfg.curve.knots)}`);
+        console.log(table(r) + `${anchors(cfg)}
+loss ${loss(r).toFixed(3)}
+`);
+        if (extra.timingMode) break;
+    }
+} else if (second !== '--grid') {
     const cfg = second ? { ...CODE, ...JSON.parse(readFileSync(second, 'utf8')) } : CODE;
     if (cfg.anchors) cfg.curve = curveFromAnchors(cfg.anchors.start, cfg.anchors.top) || cfg.curve;
     const r = evaluate(cfg);

@@ -127,7 +127,7 @@
   {"name":"Lake Talquin FL","lat":30.42,"lon":-84.65,"note":"panhandle","species":["largemouth-bass","black-crappie","bluegill","redear-sunfish","channel-catfish"]},
   {"name":"Flaming Gorge Reservoir UT-WY","lat":41,"lon":-109.55,"note":"high-elevation, clear, deep","species":["rainbow-trout","brown-trout","lake-trout","brook-trout","yellow-perch","smallmouth-bass"]},
   {"name":"Lake Powell UT","lat":37.1,"lon":-111.3,"note":"desert reservoir, clear","species":["largemouth-bass","smallmouth-bass","rainbow-trout","yellow-perch","black-crappie","bluegill","channel-catfish"]},
-  {"name":"Lake Mead NV","lat":36.15,"lon":-114.7,"note":"desert, clear, warm","species":["largemouth-bass","smallmouth-bass","rainbow-trout","yellow-perch","black-crappie","bluegill","channel-catfish"]},
+  {"name":"Lake Mead NV","lat":36.15,"lon":-114.7,"note":"desert, clear, warm; LAGOS depth 64 ft is wrong, real max ~532 ft","species":["largemouth-bass","smallmouth-bass","rainbow-trout","yellow-perch","black-crappie","bluegill","channel-catfish"],"maxDepthFt":532},
   {"name":"Lake Havasu AZ","lat":34.45,"lon":-114.35,"note":"desert, warm","species":["largemouth-bass","black-crappie","white-crappie","channel-catfish","bluegill"]},
   {"name":"Elephant Butte NM","lat":33.2,"lon":-107.2,"note":"desert reservoir","species":["walleye","white-bass","channel-catfish","largemouth-bass","black-crappie","northern-pike","yellow-perch"]},
   {"name":"Pueblo Reservoir CO","lat":38.27,"lon":-104.75,"note":"plains reservoir","species":["walleye","white-bass","channel-catfish","largemouth-bass","black-crappie","northern-pike","yellow-perch"]},

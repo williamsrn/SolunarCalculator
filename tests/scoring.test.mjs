@@ -61,8 +61,8 @@ test('dawn and dusk count even without a solunar period', () => {
 test('a new or full moon lifts the whole day, not just the periods', () => {
     const newMoon = Scoring.scoreHours(makeDay('2026-07-15')).hours;
     const quarter = Scoring.scoreHours(makeDay('2026-07-15', { daysFromNew: 7.4, daysFromFull: -7.4 })).hours;
-    assert.ok(newMoon[6].score > quarter[6].score);
-    assert.ok(newMoon[3].score > quarter[3].score);
+    assert.ok(newMoon[6].solunar > quarter[6].solunar);
+    assert.ok(newMoon[3].solunar > quarter[3].solunar);
 });
 
 test('minor periods outweigh majors when the species says so', () => {
@@ -173,9 +173,10 @@ test('night feeders score higher after dark; daytime feeders lower', () => {
     const base = makeDay('2026-07-15');
     const night = h => Scoring.scoreHours(base).hours[h];
     const withNight = n => ({ ...base, species: { ...general, light: { ...general.light, night: n } } });
-    const plain = night(2).score;
-    assert.ok(Scoring.scoreHours(withNight(1.4)).hours[2].score > plain);
-    assert.ok(Scoring.scoreHours(withNight(0.5)).hours[2].score < plain);
+    // Compared on the conditions (env): low night hours sit at the curve's floor score of 1
+    const plain = night(2).env;
+    assert.ok(Scoring.scoreHours(withNight(1.4)).hours[2].env > plain);
+    assert.ok(Scoring.scoreHours(withNight(0.5)).hours[2].env < plain);
     assert.equal(Scoring.scoreHours(withNight(1.4)).hours[12].score, night(12).score, 'daytime unchanged');
     // A phase value wins over the species value
     const phased = { ...withNight(1.4), waterTempF: 70, seasonPhase: { name: 'Summer', activity: 1, night: 0.6 } };

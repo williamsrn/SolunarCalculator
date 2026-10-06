@@ -18,8 +18,8 @@
 //      sun height, daytime), night bite and moonlight (full darkness only), heavy rain,
 //      seasonal phase activity, release warning, spawning moon, turnover, oxygen.
 //      Penalties multiply in full; boosts are tempered by rank (BOOST_WEIGHTS); capped.
-//   3. Top compression (finalScore): above SOFT_START each point counts for less, so 9s
-//      take good weather on a good day and a 10 takes nearly everything.
+//   3. Rating curve (finalScore, CURVE_KNOTS): fitted so the bands come up about as often as
+//      agreed (9s take good weather on a good day, a 10 nearly everything; ½ star rare).
 //   4. Hard stops (kind 'veto'): lethal water with no cool deep water, or oxygen far below
 //      the species' minimum, make the score 0 (no stars).
 // Species settings come from data/species.json; the tuning constants below decide
@@ -40,15 +40,17 @@ const Scoring = (() => {
     const ENV_MAX = 1.6;
     // Boosts overlap (an early-fall night bite is one feed, not two), so they are tempered:
     // the biggest counts in full, the next ones less (weights by rank). Penalties count in full.
-    const BOOST_WEIGHTS = [1, 0.8, 0.65, 0.5];
-    const SEASON_BOOST_SHARE = 0.7; // share of a phase's activity boost (above 1) used
-    const SEASON_LOW_SHARE = 1;     // share of a phase's activity drop (below 1) used (cold water still has a bite)
+    const BOOST_WEIGHTS = [1, 0.9, 0.8, 0.7];
+    const SEASON_BOOST_SHARE = 0.2; // share of a phase's activity boost (above 1) used
+    const SEASON_LOW_SHARE = 0.6;   // share of a phase's activity drop (below 1) used (cold water still has a bite)
     const REFUGE_MULT = 0.75;       // lethal surface water, but the lake has cool deep water: fish hold deep
-    // Top compression: solunar × conditions up to SOFT_START is the score; above it each point
-    // counts for less: f(x) = START + (CEILING - START)(1 - e^(-(x - START) / SCALE)).
-    // Anchors: a perfect period (solunar 10) in ordinary conditions -> 7.75; with the best
-    // season too -> about 8.3; the most conditions allow (10 × 1.6) -> 10.
-    const SOFT_START = 5, SOFT_SCALE = 14, SOFT_CEILING = 14.17;
+    // Rating curve: solunar × conditions (raw) -> score, straight lines between these
+    // [raw, score] points (1 below the first, 10 above the last). Fitted with
+    // tools/rating_fit.mjs --calibrate (draft2-fit: 71 lakes, 2022-2024) so that, over all
+    // lakes and species, the bands come up about as often as the targets. Anchors kept:
+    // perfect timing (10) in ordinary conditions -> 7.75; with the best season about 8.6.
+    const CURVE_KNOTS = [[3.226, 1], [3.772, 1.5], [4.374, 2.5], [10, 7.75], [10.05, 8], [10.779, 9],
+        [11.552, 9.5], [12.32, 9.95], [12.62, 10]];
     const PRESSURE_STEADY = 0.02;   // inHg change in 3 hrs below this counts as steady
     const PRESSURE_FULL = 0.06;     // inHg change in 3 hrs that gives the full effect
     const PRESSURE_FALL_BONUS = 0.25;
@@ -95,11 +97,17 @@ const Scoring = (() => {
         return mult;
     }
 
-    // Solunar score × conditions -> the 1-10 score (top compression above SOFT_START)
+    // Solunar score × conditions -> the 1-10 score along CURVE_KNOTS
     function finalScore(raw) {
-        const bent = raw <= SOFT_START ? raw
-            : SOFT_START + (SOFT_CEILING - SOFT_START) * (1 - Math.exp(-(raw - SOFT_START) / SOFT_SCALE));
-        return clamp(bent, 1, 10);
+        const k = CURVE_KNOTS;
+        if (raw <= k[0][0]) return 1;
+        for (let i = 1; i < k.length; i++) {
+            if (raw <= k[i][0]) {
+                const [x0, y0] = k[i - 1], [x1, y1] = k[i];
+                return clamp(y0 + (y1 - y0) * (raw - x0) / (x1 - x0), 1, 10);
+            }
+        }
+        return 10;
     }
 
     // 1 at the new/full moon, easing to 0 at PHASE_DAYS

@@ -62,11 +62,14 @@ const Turnover = (() => {
         return lat < 0 ? ((doy + 182) % 365) || 365 : doy;
     }
 
-    // 'cooling' from about Aug 1 (Aug 15 in the south) through January; else 'warming'
+    // 'cooling' from about Aug 1 (Aug 15 in the south) through January (through December
+    // below DEEP_SOUTH_LAT, where the spring warm-up and bass pre-spawn start in January)
+    const DEEP_SOUTH_LAT = 32;
     function seasonFromDate(date, lat) {
         const doy = seasonalDay(date, lat);
         const coolingStart = Math.abs(lat) < 36 ? 227 : 213;
-        return doy >= coolingStart || doy <= 31 ? 'cooling' : 'warming';
+        const coolingThroughJanuary = Math.abs(lat) >= DEEP_SOUTH_LAT;
+        return doy >= coolingStart || (coolingThroughJanuary && doy <= 31) ? 'cooling' : 'warming';
     }
 
     function turnoverTempF(lat, maxDepthFt, stratifies) {

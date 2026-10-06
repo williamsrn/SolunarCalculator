@@ -63,11 +63,37 @@ node tools/rating_fit.mjs <label>
   ```
   It takes several minutes.
 
-### Job B: full confirming run (about 1–1.5 hours)
+### Job B: full run (about 2 hours for ~175 lakes)
 
 ```
-node tools/rating_sim.mjs tools/rating_sim_lakes_all.json --label <label> --baseline <baseline>
+node tools/rating_sim.mjs tools/rating_sim_lakes_all.json --label <label> --baseline <baseline> --dump
+node tools/rating_fit.mjs <label>
+node tools/rating_fit.mjs <label> --calibrate > build/sim/runs/<label>/calibrate.txt
 ```
+
+- The second line must print `Check: ... (ok)`. This run is made with the current code, so a
+  `MISMATCH` here is a real problem: stop and report it.
+- The third line takes a few minutes. Report the first block of `calibrate.txt` (the
+  `redistribute` one): its knots and table.
+
+### Round 3 (current): Job B with label `draft3-all`, baseline `draft2-fit`
+
+Before running it, **add about 20 lakes for the thin species** to the end of
+`tools/rating_sim_lakes_all.json` (this once, for this round; keep the file's one-lake-per-line
+layout). Give each one an explicit `species` list. The species with no or almost no lakes so far:
+
+| Species (app id) | Look for |
+|---|---|
+| `flathead-catfish`, `blue-catfish` | Big southern and Midwest reservoirs and river impoundments (e.g. Lake Wheeler AL, Lake Wylie, Kerr, Lake of the Ozarks) |
+| `hybrid-striped-bass`, `striped-bass` | Southern and plains reservoirs stocked with them (e.g. Lake Anna VA, Lake Murray SC, Lake Ray Hubbard TX) |
+| `burbot` | Deep, cold northern lakes (Minnesota, Wisconsin, North Dakota, Lake Champlain) |
+| `sauger` | Big rivers' impoundments (Mississippi, Missouri, Tennessee rivers) |
+| `bullheads`, `common-carp`, `buffalo`, `freshwater-drum` | Shallow, fertile Midwest lakes (Iowa, southern Minnesota, Wisconsin) |
+| `pumpkinseed`, `green-sunfish`, `rock-bass`, `redear-sunfish` | Midwest and eastern natural lakes; redear in the South |
+| `brown-trout`, `brook-trout`, `rainbow-trout`, `lake-trout` | Western and northeastern reservoirs and deep lakes |
+
+Each new lake needs one Open-Meteo download (the first run fetches it). If the daily limit
+stops some, rerun the next day with a new label; don't delete anything.
 
 ### Job C: quick test (about 15 seconds)
 

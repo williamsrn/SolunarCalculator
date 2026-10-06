@@ -15,6 +15,7 @@ test('season: warming in spring and summer, cooling from August through January'
     assert.equal(Turnover.seasonFromDate(noon('2026-08-05'), 43), 'cooling');
     assert.equal(Turnover.seasonFromDate(noon('2026-08-05'), 30), 'warming'); // cooling starts Aug 15 in the south
     assert.equal(Turnover.seasonFromDate(noon('2026-01-20'), 43), 'cooling');
+    assert.equal(Turnover.seasonFromDate(noon('2026-01-20'), 27), 'warming'); // Florida: warming from January
     assert.equal(Turnover.seasonFromDate(noon('2026-10-15'), -35), 'warming'); // southern hemisphere spring
 });
 

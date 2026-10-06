@@ -142,9 +142,32 @@ simulation over many lakes. Everything: `docs/plans/RATING_CALIBRATION_SIM.md`; 
     dusk count on their own; moonlight only while the moon is up (positive for muskie,
     walleye, bass; negative for trout, catfish; no next-day penalty); largemouth new = full,
     largemouth spawn moon, redear new-moon window.
-- **Next:** the separate chat runs Job A (label `draft2-fit`, baseline `draft1`); the main
-  chat tunes with `tools/rating_fit.mjs`; then Job B on all lakes; then update
-  `docs/HOW_THE_RATING_WORKS.md` (out of date until then) and release as v1.13.
+- **draft3 (from the draft2-fit dump, 71 lakes; report `docs/calibration/draft2-fit.md`):**
+  - Rating curve fitted to the targets (`CURVE_KNOTS`, `tools/rating_fit.mjs --calibrate`),
+    boosts tempered 1/0.9/0.8/0.7, season boost share 0.2, season lows count 60%.
+  - Moon sensitivity raised (the moon always matters): pike 0.8, crappie 0.8, bluegill and
+    catfish 0.7, perch and trout 0.6, every other species at least 0.6. Low values had
+    handed their spare share to twilight and periods, over-rating pike/perch/bluegill/catfish.
+  - Muskie pre-spawn 1.1 (active; southern early-spring fishing) and winter 0.65; smallmouth
+    winter 0.7 (bite to ~43°F).
+  - Water estimate hot-climate slope 0.3 (desert lakes were 90-94°F); south of 32°N the
+    season turns "warming" in January (Florida pre-spawn); Lake Mead's real depth in the
+    lake lists (LAGOS says 64 ft).
+  - Checked and fine: bluegill "Spawn" in July (repeat spawns), fall-spawning trout
+    "Pre-spawn" in fall.
+- **Muskie pre-spawn research done** (`reference_only/research/research-muskie-prespawn.md`):
+  keep pre-spawn 1.1 (about 0.6 would suit closed northern lakes below 45°F); southern
+  reservoirs can read "Spawn" weeks early (consider a date gate for spawn phases); closed
+  seasons should come from per-jurisdiction rules (data ready in `muskie-seasons.json`), not
+  phases; little or no moon weighting in the winter, pre-spawn and spawn phases. Not applied yet.
+- **Research methods:** `docs/plans/RESEARCH_METHODS.md` (from a research chat): how to stay
+  under the session web-search cap.
+- **Next:** the separate chat runs round 3 (Job B, label `draft3-all`, baseline
+  `draft2-fit`, all lakes plus ~20 for thin species); research briefs
+  `docs/plans/RESEARCH_PHASE_ACTIVITY.md`, `docs/plans/RESEARCH_WIND.md` and
+  `docs/plans/RESEARCH_MOON_REMAINING.md` run in other
+  chats. Then re-fit, update `docs/HOW_THE_RATING_WORKS.md` (out of date until then) and
+  release as v1.13.
 - **User decisions made:** the moon always matters (minors slightly above majors,
   especially muskie); cold open-water days raised a bit; thunderstorms are a bold warning
   only ("Don't become a Darwinian statistic!"), no score drop; per-species pressure effect
