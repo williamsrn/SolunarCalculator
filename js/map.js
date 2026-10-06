@@ -85,5 +85,13 @@ const MapPicker = (() => {
         }).addTo(map);
     }
 
-    return { init, show, showLakeOutline };
+    // Re-measure after the map's container was hidden (Leaflet lays out at zero size), and
+    // keep the pin in view
+    function refresh() {
+        if (!map) return;
+        map.invalidateSize();
+        if (marker) map.setView(marker.getLatLng(), Math.max(map.getZoom(), FOCUS_ZOOM));
+    }
+
+    return { init, show, showLakeOutline, refresh };
 })();

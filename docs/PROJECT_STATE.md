@@ -41,8 +41,21 @@ seasonal patterns of the target species.
 - **Docs:** keep this file, `docs/PROJECT_NOTES.md` and `docs/HOW_THE_RATING_WORKS.md`
   current; the user compacts chats often.
 
-## 3. What the app does now (v1.12)
+## 3. What the app does now (v1.12; layout reworked for v1.13)
 
+- **Layout (v1.13, in progress):**
+  - **Setup bar** at the top: location (a button showing the place; "Change" opens the map,
+    search, saved spots, GPS and coordinates, and it opens by itself when GPS fails), date,
+    species and **surface water temperature**.
+  - **Hero:** the day rating, stars, best time, the hourly bite chart and the reasons
+    (biggest effects first, 5 shown, "Show all").
+  - **Tabs:** Where to Look (with species traits and fish in this lake), Timing (periods,
+    sun, twilight, moon), Weather, Lake (lake data, samples, trophic state, layers, oxygen),
+    My Log (the angler's readings: max depth, oxygen, turnover temp, thermocline, temps at
+    depth, notes, spot log). The open tab is kept in the address (#lake) and on the device.
+  - Side by side (hero left, tabs right) from 1000 px wide; stacked below that.
+  - Fonts: Orbitron only for the logo, card titles and the big score; **Atkinson Hyperlegible
+    Next** for everything else. About and References pages: next steps.
 - **Target Area:**
   - Pick a location by GPS, map pin, search or coordinates; editable name.
   - Saved spots, each with a reading log. New in v1.11: when you save a pin on a lake that
@@ -178,9 +191,7 @@ simulation over many lakes. Everything: `docs/plans/RATING_CALIBRATION_SIM.md`; 
 ### Still open
 1. **Weather story (step 4):** front sensitivity values (table 1d) and scope. See
    `docs/plans/WEATHER_STORY_PLAN.md`. Thunderstorms decided (warning only).
-2. **Readable font (asked in v1.6, never answered):** Orbitron "mushes together"; mockup
-   uses **Atkinson Hyperlegible Next** for everything but the logo, card titles and the big
-   rating number. Apply if the user agrees.
+2. ~~**Readable font**~~: applied with the v1.13 layout.
 3. **Bucher ideas not used yet** (low confidence): wider windows at new moon, shorter and
    stronger at full moon; "moon down beats moon up" (contradicted by the muskie catch data).
 
@@ -192,7 +203,8 @@ simulation over many lakes. Everything: `docs/plans/RATING_CALIBRATION_SIM.md`; 
 3. ~~**All lakes**~~ (done in v1.12; `docs/plans/ALL_LAKES_BUILD.md`). Open choices:
    unnamed lakes ≥ 10 acres (`--include all10`). Decided: keep tailings/waste ponds; no
    Git LFS (repo ~35 MB; GitHub recommends under 1 GB, and Pages can't serve LFS files).
-4. **Readable font** (§6.3), a quick change.
+4. ~~**Readable font**~~ (done in the v1.13 layout). Next UI steps: About page, References
+   page (from `reference_only/research/source-inventory/sources.csv`), trip planner.
 5. **Tooltips/glossary:** a tappable ⓘ for TSI, thermocline, turnover, catch rate,
    percentile, major/minor.
 6. **Trip planner:** a date range showing each day's rating, best hours and moon.

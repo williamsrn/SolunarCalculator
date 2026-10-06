@@ -3,12 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Solunar Tactical | Major Periods Calculator</title>
-    <meta name="description" content="Calculate peak solunar major periods for hunting and fishing.">
-    <!-- Google Fonts for Tactical / Modern feel -->
+    <title>Solunar Tactical | Fishing Forecast</title>
+    <meta name="description" content="Fishing forecast for your lake and target species: moon and sun timing, weather, water temperature and seasonal patterns, rated hour by hour.">
+    <!-- Fonts: Orbitron for the logo, card titles and the big score; Atkinson Hyperlegible Next
+         (designed for legibility) for everything else -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
     <!-- Leaflet (pinned) map styles -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
           integrity="sha384-c6Rcwz4e4CITMbu/NBmnNS8yN2sC3cUElMEMfP3vqqKFp7GOYaaBBCqmaWBjmkjb"
@@ -17,25 +18,53 @@
 </head>
 <body>
     <div class="app-container">
-        <header>
-            <h1 class="logo">SOLUNAR<span class="accent">TACTICAL</span><span class="powered-by-tag">Powered by &micro;Tec LLC</span></h1>
-            <p class="subtitle">Major Periods Calculator</p>
+        <header class="top-bar">
+            <div class="brand">
+                <h1 class="logo">SOLUNAR<span class="accent">TACTICAL</span><span class="powered-by-tag">Powered by &micro;Tec LLC</span></h1>
+                <p class="subtitle">Fishing forecast: moon, sun, weather and water</p>
+            </div>
+            <nav class="top-links" aria-label="Pages">
+                <a href="about.html">About</a>
+                <a href="references.html">References</a>
+            </nav>
         </header>
 
-        <main>
-            <!-- Location Section -->
-            <section class="card location-card">
-                <div class="card-header">
-                    <h2><span class="icon">📍</span> TARGET AREA</h2>
-                    <button id="btn-geolocate" class="btn-icon" title="Use Current GPS Location">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="3"></circle></svg>
-                    </button>
-                </div>
+        <!-- Setup bar: everything that drives the rating -->
+        <section class="card setup-bar" aria-label="Location, date, species and water temperature">
+            <div class="input-group setup-loc">
+                <label id="loc-btn-label">LOCATION</label>
+                <button type="button" id="btn-loc" class="loc-btn" aria-expanded="false" aria-controls="loc-panel" aria-labelledby="loc-btn-label loc-summary">
+                    <span class="loc-summary" id="loc-summary"><span id="loc-summary-name">Finding your location…</span> <span class="loc-summary-region" id="loc-summary-region"></span></span>
+                    <span class="loc-change" id="loc-change">Change ▾</span>
+                </button>
+            </div>
+            <div class="input-group setup-date">
+                <label for="input-date">DATE</label>
+                <input type="date" id="input-date">
+            </div>
+            <div class="input-group setup-species">
+                <label for="select-species">SPECIES</label>
+                <select id="select-species">
+                    <option value="general">General (all species)</option>
+                </select>
+            </div>
+            <div class="input-group setup-water">
+                <label for="input-water-temp">WATER TEMP °F</label>
+                <input type="number" id="input-water-temp" step="0.5" min="32" max="105" placeholder="e.g. 68">
+                <div class="field-hint">Surface, from sonar or a thermometer</div>
+            </div>
 
+            <!-- Location picker: opens with "Change" (and on first visit until a location is set) -->
+            <div class="loc-panel" id="loc-panel" hidden>
                 <div class="location-display" id="location-display">
-                    <div class="coords">
-                        <span class="coord-label">LAT</span> <span id="val-lat">--.----</span>
-                        <span class="coord-label">LON</span> <span id="val-lon">---.----</span>
+                    <div class="location-head">
+                        <div class="coords">
+                            <span class="coord-label">LAT</span> <span id="val-lat">--.----</span>
+                            <span class="coord-label">LON</span> <span id="val-lon">---.----</span>
+                        </div>
+                        <button id="btn-geolocate" class="btn-icon" title="Use Current GPS Location" aria-label="Use current GPS location">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="3"></circle></svg>
+                        </button>
                     </div>
                     <div class="location-name-row">
                         <input type="text" id="input-loc-name" class="name-input" maxlength="80"
@@ -66,86 +95,119 @@
                     </div>
                 </div>
 
-                <!-- Fallback Inputs -->
+                <!-- Search and coordinates -->
                 <div class="fallback-inputs">
                     <div class="input-group">
-                        <label for="input-city">SEARCH REGION</label>
+                        <label for="input-city">SEARCH</label>
                         <div class="search-row">
-                            <input type="text" id="input-city" placeholder="City, Zip Code or Lake">
+                            <input type="text" id="input-city" placeholder="City, zip code or lake">
                             <button id="btn-search-city" class="btn-primary">SEARCH</button>
                         </div>
                         <ul id="search-results" class="search-results" hidden></ul>
                     </div>
                     <div class="input-group-row">
                         <div class="input-group">
-                            <label for="input-manual-lat">MANUAL LAT</label>
+                            <label for="input-manual-lat">LATITUDE</label>
                             <input type="number" id="input-manual-lat" step="0.0001" placeholder="e.g. 35.1234">
                         </div>
                         <div class="input-group">
-                            <label for="input-manual-lon">MANUAL LON</label>
+                            <label for="input-manual-lon">LONGITUDE</label>
                             <input type="number" id="input-manual-lon" step="0.0001" placeholder="e.g. -80.1234">
                         </div>
                         <button id="btn-apply-manual" class="btn-primary btn-inline">SET</button>
                     </div>
                 </div>
-                <div id="error-message" class="error-msg" style="display: none;"></div>
-            </section>
+                <button type="button" class="btn-primary loc-done" id="btn-loc-done">DONE</button>
+            </div>
+            <div id="error-message" class="error-msg" style="display: none;"></div>
+        </section>
 
-            <!-- Parameters Section -->
-            <section class="card params-card">
-                <div class="card-header">
-                    <h2><span class="icon">📅</span> MISSION</h2>
-                </div>
-                <div class="mission-inputs">
-                    <div class="input-group">
-                        <label for="input-date">DATE</label>
-                        <input type="date" id="input-date">
-                    </div>
-                    <div class="input-group">
-                        <label for="select-species">TARGET SPECIES</label>
-                        <select id="select-species">
-                            <option value="general">General (all species)</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="species-info" id="species-info">
-                    <div class="species-traits" id="species-traits"></div>
-                    <div class="species-notes" id="species-notes"></div>
-                </div>
-                <div class="species-warning" id="species-warning" hidden></div>
-            </section>
-
-            <!-- Results Dashboard -->
-            <section class="card results-card">
-                <div class="card-header">
-                    <h2><span class="icon">🌕</span> SOLUNAR ACTIVITY</h2>
-                </div>
-                <p class="tz-note" id="val-tz">Times shown in your local time zone</p>
-
-                <div class="dashboard">
-                    <div class="rating-display">
-                        <div class="data-label" id="val-rating-title">DAY RATING</div>
+        <main class="main-grid">
+            <!-- Hero: the answer -->
+            <section class="card hero-card results-card" aria-label="Day rating">
+                <div class="rating-display">
+                    <div class="data-label" id="val-rating-title">DAY RATING</div>
+                    <div class="rating-row">
                         <div class="rating-score"><span id="val-rating-score">--</span><span class="rating-max"> / 10</span></div>
-                        <div class="rating-stars" id="val-rating" role="img" aria-label="No rating yet"></div>
-                        <div class="data-sub" id="val-rating-label">--</div>
-                        <div class="rating-best" id="val-rating-best"></div>
-                        <ul class="rating-factors" id="val-rating-factors"></ul>
-                    </div>
-
-                    <!-- Hour-by-hour bite chart -->
-                    <div class="bite-chart" id="bite-chart" hidden>
-                        <h3 class="group-title">BITE BY HOUR</h3>
-                        <div class="bite-best" id="bite-best"></div>
-                        <div class="bite-plot" id="bite-plot"></div>
-                        <div class="bite-legend">
-                            <span><i class="key key-major"></i>Major</span>
-                            <span><i class="key key-minor"></i>Minor</span>
-                            <span><i class="key key-night"></i>Night</span>
-                            <span><i class="key key-now"></i>Now</span>
+                        <div class="rating-side">
+                            <div class="rating-stars" id="val-rating" role="img" aria-label="No rating yet"></div>
+                            <div class="data-sub" id="val-rating-label">--</div>
                         </div>
-                        <div class="bite-detail" id="bite-detail" aria-live="polite"></div>
+                    </div>
+                    <div class="rating-best" id="val-rating-best"></div>
+                    <div class="species-warning" id="species-warning" hidden></div>
+                </div>
+
+                <!-- Hour-by-hour bite chart -->
+                <div class="bite-chart" id="bite-chart" hidden>
+                    <h3 class="group-title">BITE BY HOUR</h3>
+                    <div class="bite-best" id="bite-best"></div>
+                    <div class="bite-plot" id="bite-plot"></div>
+                    <div class="bite-legend">
+                        <span><i class="key key-major"></i>Major</span>
+                        <span><i class="key key-minor"></i>Minor</span>
+                        <span><i class="key key-night"></i>Night</span>
+                        <span><i class="key key-now"></i>Now</span>
+                    </div>
+                    <div class="bite-detail" id="bite-detail" aria-live="polite"></div>
+                </div>
+
+                <h3 class="group-title">WHY</h3>
+                <ul class="rating-factors" id="val-rating-factors"></ul>
+                <button type="button" class="link-btn" id="btn-more-reasons" hidden></button>
+                <p class="tz-note" id="val-tz">Times shown in your local time zone</p>
+            </section>
+
+            <!-- Details, in tabs -->
+            <section class="details" aria-label="Details">
+                <div class="tabs" role="tablist" id="tabs">
+                    <button type="button" class="tab" role="tab" id="tab-btn-where" data-tab="where" aria-controls="tab-where">Where to Look</button>
+                    <button type="button" class="tab" role="tab" id="tab-btn-timing" data-tab="timing" aria-controls="tab-timing">Timing</button>
+                    <button type="button" class="tab" role="tab" id="tab-btn-weather" data-tab="weather" aria-controls="tab-weather">Weather</button>
+                    <button type="button" class="tab" role="tab" id="tab-btn-lake" data-tab="lake" aria-controls="tab-lake">Lake</button>
+                    <button type="button" class="tab" role="tab" id="tab-btn-log" data-tab="log" aria-controls="tab-log">My Log</button>
+                </div>
+
+                <!-- Where to look -->
+                <div class="card tab-panel where-card" role="tabpanel" id="tab-where" aria-labelledby="tab-btn-where">
+                    <h2>WHERE TO LOOK</h2>
+                    <div class="species-info" id="species-info">
+                        <div class="species-traits" id="species-traits"></div>
+                        <div class="species-notes" id="species-notes"></div>
+                    </div>
+                    <p class="tz-note" id="where-status">Enter the surface water temperature (top of the page) to see the seasonal pattern for the target species.</p>
+                    <div class="where-body" id="where-body" hidden>
+                        <div class="where-phase"><span class="lake-class" id="where-phase">--</span> <span class="tsi-badge" id="where-season"></span></div>
+                        <dl class="where-grid">
+                            <dt>Depth</dt><dd id="where-depth"></dd>
+                            <dt>Where</dt><dd id="where-where"></dd>
+                            <dt>When</dt><dd id="where-when"></dd>
+                            <dt>Mood</dt><dd id="where-mood"></dd>
+                        </dl>
+                        <p class="where-note" id="where-bigfish" hidden></p>
+                        <p class="where-note where-warn" id="where-regs" hidden>Spawning fish: many waters have closed seasons or special rules for this species now. Check your state's regulations.</p>
+                        <p class="where-note" id="where-extra" hidden></p>
+                        <p class="where-note where-warn" id="where-absent" hidden></p>
+                        <div class="where-forage" id="where-forage" hidden></div>
+                        <div class="where-tips" id="where-tips" hidden>
+                            <h3 class="group-title">TODAY'S CONDITIONS</h3>
+                            <div id="where-conditions"></div>
+                        </div>
                     </div>
 
+                    <div class="fish-lake" id="fish-lake" hidden>
+                        <h3 class="group-title">FISH IN THIS LAKE</h3>
+                        <div class="lake-detail" id="fish-source"></div>
+                        <div class="fish-target" id="fish-target"></div>
+                        <div class="fish-groups" id="fish-groups"></div>
+                        <div class="fish-detail" id="fish-detail" hidden></div>
+                        <p class="fish-note" id="fish-note">From state fish surveys compiled by MidFish (USGS), through 2023. Catch rates compare lakes in the same state surveyed the same way. Tap a species for details.</p>
+                    </div>
+                </div>
+
+                <!-- Timing: periods, sun, moon -->
+                <div class="card tab-panel" role="tabpanel" id="tab-timing" aria-labelledby="tab-btn-timing" hidden>
+                    <h2>TIMING</h2>
                     <!-- Major Periods: ~2 hours centered on lunar transits -->
                     <div class="period-group major">
                         <h3 class="group-title">MAJOR PERIODS (~2 HRS)</h3>
@@ -234,183 +296,145 @@
                         <div class="data-sub" id="val-phase">--% illuminated</div>
                     </div>
                 </div>
-            </section>
 
-            <!-- Where to look -->
-            <section class="card where-card">
-                <div class="card-header">
-                    <h2><span class="icon">🎯</span> WHERE TO LOOK</h2>
-                </div>
-                <p class="tz-note" id="where-status">Enter the surface water temperature (Water Body card) to see the seasonal pattern for the target species.</p>
-                <div class="where-body" id="where-body" hidden>
-                    <div class="where-phase"><span class="lake-class" id="where-phase">--</span> <span class="tsi-badge" id="where-season"></span></div>
-                    <dl class="where-grid">
-                        <dt>Depth</dt><dd id="where-depth"></dd>
-                        <dt>Where</dt><dd id="where-where"></dd>
-                        <dt>When</dt><dd id="where-when"></dd>
-                        <dt>Mood</dt><dd id="where-mood"></dd>
-                    </dl>
-                    <p class="where-note" id="where-bigfish" hidden></p>
-                    <p class="where-note where-warn" id="where-regs" hidden>Spawning fish: many waters have closed seasons or special rules for this species now. Check your state's regulations.</p>
-                    <p class="where-note" id="where-extra" hidden></p>
-                    <p class="where-note where-warn" id="where-absent" hidden></p>
-                    <div class="where-forage" id="where-forage" hidden></div>
-                    <div class="where-tips" id="where-tips" hidden>
-                        <h3 class="group-title">TODAY'S CONDITIONS</h3>
-                        <div id="where-conditions"></div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Weather -->
-            <section class="card weather-card">
-                <div class="card-header">
-                    <h2><span class="icon">🌦️</span> WEATHER</h2>
-                </div>
-                <p class="tz-note" id="weather-status">Set a location to load weather.</p>
-                <div class="weather-grid" id="weather-grid" hidden>
-                    <div class="period-grid">
-                        <div class="data-block">
-                            <div class="data-label">HIGH / LOW</div>
-                            <div class="data-value" id="val-temp">--</div>
+                <!-- Weather -->
+                <div class="card tab-panel weather-card" role="tabpanel" id="tab-weather" aria-labelledby="tab-btn-weather" hidden>
+                    <h2>WEATHER</h2>
+                    <p class="tz-note" id="weather-status">Set a location to load weather.</p>
+                    <div class="weather-grid" id="weather-grid" hidden>
+                        <div class="period-grid">
+                            <div class="data-block">
+                                <div class="data-label">HIGH / LOW</div>
+                                <div class="data-value" id="val-temp">--</div>
+                            </div>
+                            <div class="data-block">
+                                <div class="data-label">PRECIPITATION</div>
+                                <div class="data-value" id="val-precip">--</div>
+                                <div class="data-window" id="sub-precip"></div>
+                            </div>
+                            <div class="data-block">
+                                <div class="data-label">WIND</div>
+                                <div class="data-value" id="val-wind">--</div>
+                                <div class="data-window" id="sub-wind"></div>
+                            </div>
+                            <div class="data-block">
+                                <div class="data-label">CLOUD COVER</div>
+                                <div class="data-value" id="val-clouds">--</div>
+                                <div class="data-window" id="sub-clouds"></div>
+                            </div>
                         </div>
-                        <div class="data-block">
-                            <div class="data-label">PRECIPITATION</div>
-                            <div class="data-value" id="val-precip">--</div>
-                            <div class="data-window" id="sub-precip"></div>
-                        </div>
-                        <div class="data-block">
-                            <div class="data-label">WIND</div>
-                            <div class="data-value" id="val-wind">--</div>
-                            <div class="data-window" id="sub-wind"></div>
-                        </div>
-                        <div class="data-block">
-                            <div class="data-label">CLOUD COVER</div>
-                            <div class="data-value" id="val-clouds">--</div>
-                            <div class="data-window" id="sub-clouds"></div>
+                        <div class="data-block pressure-block">
+                            <div class="data-label">BAROMETRIC PRESSURE</div>
+                            <div class="data-value" id="val-pressure">--</div>
+                            <div class="data-sub" id="sub-pressure"></div>
+                            <div class="data-window" id="when-pressure"></div>
                         </div>
                     </div>
-                    <div class="data-block pressure-block">
-                        <div class="data-label">BAROMETRIC PRESSURE</div>
-                        <div class="data-value" id="val-pressure">--</div>
-                        <div class="data-sub" id="sub-pressure"></div>
-                        <div class="data-window" id="when-pressure"></div>
+                </div>
+
+                <!-- Lake -->
+                <div class="card tab-panel lake-card" role="tabpanel" id="tab-lake" aria-labelledby="tab-btn-lake" hidden>
+                    <h2>LAKE</h2>
+                    <div class="lagos-lake" id="lagos-lake" hidden>
+                        <div class="data-label" id="lagos-label">LAKE DATA (LAGOS-US)</div>
+                        <div class="lake-class"><span id="lagos-name">--</span> <span class="tsi-badge" id="lagos-tsi" hidden></span></div>
+                        <div class="lake-detail" id="lagos-place"></div>
+                        <div class="lagos-facts" id="lagos-facts"></div>
+                        <div class="lagos-note" id="lagos-note" hidden></div>
                     </div>
-                </div>
-            </section>
 
-            <!-- Water body -->
-            <section class="card lake-card">
-                <div class="card-header">
-                    <h2><span class="icon">🌊</span> WATER BODY</h2>
-                </div>
-                <div class="lagos-lake" id="lagos-lake" hidden>
-                    <div class="data-label" id="lagos-label">LAKE DATA (LAGOS-US)</div>
-                    <div class="lake-class"><span id="lagos-name">--</span> <span class="tsi-badge" id="lagos-tsi" hidden></span></div>
-                    <div class="lake-detail" id="lagos-place"></div>
-                    <div class="lagos-facts" id="lagos-facts"></div>
-                    <div class="lagos-note" id="lagos-note" hidden></div>
-                </div>
+                    <p class="tz-note" id="lake-status">Drop a pin on a lake to look up its depth and water quality.</p>
 
-                <div class="fish-lake" id="fish-lake" hidden>
-                    <div class="data-label">FISH IN THIS LAKE</div>
-                    <div class="lake-detail" id="fish-source"></div>
-                    <div class="fish-target" id="fish-target"></div>
-                    <div class="fish-groups" id="fish-groups"></div>
-                    <div class="fish-detail" id="fish-detail" hidden></div>
-                    <p class="fish-note" id="fish-note">From state fish surveys compiled by MidFish (USGS), through 2023. Catch rates compare lakes in the same state surveyed the same way. Tap a species for details.</p>
-                </div>
-
-                <p class="tz-note" id="lake-status">Drop a pin on a lake to look up its depth and water quality.</p>
-
-                <div class="lake-summary" id="lake-summary" hidden>
-                    <div class="data-label" id="lake-summary-label">FROM WATER QUALITY SAMPLES</div>
-                    <div class="lake-class" id="lake-class">--</div>
-                    <div class="lake-detail" id="lake-detail"></div>
-                    <div class="lake-hint" id="lake-hint" hidden></div>
-                </div>
-
-                <div class="lake-inputs">
-                    <div class="input-group-row">
-                        <div class="input-group">
-                            <label for="select-trophic">TROPHIC STATE</label>
-                            <select id="select-trophic">
-                                <option value="auto">From samples (Auto)</option>
-                                <option value="oligotrophic">Oligotrophic: clear, nutrient-poor</option>
-                                <option value="oligo-meso">Oligo–mesotrophic: clear, some weeds</option>
-                                <option value="mesotrophic">Mesotrophic: moderate, fairly clear</option>
-                                <option value="meso-eu">Meso–eutrophic: summer algae, weedy</option>
-                                <option value="eutrophic">Eutrophic: fertile, weedy</option>
-                                <option value="hypereutrophic">Hypereutrophic: constant blooms</option>
-                                <option value="dystrophic">Dystrophic: tea-colored bog water</option>
-                            </select>
-                        </div>
-                        <a id="link-trophic-search" class="btn-primary btn-link btn-inline" target="_blank" rel="noopener" hidden>LOOK IT UP ↗</a>
+                    <div class="lake-summary" id="lake-summary" hidden>
+                        <div class="data-label" id="lake-summary-label">FROM WATER QUALITY SAMPLES</div>
+                        <div class="lake-class" id="lake-class">--</div>
+                        <div class="lake-detail" id="lake-detail"></div>
+                        <div class="lake-hint" id="lake-hint" hidden></div>
                     </div>
-                    <div class="input-group">
-                        <label for="input-water-temp">SURFACE WATER TEMP (°F)</label>
-                        <input type="number" id="input-water-temp" step="0.5" min="32" max="105" placeholder="From your fish finder or a thermometer, e.g. 68">
-                    </div>
-                    <details class="advanced">
-                        <summary>ADVANCED</summary>
-                        <div class="input-group">
-                            <label for="input-max-depth">MAX DEPTH (ft)</label>
-                            <input type="number" id="input-max-depth" step="1" min="1" max="2000" placeholder="From a lake map. Overrides the lake data.">
-                        </div>
-                        <div class="input-group">
-                            <label for="input-measured-do">MEASURED DISSOLVED OXYGEN (mg/L)</label>
-                            <input type="number" id="input-measured-do" step="0.1" min="0" max="20" placeholder="From a DO meter. Replaces the estimate.">
-                        </div>
+
+                    <div class="lake-inputs">
                         <div class="input-group-row">
                             <div class="input-group">
-                                <label for="input-turnover-temp">TURNOVER TEMP (°F)</label>
-                                <input type="number" id="input-turnover-temp" step="0.5" min="40" max="75" placeholder="If you know when this lake turns">
+                                <label for="select-trophic">TROPHIC STATE</label>
+                                <select id="select-trophic">
+                                    <option value="auto">From samples (Auto)</option>
+                                    <option value="oligotrophic">Oligotrophic: clear, nutrient-poor</option>
+                                    <option value="oligo-meso">Oligo–mesotrophic: clear, some weeds</option>
+                                    <option value="mesotrophic">Mesotrophic: moderate, fairly clear</option>
+                                    <option value="meso-eu">Meso–eutrophic: summer algae, weedy</option>
+                                    <option value="eutrophic">Eutrophic: fertile, weedy</option>
+                                    <option value="hypereutrophic">Hypereutrophic: constant blooms</option>
+                                    <option value="dystrophic">Dystrophic: tea-colored bog water</option>
+                                </select>
                             </div>
-                            <div class="input-group">
-                                <label for="input-thermocline">THERMOCLINE (ft)</label>
-                                <input type="number" id="input-thermocline" step="1" min="1" max="300" placeholder="From sonar">
-                            </div>
+                            <a id="link-trophic-search" class="btn-primary btn-link btn-inline" target="_blank" rel="noopener" hidden>LOOK IT UP ↗</a>
                         </div>
-                        <div class="input-group">
-                            <label>TEMPS AT DEPTH</label>
-                            <div class="profile-table" id="profile-rows"></div>
-                            <button type="button" class="btn-primary btn-small" id="btn-add-depth">+ ADD DEPTH</button>
-                        </div>
-                        <div class="input-group">
-                            <label for="input-reading-notes">NOTES</label>
-                            <input type="text" id="input-reading-notes" maxlength="200" placeholder="Optional, e.g. clearing water, bait on sonar at 18 ft">
-                        </div>
-                        <button type="button" class="btn-primary" id="btn-save-reading">SAVE READING TO SPOT LOG</button>
-                        <p class="lake-detail" id="reading-status"></p>
-                        <div class="spot-log" id="spot-log" hidden>
-                            <div class="data-label">SPOT LOG</div>
-                            <ul class="log-list" id="log-list"></ul>
-                        </div>
-                    </details>
+                    </div>
+
+                    <div class="layers-display" id="layers-display" hidden>
+                        <div class="data-label">LAKE LAYERS &amp; TURNOVER</div>
+                        <div class="lake-class" id="layers-label">--</div>
+                        <div class="lake-detail" id="layers-detail"></div>
+                    </div>
+
+                    <div class="do-display" id="do-display">
+                        <div class="data-label">DISSOLVED OXYGEN (SURFACE)</div>
+                        <div class="data-value" id="val-do">--</div>
+                        <div class="data-sub" id="val-do-status"></div>
+                        <div class="lake-detail" id="val-do-detail">Pick a trophic state and enter the water temperature to estimate oxygen.</div>
+                    </div>
+                    <p class="lake-detail lake-log-note">Your own readings (depth, oxygen, thermocline, turnover temperature) go in <a href="#log" data-goto-tab="log">My Log</a> and replace the estimates here.</p>
                 </div>
 
-                <div class="layers-display" id="layers-display" hidden>
-                    <div class="data-label">LAKE LAYERS &amp; TURNOVER</div>
-                    <div class="lake-class" id="layers-label">--</div>
-                    <div class="lake-detail" id="layers-detail"></div>
-                </div>
-
-                <div class="do-display" id="do-display">
-                    <div class="data-label">DISSOLVED OXYGEN (SURFACE)</div>
-                    <div class="data-value" id="val-do">--</div>
-                    <div class="data-sub" id="val-do-status"></div>
-                    <div class="lake-detail" id="val-do-detail">Pick a trophic state and enter the water temperature to estimate oxygen.</div>
+                <!-- My Log: the angler's own readings for this spot -->
+                <div class="card tab-panel" role="tabpanel" id="tab-log" aria-labelledby="tab-btn-log" hidden>
+                    <h2>MY LOG</h2>
+                    <p class="lake-detail">Readings for this spot. They replace the lake's estimates while you use them, and saving one keeps it in the spot log (on this device).</p>
+                    <div class="input-group-row">
+                        <div class="input-group">
+                            <label for="input-max-depth">MAX DEPTH (ft)</label>
+                            <input type="number" id="input-max-depth" step="1" min="1" max="2000" placeholder="From a lake map">
+                        </div>
+                        <div class="input-group">
+                            <label for="input-measured-do">OXYGEN (mg/L)</label>
+                            <input type="number" id="input-measured-do" step="0.1" min="0" max="20" placeholder="From a DO meter">
+                        </div>
+                    </div>
+                    <div class="input-group-row">
+                        <div class="input-group">
+                            <label for="input-turnover-temp">TURNOVER TEMP (°F)</label>
+                            <input type="number" id="input-turnover-temp" step="0.5" min="40" max="75" placeholder="If you know it">
+                        </div>
+                        <div class="input-group">
+                            <label for="input-thermocline">THERMOCLINE (ft)</label>
+                            <input type="number" id="input-thermocline" step="1" min="1" max="300" placeholder="From sonar">
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label>TEMPS AT DEPTH</label>
+                        <div class="profile-table" id="profile-rows"></div>
+                        <button type="button" class="btn-primary btn-small" id="btn-add-depth">+ ADD DEPTH</button>
+                    </div>
+                    <div class="input-group">
+                        <label for="input-reading-notes">NOTES</label>
+                        <input type="text" id="input-reading-notes" maxlength="200" placeholder="Optional, e.g. clearing water, bait on sonar at 18 ft">
+                    </div>
+                    <button type="button" class="btn-primary" id="btn-save-reading">SAVE READING TO SPOT LOG</button>
+                    <p class="lake-detail" id="reading-status"></p>
+                    <div class="spot-log" id="spot-log" hidden>
+                        <h3 class="group-title">SPOT LOG</h3>
+                        <ul class="log-list" id="log-list"></ul>
+                    </div>
                 </div>
             </section>
         </main>
 
         <footer>
-            <p>Solunar Tactical Engine v1.11</p>
             <p class="credits">Weather: Open-Meteo · Water quality: USGS/EPA Water Quality Portal · Places &amp; maps: OpenStreetMap, Esri</p>
             <p class="credits">Lake data: LAGOS-US (DEPTH, LOCUS, LIMNO, RESERVOIR modules), Cheruvelil, Soranno et al., via the Environmental Data Initiative (outlines simplified and samples summarized for this app), licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
             <p class="credits">Fish surveys: MidFish (Link, Verhoeven, Masui, Nelson, Frater &amp; Hansen 2026, U.S. Geological Survey, <a href="https://doi.org/10.5066/P1337ZQC" target="_blank" rel="noopener">doi:10.5066/P1337ZQC</a>, CC0), from Iowa, Illinois, Indiana, Michigan, Minnesota, South Dakota and Wisconsin agency surveys; summarized for this app</p>
-            <div class="footer-copy">&copy; 2026 - &micro;Tec LLC</div>
-            <div class="footer-sub">Powered by microTec LLC</div>
+            <p class="credits"><a href="about.html">About</a> · <a href="references.html">All sources and credits</a></p>
+            <div class="footer-copy">&copy; 2026 - &micro;Tec LLC · Solunar Tactical v1.13</div>
         </footer>
     </div>
 

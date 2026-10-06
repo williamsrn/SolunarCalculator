@@ -1,4 +1,4 @@
-// Page wiring: location sources, date, and rendering of every card.
+// Page wiring: location sources, date, the setup bar, tabs and rendering of every panel.
 document.addEventListener('DOMContentLoaded', () => {
     const $ = id => document.getElementById(id);
 
@@ -52,11 +52,15 @@ document.addEventListener('DOMContentLoaded', () => {
         fishLoading: false,
         fishSelected: null, // species code whose details are open in the fish list
         rating: null,
+        reasonsCount: 0,
+        reasonsOpen: false,  // "Show all reasons" under the rating
         layers: null,       // Turnover.assess result: stratification, thermocline, turnover phase
     };
     const LOG_TEMP_DAYS = 2;     // a logged surface temp counts for the selected date this long
     const LOG_PROFILE_DAYS = 10; // a logged depth reading stays useful this long
     const SPECIES_STORAGE_KEY = 'solunar.species';
+    const TAB_STORAGE_KEY = 'solunar.tab';
+    const REASONS_SHOWN = 5;   // reasons under the rating before "Show all"
     const FT_PER_M = 3.28084;
     const ACRES_PER_HA = 2.47105;
     // LAGOS-US classes: RSVR_A = human-made or a lake heavily altered by a large dam;
@@ -142,7 +146,14 @@ document.addEventListener('DOMContentLoaded', () => {
         state.region = region;
         inputLocName.value = name;
         valText('val-loc-region', region);
+        renderLocSummary();
         updateLookupLink();
+    }
+
+    // The location button on the setup bar: the place name and region
+    function renderLocSummary() {
+        valText('loc-summary-name', state.name || (state.lat !== null ? `${state.lat.toFixed(3)}, ${state.lon.toFixed(3)}` : 'Pick a location'));
+        valText('loc-summary-region', state.region ? `· ${state.region}` : '');
     }
 
     function setStatus(text) {
@@ -153,6 +164,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function renameLocation() {
         const name = inputLocName.value.trim();
         state.name = name;
+        renderLocSummary();
         state.nameEdited = true;
         setStatus('');
         updateLookupLink();
@@ -199,6 +211,10 @@ document.addEventListener('DOMContentLoaded', () => {
             (error) => {
                 showError("GPS Error: " + error.message);
                 setStatus(state.lat === null ? 'GPS failed. Tap the map or search instead.' : '');
+                if (state.lat === null) {
+                    valText('loc-summary-name', 'Pick a location');
+                    openLocationPanel(true);
+                }
             },
             { enableHighAccuracy: true, timeout: 10000 }
         );
@@ -589,7 +605,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!seasonPhase || surfaceF == null) {
             body.hidden = true;
             status.hidden = false;
-            status.textContent = 'Enter the surface water temperature (Water Body card) to see the seasonal pattern for the target species.';
+            status.textContent = 'Enter the surface water temperature (top of the page) to see the seasonal pattern for the target species.';
             return;
         }
         status.hidden = true;
@@ -790,6 +806,15 @@ document.addEventListener('DOMContentLoaded', () => {
         el.setAttribute('aria-label', `${stars} out of 5 stars`);
     }
 
+    function renderReasonsToggle() {
+        const btn = $('btn-more-reasons');
+        const extra = state.reasonsCount - REASONS_SHOWN;
+        btn.hidden = extra <= 0;
+        $('val-rating-factors').classList.toggle('show-all', state.reasonsOpen);
+        btn.textContent = state.reasonsOpen ? 'Show fewer ▴' : `Show all reasons (${state.reasonsCount}) ▾`;
+        btn.setAttribute('aria-expanded', state.reasonsOpen);
+    }
+
     function renderRating(rating, species) {
         const time = date => TimeZone.formatTime(date, state.tz);
         valText('val-rating-title', `DAY RATING · ${species.name.toUpperCase()}`);
@@ -803,20 +828,27 @@ document.addEventListener('DOMContentLoaded', () => {
         valText('val-rating-best', best ? `Best time: ${best.name} at ${time(best.center)}`
             : rating.best ? 'Every period is ruled out by water conditions' : 'No solunar periods this day');
 
-        // Why: phase, the best period's sun alignment, then conditions, worst problems first
-        const order = { veto: 0, down: 1, up: 2, info: 3 };
-        const items = [...rating.general, ...(shown ? shown.notes : []),
-            ...(shown ? [...shown.factors].sort((a, b) => order[a.kind] - order[b.kind]) : [])];
+        // Why: hard stops first, then the biggest effects (conditions by how much they move
+        // the score; the moon phase and timing notes count as medium), information last
+        const weight = item => item.kind === 'veto' ? 100
+            : item.kind === 'info' ? -1
+            : item.mult != null ? Math.abs(Math.log(item.mult)) : 0.08;
+        const items = [...rating.general, ...(shown ? shown.notes : []), ...(shown ? shown.factors : [])]
+            .map((item, i) => ({ item, i }))
+            .sort((a, b) => weight(b.item) - weight(a.item) || a.i - b.i)
+            .map(x => x.item);
         const icons = { up: '▲', down: '▼', veto: '✖', info: '•' };
-        $('val-rating-factors').replaceChildren(...items.map(item => {
+        $('val-rating-factors').replaceChildren(...items.map((item, i) => {
             const li = document.createElement('li');
-            li.className = `factor factor-${item.kind}`;
+            li.className = `factor factor-${item.kind}${i >= REASONS_SHOWN ? ' factor-extra' : ''}`;
             const icon = document.createElement('span');
             icon.className = 'factor-icon';
             icon.textContent = icons[item.kind];
             li.append(icon, document.createTextNode(item.text));
             return li;
         }));
+        state.reasonsCount = items.length;
+        renderReasonsToggle();
 
         for (const key of Object.keys(Solunar.PERIODS)) {
             const el = $(`score-${key}`);
@@ -976,7 +1008,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!match) {
             valText('lagos-name', 'Not in the LAGOS-US lake data');
             valText('lagos-place', 'It covers about 63,500 US lakes: every named lake of 10 acres or more, and others '
-                + 'with a measured depth, water quality data or fish surveys. Enter the max depth under Advanced if you know it.');
+                + 'with a measured depth, water quality data or fish surveys. Enter the max depth in My Log if you know it.');
             facts.replaceChildren(...factItems([depthFact()].filter(Boolean)));
             return;
         }
@@ -986,7 +1018,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const depth = maxDepthFt();
         if (!depth) {
             note.hidden = false;
-            note.textContent = 'Max depth isn\'t on record for this lake. If you know it, enter it under Advanced.';
+            note.textContent = 'Max depth isn\'t on record for this lake. If you know it, enter it in My Log.';
         }
         valText('lagos-name', lake.name || 'Unnamed lake');
         const place = [lake.county ? `${lake.county} County` : null, lake.stateName].filter(Boolean).join(', ');
@@ -1308,7 +1340,7 @@ document.addEventListener('DOMContentLoaded', () => {
             doValue.textContent = `${measured.toFixed(1)} mg/L`;
             doStatus.textContent = status.label;
             doStatus.classList.add(`do-${status.level}`);
-            valText('val-do-detail', 'Measured value entered under Advanced.');
+            valText('val-do-detail', 'Measured value entered in My Log.');
             return;
         }
 
@@ -1435,6 +1467,60 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (e) { /* storage blocked: choice lasts for this visit only */ }
         renderSpeciesInfo();
         updateRating();
+    });
+
+    // --- Setup bar: the location picker ---
+    function openLocationPanel(open) {
+        const panel = $('loc-panel');
+        panel.hidden = !open;
+        $('btn-loc').setAttribute('aria-expanded', open);
+        valText('loc-change', open ? 'Done ▴' : 'Change ▾');
+        if (open) MapPicker.refresh(); // the map was laid out while hidden
+    }
+    $('btn-loc').addEventListener('click', () => openLocationPanel($('loc-panel').hidden));
+    $('btn-loc-done').addEventListener('click', () => openLocationPanel(false));
+
+    // --- Tabs: the open one is kept in the address (#lake) and on this device ---
+    const TABS = ['where', 'timing', 'weather', 'lake', 'log'];
+    function showTab(name, { remember = true } = {}) {
+        if (!TABS.includes(name)) name = 'where';
+        for (const t of TABS) {
+            const on = t === name;
+            $(`tab-btn-${t}`).setAttribute('aria-selected', on);
+            $(`tab-btn-${t}`).tabIndex = on ? 0 : -1;
+            $(`tab-${t}`).hidden = !on;
+        }
+        if (remember) {
+            history.replaceState(null, '', `#${name}`);
+            try { localStorage.setItem(TAB_STORAGE_KEY, name); } catch (e) { /* storage blocked */ }
+        }
+    }
+    $('tabs').addEventListener('click', e => {
+        const tab = e.target.closest('[data-tab]');
+        if (tab) showTab(tab.dataset.tab);
+    });
+    $('tabs').addEventListener('keydown', e => { // arrow keys move between tabs
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        const i = TABS.findIndex(t => $(`tab-btn-${t}`).getAttribute('aria-selected') === 'true');
+        const next = TABS[(i + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length];
+        showTab(next);
+        $(`tab-btn-${next}`).focus();
+    });
+    document.addEventListener('click', e => {
+        const link = e.target.closest('[data-goto-tab]');
+        if (!link) return;
+        e.preventDefault();
+        showTab(link.dataset.gotoTab);
+        $('tabs').scrollIntoView({ block: 'start', behavior: 'smooth' });
+    });
+    window.addEventListener('hashchange', () => showTab(location.hash.slice(1), { remember: false }));
+    let savedTab = null;
+    try { savedTab = localStorage.getItem(TAB_STORAGE_KEY); } catch (e) { /* storage blocked */ }
+    showTab(location.hash.slice(1) || savedTab || 'where', { remember: false });
+
+    $('btn-more-reasons').addEventListener('click', () => {
+        state.reasonsOpen = !state.reasonsOpen;
+        renderReasonsToggle();
     });
 
     // Initial Trigger
