@@ -136,5 +136,58 @@ const Weather = (() => {
         };
     }
 
-    return { fetchDay, hourAt, pressureTrend, summarizeDay, compass };
+    // --- The angler's own weather ("a shower just popped up") ---
+    // override: { fromMs, sky: 'clear'|'partly'|'overcast', rain: 'none'|'light'|'shower'|'heavy'|'storm',
+    //             windMph, windDir (degrees), airTempF }; null/undefined fields keep the forecast.
+    const SKY_CLOUD = { clear: 10, partly: 45, overcast: 90 };
+    const RAIN_IN_HR = { none: 0, light: 0.03, shower: 0.15, heavy: 0.35, storm: 0.4 };
+    const RAIN_MIN_CLOUD = 80; // rain without a sky choice: at least this cloudy
+    const GUST_RATIO = 1.4;
+
+    /**
+     * The weather with the override applied to every hour from override.fromMs (or the
+     * start of the day) to the end of the day. With no forecast for the day (too far
+     * ahead), the hours are built from the override alone (no pressure). Adjusted hours
+     * carry adjusted: true, and storm: true for a thunderstorm. Returns the weather
+     * unchanged when there's no override.
+     */
+    function withOverride(weather, override, day) {
+        if (!override) return weather;
+        const from = Math.max(day.start.getTime(), override.fromMs != null ? override.fromMs : 0);
+        const to = day.end.getTime();
+        let hours = weather && weather.hours ? weather.hours : null;
+        if (!hours) {
+            hours = [];
+            for (let t = day.start.getTime() - 24 * MS_PER_HOUR; t < to + 24 * MS_PER_HOUR; t += MS_PER_HOUR) {
+                hours.push({ time: new Date(t), temp: null, precipProb: null, precip: null, cloud: null, pressure: null, wind: null, windDir: null, gust: null });
+            }
+        }
+        const adjusted = hours.map(h => {
+            const t = h.time.getTime();
+            if (t < from || t >= to) return h;
+            const n = { ...h, adjusted: true };
+            if (override.sky) n.cloud = SKY_CLOUD[override.sky];
+            if (override.rain) {
+                n.precip = RAIN_IN_HR[override.rain];
+                n.precipProb = override.rain === 'none' ? 0 : 100;
+                n.storm = override.rain === 'storm';
+                if (override.rain !== 'none' && !override.sky) n.cloud = Math.max(n.cloud == null ? 0 : n.cloud, RAIN_MIN_CLOUD);
+            }
+            if (override.windMph != null) {
+                n.wind = override.windMph;
+                n.gust = Math.round(override.windMph * GUST_RATIO);
+            }
+            if (override.windDir != null) n.windDir = override.windDir;
+            if (override.airTempF != null) n.temp = override.airTempF;
+            return n;
+        });
+        return { ...(weather || {}), source: weather && weather.source ? weather.source : 'user', hours: adjusted, override };
+    }
+
+    // Any thunderstorm hour in the day (from the angler's weather)
+    function hasStorm(weather, day) {
+        return !!(weather && weather.hours && weather.hours.some(h => h.storm && h.time >= day.start && h.time < day.end));
+    }
+
+    return { fetchDay, hourAt, pressureTrend, summarizeDay, compass, withOverride, hasStorm, SKY_CLOUD, RAIN_IN_HR };
 })();

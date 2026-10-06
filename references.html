@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>References | Solunar Tactical</title>
+    <meta name="description" content="The research behind Solunar Tactical's fishing forecast: peer-reviewed studies, agency reports, datasets and expert sources, grouped by topic.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container info-page">
+        <header class="top-bar">
+            <div class="brand">
+                <a class="logo-link" href="index.html"><h1 class="logo">SOLUNAR<span class="accent">TACTICAL</span></h1></a>
+                <p class="subtitle">Fishing forecast: moon, sun, weather and water</p>
+            </div>
+            <nav class="top-links" aria-label="Pages">
+                <a href="index.html">Forecast</a>
+                <a href="about.html">About</a>
+                <a href="references.html" aria-current="page">References</a>
+            </nav>
+        </header>
+
+        <section class="card">
+            <h2>REFERENCES</h2>
+            <p>The research behind the rating rules, grouped by topic. A source used for several topics appears under each.
+                Labels show what kind of source it is; expert and angler sources were checked against the studies and data.</p>
+            <p class="fine-print" id="ref-summary">Loading…</p>
+            <div class="ref-controls">
+                <div class="input-group">
+                    <label for="ref-search">SEARCH</label>
+                    <input type="search" id="ref-search" placeholder="Author, title, species, agency…">
+                </div>
+                <div class="ref-types" id="ref-types" role="group" aria-label="Show source types"></div>
+            </div>
+        </section>
+
+        <div id="ref-topics" class="ref-topics"></div>
+        <p class="tz-note" id="ref-empty" hidden>No sources match.</p>
+
+        <section class="card">
+            <h2>DATA SOURCES</h2>
+            <ul class="info-list">
+                <li>Weather: <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>.</li>
+                <li>Lake data: LAGOS-US (DEPTH, LOCUS, LIMNO, RESERVOIR modules), Cheruvelil, Soranno et al., via the Environmental Data Initiative; licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</li>
+                <li>Fish surveys: MidFish (Link, Verhoeven, Masui, Nelson, Frater &amp; Hansen 2026, U.S. Geological Survey, <a href="https://doi.org/10.5066/P1337ZQC" target="_blank" rel="noopener">doi:10.5066/P1337ZQC</a>, CC0).</li>
+                <li>Water quality: USGS/EPA Water Quality Portal. Places and maps: OpenStreetMap contributors, Esri. Moon and sun: Astronomy Engine.</li>
+            </ul>
+        </section>
+
+        <footer>
+            <p class="credits"><a href="index.html">Forecast</a> · <a href="about.html">About</a></p>
+            <div class="footer-copy">&copy; 2026 - &micro;Tec LLC · Solunar Tactical v1.13</div>
+        </footer>
+    </div>
+    <script src="js/references.js"></script>
+</body>
+</html>

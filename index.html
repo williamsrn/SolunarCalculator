@@ -136,6 +136,7 @@
                     </div>
                     <div class="rating-best" id="val-rating-best"></div>
                     <div class="species-warning" id="species-warning" hidden></div>
+                    <div class="storm-alert" id="storm-alert" hidden>⚡ Thunderstorms. Don't become a Darwinian statistic! Get off the water at the first rumble of thunder and wait 30 minutes after the last.</div>
                 </div>
 
                 <!-- Hour-by-hour bite chart -->
@@ -299,7 +300,10 @@
 
                 <!-- Weather -->
                 <div class="card tab-panel weather-card" role="tabpanel" id="tab-weather" aria-labelledby="tab-btn-weather" hidden>
-                    <h2>WEATHER</h2>
+                    <div class="tab-head">
+                        <h2>WEATHER</h2>
+                        <span class="wx-badge" id="wx-badge" hidden>YOUR WEATHER</span>
+                    </div>
                     <p class="tz-note" id="weather-status">Set a location to load weather.</p>
                     <div class="weather-grid" id="weather-grid" hidden>
                         <div class="period-grid">
@@ -329,6 +333,64 @@
                             <div class="data-sub" id="sub-pressure"></div>
                             <div class="data-window" id="when-pressure"></div>
                         </div>
+                    </div>
+
+                    <!-- The angler's own weather: what they see on the water -->
+                    <div class="wx-adjust">
+                        <p class="lake-detail" id="wx-adjust-summary"></p>
+                        <div class="wx-actions">
+                            <button type="button" class="btn-primary btn-small" id="btn-wx-adjust" aria-expanded="false" aria-controls="wx-form">ADJUST WEATHER</button>
+                            <button type="button" class="btn-primary btn-small btn-danger" id="btn-wx-reset" hidden>RESET TO FORECAST</button>
+                        </div>
+                        <form class="wx-form" id="wx-form" hidden>
+                            <p class="lake-detail">What you see on the water. Anything left on "Forecast" keeps the forecast. Saved for this lake and date.</p>
+                            <div class="wx-grid">
+                                <div class="input-group">
+                                    <label for="wx-from">STARTING AT</label>
+                                    <select id="wx-from"></select>
+                                </div>
+                                <div class="input-group">
+                                    <label for="wx-sky">SKY</label>
+                                    <select id="wx-sky">
+                                        <option value="">Forecast</option>
+                                        <option value="clear">Clear / sunny</option>
+                                        <option value="partly">Partly cloudy</option>
+                                        <option value="overcast">Overcast</option>
+                                    </select>
+                                </div>
+                                <div class="input-group">
+                                    <label for="wx-rain">RAIN</label>
+                                    <select id="wx-rain">
+                                        <option value="">Forecast</option>
+                                        <option value="none">None</option>
+                                        <option value="light">Light rain / drizzle</option>
+                                        <option value="shower">Showers</option>
+                                        <option value="heavy">Heavy rain</option>
+                                        <option value="storm">Thunderstorm</option>
+                                    </select>
+                                </div>
+                                <div class="input-group">
+                                    <label for="wx-wind">WIND (mph)</label>
+                                    <input type="number" id="wx-wind" min="0" max="80" step="1" placeholder="Forecast">
+                                </div>
+                                <div class="input-group">
+                                    <label for="wx-wind-dir">WIND FROM</label>
+                                    <select id="wx-wind-dir">
+                                        <option value="">Forecast</option>
+                                        <option value="0">N</option><option value="45">NE</option><option value="90">E</option><option value="135">SE</option>
+                                        <option value="180">S</option><option value="225">SW</option><option value="270">W</option><option value="315">NW</option>
+                                    </select>
+                                </div>
+                                <div class="input-group">
+                                    <label for="wx-air">AIR TEMP (°F)</label>
+                                    <input type="number" id="wx-air" min="-40" max="120" step="1" placeholder="Forecast">
+                                </div>
+                            </div>
+                            <div class="wx-actions">
+                                <button type="submit" class="btn-primary">APPLY</button>
+                                <button type="button" class="btn-primary" id="btn-wx-cancel">CANCEL</button>
+                            </div>
+                        </form>
                     </div>
                 </div>
 

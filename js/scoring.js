@@ -171,6 +171,7 @@ const Scoring = (() => {
 
     function windFactor(species, hour) {
         const { idealMinMph: lo, idealMaxMph: hi, maxMph: max } = species.wind;
+        if (hour.wind == null) return null; // no wind for this hour (e.g. the angler's weather on a day with no forecast)
         const mph = Math.round(hour.wind);
         if (mph < lo) return factor(WIND_CALM, `Wind ${mph} mph: calmer than ideal (${lo}–${hi} mph)`);
         if (mph <= hi) return factor(WIND_IDEAL, `Wind ${mph} mph: in the ideal ${lo}–${hi} mph range`);
@@ -266,8 +267,10 @@ const Scoring = (() => {
         return factor(mult, `Night: ${species.name} feed well after dark${when}${why.length ? `; ${why.join(', ')}` : ''}`);
     }
 
+    // Heavy rain slows the bite. Thunderstorms don't count against it (the bite before and
+    // during a storm can be very good); they get a safety warning instead (app.js)
     function rainFactor(hour) {
-        if (hour.precip == null || hour.precip < HEAVY_RAIN_IN_HR) return null;
+        if (hour.storm || hour.precip == null || hour.precip < HEAVY_RAIN_IN_HR) return null;
         return factor(HEAVY_RAIN, `Heavy rain (${fmt(hour.precip)} in/hr)`);
     }
 

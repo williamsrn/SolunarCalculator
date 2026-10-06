@@ -1,0 +1,30 @@
+{
+  "generated": "2026-10-06",
+  "sample": true,
+  "topics": [
+    { "id": "moon", "name": "Moon and sun", "about": "Moon phase, solunar periods, moonlight at night, sunrise and sunset." },
+    { "id": "seasons", "name": "Seasonal patterns and activity by species", "about": "Where fish are and how well they bite in each seasonal phase." },
+    { "id": "weather", "name": "Weather: fronts, pressure and wind" },
+    { "id": "night", "name": "Night fishing" },
+    { "id": "lakes", "name": "Lakes: turnover, oxygen and water quality" },
+    { "id": "data", "name": "Fish survey data and agencies" }
+  ],
+  "types": [
+    { "id": "peer", "name": "Peer-reviewed" },
+    { "id": "thesis", "name": "Thesis" },
+    { "id": "agency", "name": "Agency report" },
+    { "id": "dataset", "name": "Dataset" },
+    { "id": "edu", "name": "University / extension" },
+    { "id": "book", "name": "Book / archive" },
+    { "id": "media", "name": "Magazine / expert" },
+    { "id": "video", "name": "Video" },
+    { "id": "web", "name": "Forum / blog" }
+  ],
+  "sources": [
+    { "citation": "Vinson, M.R. & Angradi, T.R. (2014). Muskie lunacy: does the lunar cycle influence angler catch of muskellunge? PLOS ONE 9(5): e98046.", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4037224/", "type": "peer", "topics": ["moon"], "year": 2014 },
+    { "citation": "Kuparinen, A. et al. (2010). Abiotic and fishing-related correlates of angling catch rates in pike (Esox lucius). Fisheries Research.", "url": null, "type": "peer", "topics": ["moon", "weather"], "year": 2010 },
+    { "citation": "Hasler, C.T. (2007). Measuring the influence of winter conditions on largemouth bass behaviour using both biotelemetry and laboratory studies. MSc thesis, Queen's University.", "url": "https://queensu.scholaris.ca/bitstreams/e86f7a73-e629-4b9f-9d3f-6bd59a0932f6/download", "type": "thesis", "topics": ["seasons"], "year": 2007 },
+    { "citation": "Link, Verhoeven, Masui, Nelson, Frater & Hansen (2026). MidFish: Midwest fish survey data. U.S. Geological Survey data release.", "url": "https://doi.org/10.5066/P1337ZQC", "type": "dataset", "topics": ["data"], "year": 2026 },
+    { "citation": "In-Fisherman: Full moon walleyes (D. Stange).", "url": "https://www.in-fisherman.com/editorial/full-moon-walleyes/156110", "type": "media", "topics": ["moon", "night"], "year": null }
+  ]
+}

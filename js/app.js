@@ -42,7 +42,9 @@ document.addEventListener('DOMContentLoaded', () => {
         dateTouched: false, // once the user picks a date, stop auto-setting it to "today"
         day: null,
         solunar: null,
-        weather: null,
+        weather: null,         // the weather the rating uses: the forecast with the angler's adjustment
+        weatherFetched: null,  // the forecast or archive as downloaded
+        weatherOverride: null, // { fromHour, sky, rain, windMph, windDir, airTempF } or null
         weatherLoading: false,
         lagos: null,        // { lake, onShore, distanceM } from the LAGOS-US lake data, or null
         lagosLoading: false,
@@ -60,6 +62,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const LOG_PROFILE_DAYS = 10; // a logged depth reading stays useful this long
     const SPECIES_STORAGE_KEY = 'solunar.species';
     const TAB_STORAGE_KEY = 'solunar.tab';
+    const WX_STORAGE_PREFIX = 'solunar.wx.'; // + lat,lon (3 decimals) + '.' + date: the angler's weather
     const REASONS_SHOWN = 5;   // reasons under the rating before "Show all"
     const FT_PER_M = 3.28084;
     const ACRES_PER_HA = 2.47105;
@@ -847,6 +850,16 @@ document.addEventListener('DOMContentLoaded', () => {
             li.append(icon, document.createTextNode(item.text));
             return li;
         }));
+        const ownWeather = weatherOverrideText();
+        if (ownWeather) {
+            const li = document.createElement('li');
+            li.className = 'factor factor-info';
+            const icon = document.createElement('span');
+            icon.className = 'factor-icon';
+            icon.textContent = '✎';
+            li.append(icon, document.createTextNode(`Your weather: ${ownWeather}`));
+            $('val-rating-factors').prepend(li);
+        }
         state.reasonsCount = items.length;
         renderReasonsToggle();
 
@@ -867,20 +880,138 @@ document.addEventListener('DOMContentLoaded', () => {
         const isCurrent = () => request.lat === state.lat && request.lon === state.lon && request.date === inputDate.value;
 
         state.weather = null;
+        state.weatherFetched = null;
+        state.weatherOverride = loadWeatherOverride();
         state.weatherLoading = true;
         renderWeather();
         try {
             const weather = await Weather.fetchDay(request.lat, request.lon, request.date, TimeZone.todayIn(state.tz));
             if (!isCurrent()) return;
-            state.weather = weather;
+            state.weatherFetched = weather;
         } catch (e) {
             if (!isCurrent()) return;
             console.error(e);
-            state.weather = { error: e.message };
+            state.weatherFetched = { error: e.message };
         }
         state.weatherLoading = false;
+        applyWeather();
+        renderLake(); // elevation feeds the oxygen estimate (and refreshes the rating)
+    }
+
+    // --- The angler's own weather ---
+    function weatherKey() {
+        if (state.lat === null || !inputDate.value) return null;
+        return `${WX_STORAGE_PREFIX}${state.lat.toFixed(3)},${state.lon.toFixed(3)}.${inputDate.value}`;
+    }
+
+    function loadWeatherOverride() {
+        const key = weatherKey();
+        if (!key) return null;
+        try {
+            const saved = localStorage.getItem(key);
+            return saved ? JSON.parse(saved) : null;
+        } catch (e) { return null; } // storage blocked or unreadable
+    }
+
+    function saveWeatherOverride(override) {
+        const key = weatherKey();
+        if (!key) return;
+        try {
+            if (override) localStorage.setItem(key, JSON.stringify(override));
+            else localStorage.removeItem(key);
+        } catch (e) { /* storage blocked: lasts for this visit only */ }
+    }
+
+    // The weather the rating uses = the download with the angler's adjustment applied
+    function applyWeather() {
+        const o = state.weatherOverride;
+        const fetched = state.weatherFetched && !state.weatherFetched.error ? state.weatherFetched : null;
+        if (o && state.day) {
+            const [y, m, d] = inputDate.value.split('-').map(Number);
+            const fromMs = TimeZone.zonedTime(y, m, d, o.fromHour || 0, state.tz).getTime();
+            state.weather = Weather.withOverride(fetched, { ...o, fromMs }, state.day);
+        } else {
+            state.weather = state.weatherFetched;
+        }
         renderWeather();
-        renderLake(); // elevation feeds the oxygen estimate
+        renderWeatherOverride();
+    }
+
+    const SKY_TEXT = { clear: 'clear', partly: 'partly cloudy', overcast: 'overcast' };
+    const RAIN_TEXT = { none: 'no rain', light: 'light rain', shower: 'showers', heavy: 'heavy rain', storm: 'thunderstorms' };
+    function hourText(h) {
+        return h === 0 ? '12 AM' : h < 12 ? `${h} AM` : h === 12 ? '12 PM' : `${h - 12} PM`;
+    }
+
+    // One line describing the angler's weather, or '' with none
+    function weatherOverrideText() {
+        const o = state.weatherOverride;
+        if (!o) return '';
+        const parts = [];
+        if (o.sky) parts.push(SKY_TEXT[o.sky]);
+        if (o.rain) parts.push(RAIN_TEXT[o.rain]);
+        if (o.windMph != null) parts.push(`wind ${o.windMph} mph${o.windDir != null ? ` ${Weather.compass(o.windDir)}` : ''}`);
+        else if (o.windDir != null) parts.push(`wind from the ${Weather.compass(o.windDir)}`);
+        if (o.airTempF != null) parts.push(`air ${o.airTempF}°F`);
+        return `${o.fromHour ? `From ${hourText(o.fromHour)}` : 'All day'}: ${parts.join(', ')}`;
+    }
+
+    function renderWeatherOverride() {
+        const text = weatherOverrideText();
+        $('wx-badge').hidden = !text;
+        $('btn-wx-reset').hidden = !text;
+        valText('wx-adjust-summary', text ? `Your weather (replaces the forecast). ${text}.` : '');
+        $('storm-alert').hidden = !(state.weather && state.day && Weather.hasStorm(state.weather, state.day));
+    }
+
+    function openWeatherForm(open) {
+        const form = $('wx-form');
+        form.hidden = !open;
+        $('btn-wx-adjust').setAttribute('aria-expanded', open);
+        if (!open) return;
+        const o = state.weatherOverride || {};
+        const isToday = inputDate.value === TimeZone.todayIn(state.tz);
+        const nowHour = TimeZone.hourOf(new Date(), state.tz);
+        const from = $('wx-from');
+        from.replaceChildren(...Array.from({ length: 24 }, (_, h) => {
+            const opt = document.createElement('option');
+            opt.value = h;
+            opt.textContent = h === 0 ? 'All day (12 AM)' : (isToday && h === nowHour ? `${hourText(h)} (now)` : hourText(h));
+            return opt;
+        }));
+        from.value = o.fromHour != null ? o.fromHour : (isToday ? nowHour : 0);
+        $('wx-sky').value = o.sky || '';
+        $('wx-rain').value = o.rain || '';
+        $('wx-wind').value = o.windMph != null ? o.windMph : '';
+        $('wx-wind-dir').value = o.windDir != null ? o.windDir : '';
+        $('wx-air').value = o.airTempF != null ? o.airTempF : '';
+    }
+
+    function submitWeatherForm(e) {
+        e.preventDefault();
+        const num = id => { const v = parseFloat($(id).value); return Number.isFinite(v) ? v : null; };
+        const override = {
+            fromHour: Number($('wx-from').value) || 0,
+            sky: $('wx-sky').value || null,
+            rain: $('wx-rain').value || null,
+            windMph: num('wx-wind'),
+            windDir: $('wx-wind-dir').value === '' ? null : Number($('wx-wind-dir').value),
+            airTempF: num('wx-air'),
+        };
+        const any = override.sky || override.rain || override.windMph != null || override.windDir != null || override.airTempF != null;
+        state.weatherOverride = any ? override : null;
+        saveWeatherOverride(state.weatherOverride);
+        openWeatherForm(false);
+        applyWeather();
+        updateRating();
+    }
+
+    function resetWeatherOverride() {
+        state.weatherOverride = null;
+        saveWeatherOverride(null);
+        openWeatherForm(false);
+        applyWeather();
+        updateRating();
     }
 
     function renderWeather() {
@@ -900,7 +1031,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         if (!weather.source) {
-            status.textContent = 'No forecast yet. Forecasts reach about 15 days ahead.';
+            status.textContent = 'No forecast yet (forecasts reach about 15 days ahead). Use "Adjust weather" to rate the day on your own weather.';
             return;
         }
         const summary = Weather.summarizeDay(weather, state.day);
@@ -911,13 +1042,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const today = TimeZone.todayIn(state.tz);
         const date = inputDate.value;
-        status.textContent = (date > today ? 'Forecast' : date === today ? "Today's forecast" : 'Recorded conditions')
-            + (weather.source === 'archive' ? ' (historical archive)' : '') + ' · Open-Meteo';
+        status.textContent = weather.source === 'user'
+            ? 'Your weather only: there is no forecast this far ahead, and pressure is unknown.'
+            : (date > today ? 'Forecast' : date === today ? "Today's forecast" : 'Recorded conditions')
+                + (weather.source === 'archive' ? ' (historical archive)' : '') + ' · Open-Meteo'
+                + (weather.override ? ', adjusted by you' : '');
 
         const round = v => (v == null ? '--' : Math.round(v));
         valText('val-temp', `${round(summary.high)}° / ${round(summary.low)}°`);
         valText('val-precip', `${summary.precipTotal.toFixed(2)} in`);
         valText('sub-precip', summary.precipChance != null ? `Up to ${summary.precipChance}% chance` : 'Day total');
+        const ownRain = state.weatherOverride && state.weatherOverride.rain;
+        if (ownRain) { // a rate typed for the rest of the day isn't a real total: show what was chosen
+            const text = RAIN_TEXT[ownRain];
+            valText('val-precip', text[0].toUpperCase() + text.slice(1));
+            valText('sub-precip', 'Your weather');
+        }
         valText('val-wind', `${round(summary.windMax)} mph`);
         valText('sub-wind', `Mostly ${summary.windDir} · gusts ${round(summary.gustMax)} mph`);
         valText('val-clouds', `${round(summary.cloudAvg)}%`);
@@ -1517,6 +1657,11 @@ document.addEventListener('DOMContentLoaded', () => {
     let savedTab = null;
     try { savedTab = localStorage.getItem(TAB_STORAGE_KEY); } catch (e) { /* storage blocked */ }
     showTab(location.hash.slice(1) || savedTab || 'where', { remember: false });
+
+    $('btn-wx-adjust').addEventListener('click', () => openWeatherForm($('wx-form').hidden));
+    $('btn-wx-cancel').addEventListener('click', () => openWeatherForm(false));
+    $('btn-wx-reset').addEventListener('click', resetWeatherOverride);
+    $('wx-form').addEventListener('submit', submitWeatherForm);
 
     $('btn-more-reasons').addEventListener('click', () => {
         state.reasonsOpen = !state.reasonsOpen;

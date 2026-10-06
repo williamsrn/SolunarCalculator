@@ -235,3 +235,36 @@ test('lethal surface water is not a hard stop when the lake has cool deep water'
     assert.ok(hours.every(h => !h.vetoed && h.score >= 1));
     assert.ok(hours[12].factors.some(f => /hold deep/.test(f.text)));
 });
+
+test("the angler's weather replaces the forecast from the chosen hour", () => {
+    const { Weather } = load('timezone', 'weather');
+    const input = makeDay('2026-07-15');
+    const forecast = clearWeather(input.day);
+    const from = new Date(input.day.start.getTime() + 14 * 3600e3);
+    const w = Weather.withOverride(forecast, { fromMs: +from, sky: 'overcast', rain: 'storm', windMph: 12 }, input.day);
+    const morning = Weather.hourAt(w, new Date(input.day.start.getTime() + 9 * 3600e3));
+    const afternoon = Weather.hourAt(w, new Date(input.day.start.getTime() + 16 * 3600e3));
+    assert.equal(morning.cloud, 0);
+    assert.equal(afternoon.cloud, 90);
+    assert.equal(afternoon.wind, 12);
+    assert.ok(Weather.hasStorm(w, input.day));
+    assert.equal(Weather.withOverride(forecast, null, input.day), forecast);
+});
+
+test("with no forecast, the angler's weather alone is rated", () => {
+    const { Weather } = load('timezone', 'weather');
+    const input = makeDay('2026-07-15');
+    input.weather = Weather.withOverride({ source: null }, { sky: 'overcast', windMph: 10 }, input.day);
+    const { hours } = Scoring.scoreHours(input);
+    assert.ok(hours[12].factors.some(f => f.type === 'wind'));
+    assert.ok(!hours[12].factors.some(f => f.type === 'pressure'));
+});
+
+test('a thunderstorm is a warning, not a lower score', () => {
+    const { Weather } = load('timezone', 'weather');
+    const input = makeDay('2026-07-15');
+    input.weather = Weather.withOverride(clearWeather(input.day), { rain: 'storm' }, input.day);
+    assert.ok(!Scoring.scoreHours(input).hours[12].factors.some(f => f.type === 'rain'));
+    input.weather = Weather.withOverride(clearWeather(input.day), { rain: 'heavy' }, input.day);
+    assert.ok(Scoring.scoreHours(input).hours[12].factors.some(f => f.type === 'rain'));
+});

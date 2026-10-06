@@ -1310,3 +1310,104 @@ footer .footer-sub {
     .setup-species { order: 3; }
     .loc-panel, .setup-bar .error-msg { order: 4; }
 }
+
+/* The angler's own weather (Weather tab) and the thunderstorm warning (hero) */
+.tab-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.wx-badge {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: #0a0b0d;
+    background: var(--accent-secondary);
+    border-radius: 999px;
+    padding: 2px 9px;
+}
+.wx-adjust { display: flex; flex-direction: column; gap: 10px; border-top: 1px dashed var(--border-color); padding-top: 14px; }
+.wx-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.wx-form { display: flex; flex-direction: column; gap: 12px; }
+.wx-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.wx-grid .input-group { margin: 0; }
+@media (max-width: 640px) { .wx-grid { grid-template-columns: 1fr 1fr; } }
+.storm-alert {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: var(--radius);
+    border: 1px solid rgba(255, 51, 51, 0.55);
+    background: rgba(255, 51, 51, 0.1);
+    color: #ffb3b3;
+    font-weight: 700;
+    text-align: left;
+}
+
+/* ---------- Info pages (About, References) ---------- */
+.info-page { max-width: 900px; }
+.info-page .card { display: flex; flex-direction: column; gap: 12px; }
+.info-page .card h2 {
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    letter-spacing: 0.12em;
+}
+.logo-link { color: inherit; text-decoration: none; }
+.top-links a[aria-current="page"] { color: var(--accent-secondary); }
+.info-hero .lead { font-size: 1.15rem; }
+.info-cta { align-self: flex-start; text-decoration: none; padding: 10px 18px; }
+.info-page a:not(.btn-primary):not(.logo-link):not(.top-links a) { color: var(--accent-secondary); }
+.stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 640px) { .stat-grid { grid-template-columns: 1fr 1fr; } }
+.stat {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    padding: 14px;
+    text-align: center;
+}
+.stat-num {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    color: var(--accent-secondary);
+}
+.stat-label { color: var(--text-muted); font-size: 0.9rem; }
+.fine-print { color: var(--text-muted); font-size: 0.85rem; margin-top: -6px; }
+.info-list { padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+.glossary { display: grid; grid-template-columns: 200px 1fr; gap: 8px 16px; }
+.glossary dt { font-weight: 700; color: var(--accent-secondary); }
+@media (max-width: 640px) {
+    .glossary { grid-template-columns: 1fr; gap: 2px; }
+    .glossary dd { margin-bottom: 8px; }
+}
+
+/* References page */
+.ref-controls { display: flex; flex-direction: column; gap: 10px; }
+.ref-types { display: flex; flex-wrap: wrap; gap: 6px; }
+.ref-chip {
+    background: var(--bg-input);
+    color: var(--text-muted);
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: 0;
+}
+.ref-chip[aria-pressed="true"] { color: var(--text-main); border-color: var(--accent-secondary-line); background: var(--accent-secondary-soft); }
+.ref-topics { display: flex; flex-direction: column; gap: 12px; }
+.ref-topic summary { cursor: pointer; font-family: var(--font-display); letter-spacing: 0.08em; font-size: 1rem; }
+.ref-count { font-family: var(--font-body); color: var(--text-muted); font-size: 0.85rem; letter-spacing: 0; margin-left: 6px; }
+.ref-list { list-style: none; display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.ref-item { line-height: 1.45; }
+.ref-type {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    padding: 1px 7px;
+    margin-right: 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    color: var(--text-muted);
+    vertical-align: 1px;
+}
+.ref-type-peer, .ref-type-thesis { color: var(--accent-secondary); border-color: var(--accent-secondary-line); }
+.ref-type-agency, .ref-type-dataset { color: #8fb8e8; border-color: rgba(143, 184, 232, 0.45); }

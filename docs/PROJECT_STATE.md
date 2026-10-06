@@ -55,7 +55,20 @@ seasonal patterns of the target species.
     depth, notes, spot log). The open tab is kept in the address (#lake) and on the device.
   - Side by side (hero left, tabs right) from 1000 px wide; stacked below that.
   - Fonts: Orbitron only for the logo, card titles and the big score; **Atkinson Hyperlegible
-    Next** for everything else. About and References pages: next steps.
+    Next** for everything else.
+  - **Your weather** (Weather tab, "Adjust weather"): sky, rain (incl. thunderstorm), wind
+    speed and direction, air temp, from a chosen hour to the end of the day; saved per lake
+    and date (localStorage `solunar.wx.<lat>,<lon>.<date>`). Replaces the forecast in the
+    rating (`Weather.withOverride`); with no forecast (too far ahead) it rates the day on the
+    angler's weather alone. Thunderstorms give a bold warning only, no score drop (the user's
+    call). Shown as a badge, a "Your weather" reason line and on the Weather tab.
+  - **About page** (`about.html`): pitch, the research counts (from `RESOURCE_COUNTS.md`,
+    safe wording), what it does, how the rating works, glossary, safety, credits.
+  - **References page** (`references.html`, `js/references.js`): topics, type labels,
+    search and filters, from `data/references.json` (sample now; the real file is built by
+    a separate chat: `docs/plans/REFERENCES_BUILD.md`).
+  - **Next:** trip planner (a tab; date range; Forecast / Outlook / Past rows; per-day
+    weather and water temperature adjustments; tap a day to open it).
 - **Target Area:**
   - Pick a location by GPS, map pin, search or coordinates; editable name.
   - Saved spots, each with a reading log. New in v1.11: when you save a pin on a lake that
