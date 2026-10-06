@@ -123,6 +123,13 @@ load their tables from a JSON endpoint that you can call directly:
 > parsed. Write findings to `<output file>`; when done, reply in 150 words or fewer with the key findings and the
 > number of WebSearch calls you used.
 
+## 7. Record what the session used
+
+`reference_only/research/source-inventory/` keeps a running, de-duplicated tally of sources and datasets
+across research chats, for marketing copy. At the end of a research session:
+- Add the new report files to `REPORTS` in `inventory.py` and run `python inventory.py` from that folder.
+- Add any datasets analysed, the web-search count and the species covered to `RESOURCE_COUNTS.md`.
+
 ## Search use in the 2026-10-05 session (for reference)
 
 | Agent | Budget | Used |

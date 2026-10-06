@@ -161,7 +161,9 @@ simulation over many lakes. Everything: `docs/plans/RATING_CALIBRATION_SIM.md`; 
   seasons should come from per-jurisdiction rules (data ready in `muskie-seasons.json`), not
   phases; little or no moon weighting in the winter, pre-spawn and spawn phases. Not applied yet.
 - **Research methods:** `docs/plans/RESEARCH_METHODS.md` (from a research chat): how to stay
-  under the session web-search cap.
+  under the session web-search cap. Every research chat also adds its sources and datasets to
+  `reference_only/research/source-inventory/RESOURCE_COUNTS.md` (marketing counts; 1,084
+  unique sources as of 2026-10-05) by running `inventory.py` there.
 - **Next:** the separate chat runs round 3 (Job B, label `draft3-all`, baseline
   `draft2-fit`, all lakes plus ~20 for thin species); research briefs
   `docs/plans/RESEARCH_PHASE_ACTIVITY.md`, `docs/plans/RESEARCH_WIND.md` and
@@ -239,6 +241,6 @@ simulation over many lakes. Everything: `docs/plans/RATING_CALIBRATION_SIM.md`; 
 | Tests | `tests/*.test.mjs`, `tests/load.mjs` (`npm test`) |
 | Explainer | `docs/HOW_THE_RATING_WORKS.md` |
 | Running record | `docs/PROJECT_NOTES.md` |
-| Plans | `docs/plans/WEATHER_STORY_PLAN.md`, `docs/plans/ALL_LAKES_BUILD.md` |
+| Plans | `docs/plans/WEATHER_STORY_PLAN.md`, `docs/plans/ALL_LAKES_BUILD.md`, `docs/plans/RESEARCH_METHODS.md` (how research chats work and record what they used) |
 | Downloads | `reference_only/` (git-ignored): LAGOS-US modules (DEPTH edi.1043.1, LOCUS edi.854.1 and the full package, LIMNO edi.1439.5, RESERVOIR edi.1016.2), MGLP crosswalks (`.gdb` + CSV), MidFish (`midfish/`) |
-| Research | `reference_only/research/`: `research-{bass,catfish,panfish,percids-esocids,trout,turnover}.md` (seasonal patterns), `research-new-species.md`, `research-state-fish-data.md` (state agency data and terms), `research-night-feeding.md` + `research-night-angler-pass.md` (night values), `research-weather-fronts.md` (step 4), `research-moon.md` + `research-moon-followup-{A,B}.md` (moon effects by species, with tournament, TrophyCatch, Escanaba, Oneida and Michigan reanalyses; data and scripts in `moon-*` folders), `midfish-exploration.txt` |
+| Research | `reference_only/research/`: `research-{bass,catfish,panfish,percids-esocids,trout,turnover}.md` (seasonal patterns), `research-new-species.md`, `research-state-fish-data.md` (state agency data and terms), `research-night-feeding.md` + `research-night-angler-pass.md` (night values), `research-weather-fronts.md` (step 4), `research-moon.md` + `research-moon-followup-{A,B}.md` (moon effects by species, with tournament, TrophyCatch, Escanaba, Oneida and Michigan reanalyses; data and scripts in `moon-*` folders), `research-muskie-prespawn.md` (pre-spawn behaviour and spring season rules for 37 states and provinces; parts and `muskie-seasons.json` in `muskie-prespawn-parts/`), `source-inventory/` (`RESOURCE_COUNTS.md` marketing counts, `inventory.py`, `sources.csv`), `midfish-exploration.txt` |
