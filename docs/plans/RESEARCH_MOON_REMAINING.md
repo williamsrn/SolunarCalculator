@@ -5,7 +5,10 @@
 - **The moon report's method:** `reference_only/research/research-moon.md`, §1 and §5–8.
   This research adds species to that report and uses the same method, tags and format.
 
-**Before starting:** read `docs/plans/RESEARCH_METHODS.md` (how to stay under the session web-search cap: parallel agents with search budgets, fetch more than you search).
+**Before starting:** read `docs/plans/RESEARCH_METHODS.md` (how to stay under the session
+web-search cap: parallel agents with search budgets, fetch more than you search; its §6 preamble
+goes into every agent's prompt) and `reference_only/research/source-inventory/RESOURCE_COUNTS.md`
+(the running source tally this session adds to at the end).
 
 **Rules:**
 - Research and report only: don't change app code, `data/species.json` or the tools, and
@@ -77,3 +80,15 @@ Keep it short; this is an addendum to the moon report.
    `{ "burbot": { "newMoonWeight": 1.0, "fullMoonWeight": 0.5, "fullMoonNightFeeding": -0.2 } }`
 6. **Flagged claims and conflicts.**
 7. **What couldn't be searched or reached.**
+
+## At the end: record what the session used
+
+Follow `docs/plans/RESEARCH_METHODS.md` §7 and "Adding a future chat" in
+`reference_only/research/source-inventory/RESOURCE_COUNTS.md`:
+- Add this session's report file(s) to `REPORTS` in `inventory.py` with the chat label
+  `moon-3`, then run `python inventory.py` from that folder.
+- Add any datasets you analysed, this session's web-search count and the species covered
+  to `RESOURCE_COUNTS.md`.
+- Other research sessions may be running at the same time and editing the same files: re-read
+  `inventory.py` and `RESOURCE_COUNTS.md` right before you edit them, and change only your own
+  entries.

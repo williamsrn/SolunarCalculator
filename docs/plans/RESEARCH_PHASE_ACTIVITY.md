@@ -2,7 +2,10 @@
 
 **For separate research chats.** Read this file, then `docs/PROJECT_STATE.md` §1–2 and §6.
 
-**Before starting:** read `docs/plans/RESEARCH_METHODS.md` (how to stay under the session web-search cap: parallel agents with search budgets, fetch more than you search).
+**Before starting:** read `docs/plans/RESEARCH_METHODS.md` (how to stay under the session
+web-search cap: parallel agents with search budgets, fetch more than you search; its §6 preamble
+goes into every agent's prompt) and `reference_only/research/source-inventory/RESOURCE_COUNTS.md`
+(the running source tally this session adds to at the end).
 
 **Rules for the research chat:**
 - Research and report only: don't change app code, `data/species.json` or the tools, and
@@ -109,3 +112,15 @@ days and the fall peak: 35% of the best days fell in October.
 The main chat tests the proposed values in `tools/rating_fit.mjs` against the latest
 simulation dump. Each day's phase is in the dump, so no new simulation run is needed. Then it
 reports the effect on the rating bands to the user before changing `data/species.json`.
+
+## At the end: record what the session used
+
+Follow `docs/plans/RESEARCH_METHODS.md` §7 and "Adding a future chat" in
+`reference_only/research/source-inventory/RESOURCE_COUNTS.md`:
+- Add this session's report file(s) to `REPORTS` in `inventory.py` with the chat label
+  `phase-warm` (Session 1) or `phase-cool` (Session 2), then run `python inventory.py` from that folder.
+- Add any datasets you analysed, this session's web-search count and the species covered
+  to `RESOURCE_COUNTS.md`.
+- Other research sessions may be running at the same time and editing the same files: re-read
+  `inventory.py` and `RESOURCE_COUNTS.md` right before you edit them, and change only your own
+  entries.
