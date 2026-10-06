@@ -65,8 +65,7 @@ seasonal patterns of the target species.
   - **About page** (`about.html`): pitch, the research counts (from `RESOURCE_COUNTS.md`,
     safe wording), what it does, how the rating works, glossary, safety, credits.
   - **References page** (`references.html`, `js/references.js`): topics, type labels,
-    search and filters, from `data/references.json` (sample now; the real file is built by
-    a separate chat: `docs/plans/REFERENCES_BUILD.md`).
+    search and filters, from `data/references.json` (built by `tools/build_references.py`).
   - **Next:** trip planner (a tab; date range; Forecast / Outlook / Past rows; per-day
     weather and water temperature adjustments; tap a day to open it).
 - **Target Area:**
@@ -263,6 +262,7 @@ simulation over many lakes. Everything: `docs/plans/RATING_CALIBRATION_SIM.md`; 
 | Lake tiles | `data/lakes/` (built by `tools/build_lakes.py` from LAGOS-US; `--include` picks the lakes, default `named10`) |
 | Fish survey tiles | `data/fish/` (built by `tools/build_fish.py` + `tools/fish_species_map.json` from MidFish) |
 | Tools | `tools/build_lakes.py`, `tools/build_fish.py`, `tools/export_tables.py`, `tools/species_json.py`, `tools/read_filegdb.py` |
+| References page data | `tools/build_references.py` → `data/references.json`; rerun after new research (run `inventory.py` in `reference_only/research/source-inventory/` first) |
 | Tests | `tests/*.test.mjs`, `tests/load.mjs` (`npm test`) |
 | Explainer | `docs/HOW_THE_RATING_WORKS.md` |
 | Running record | `docs/PROJECT_NOTES.md` |
