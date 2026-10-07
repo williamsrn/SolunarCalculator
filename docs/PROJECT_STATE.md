@@ -46,12 +46,23 @@ seasonal patterns of the target species.
 - **Layout (v1.13, in progress):**
   - **Setup bar** at the top: location (a button showing the place; "Change location" opens
     the picker; the coordinates and their source under it, e.g. "42.5650, -88.5050 · GPS"),
-    **Mission date**, species and **surface water temperature**.
+    **Mission date**, species (starts on "Pick a species…"; the rating uses General until one
+    is picked; a past pick is remembered on the device) and **surface water temperature**.
   - **No GPS on the first load** (blocked, no fix or no GPS in the browser): the page shows
-    the default lake, **Geneva Lake, WI** (42.565, -88.505, LAGOS 4394), with an amber notice
-    ("GPS blocked: showing Geneva Lake" / "Allow location in site settings"; ✕ dismisses it;
-    it goes away once a location is picked). The picker no longer opens by itself. GPS
-    pressed in the picker and failing shows the same reason in the picker.
+    the default lake, **Geneva Lake, WI** (42.565, -88.505, LAGOS 4394), with only a quiet
+    note in the coordinates line ("· default lake (GPS blocked)"; hover: how to allow it).
+    The picker doesn't open by itself (the user's call: many people block GPS on purpose).
+    GPS pressed in the picker and failing shows the reason there.
+  - **Coordinates** can be typed or pasted in the picker's "Enter or paste coordinates":
+    either box takes both ("42.565, -88.505"); brackets, braces, degree signs and other
+    symbols are ignored, and an N/S/E/W after a number sets its sign. A pasted pair moves the
+    pin at once.
+  - **Lake names** that differ from LAGOS (`data/lake_names.json`, keyed by LAGOS id: name,
+    other names, state, a point, a short note; read by `js/geocode.js`): the picker, setup
+    bar and Lake tab show the name and note (Geneva Lake: "Often called Lake Geneva (the city
+    on its shore)"). Search checks the other names first: with the state named ("Lake
+    Geneva, WI") the lake is the only result; without, it's first in the list. No rebuild of
+    the lake tiles needed; add entries by hand.
   - **Location picker** (`#loc-dialog`, a native `<dialog>`; full screen on phones, a centered
     card on wider screens): GPS button and saved spots at the top, then search (results over
     the map), the map, the picked name (editable) with coordinates and "Save spot", and
@@ -62,7 +73,9 @@ seasonal patterns of the target species.
   - **After a new location** the water temp and species pulse amber with a short note. The
     water temp is kept on the same lake (same LAGOS lake id; with no lake match, pins within
     0.25 mi), even when empty, and cleared on a different lake ("Same lake: kept 68°F",
-    "New lake: temp cleared", "Enter today's temp"); species says "Check the species".
+    "New lake: temp cleared", "Enter today's temp"); species says "Check the species" (or
+    "Pick a species"). Also: a water temp entered with no species calls out species, and a
+    species picked with no water temp calls out the water temp.
   - **Typed readings** (water temp, oxygen, max depth, turnover temp, thermocline; temps at
     depth too) apply when you leave the field or press Enter / ✓; ✕ or Escape puts the old
     value back; out-of-range values are refused ("Must be 32–105"). A note under the field
@@ -73,8 +86,8 @@ seasonal patterns of the target species.
   - **Short notes:** field notes are kept to one line at phone width (water column ~147 px).
   - **Hero:** the day rating, stars, best time, the hourly bite chart and the reasons
     (biggest effects first, 5 shown, "Show all").
-  - **Tabs:** Where to Look (with species traits and fish in this lake), Timing (periods,
-    sun, twilight, moon), Weather, Lake (lake data, samples, trophic state, layers, oxygen),
+  - **Tabs:** Where to Look (with species traits and fish in this lake), Solunar (periods,
+    sun, twilight, moon; was "Timing", and old `#timing` links still open it), Weather, Lake (lake data, samples, trophic state, layers, oxygen),
     My Log (the angler's readings: max depth, oxygen, turnover temp, thermocline, temps at
     depth, notes, spot log). The open tab is kept in the address (#lake) and on the device.
   - Side by side (hero left, tabs right) from 1000 px wide; stacked below that.
@@ -296,10 +309,12 @@ simulation over many lakes. Everything: `docs/plans/RATING_CALIBRATION_SIM.md`; 
      notes on the My Log fields and "?" on the Lake tab, "MISSION DATE" is back. Details in §3.
      Decided with the user: Done/Cancel wording; nothing on the page updates until Done;
      clicking out of a field applies it; the same-lake rule covers the water temp only.
-     Follow-up (same day): default lake Geneva Lake with a "no GPS" notice, a "Tap DONE" hint,
-     coordinates under the location button, species called out with the water temp, shorter
-     notes. Problem 3 of `UI_FIXES.md` (Geneva Lake name and search aliases) not done yet.
-  6c. **"Lake Geneva" vs "Geneva Lake" (user, 2026-10-07):** the lake is **Geneva Lake**; Lake
+     Follow-ups (same day): default lake Geneva Lake with a quiet "no GPS" note, a "Tap DONE"
+     hint, coordinates under the location button (typed or pasted as a pair), species starts on
+     "Pick a species…" and is called out with the water temp (each calls out the other when
+     empty), shorter notes, "Timing" tab renamed "Solunar". Problem 3 (6c) done.
+  6c. ~~**"Lake Geneva" vs "Geneva Lake"**~~ **Done (2026-10-07):** `data/lake_names.json` +
+     `js/geocode.js` (see §3, "Lake names"). **The request (user, 2026-10-07):** the lake is **Geneva Lake**; Lake
      Geneva is the city on its northeast shore (Geneva Township next to it). People and some DNR
      reports use both names for the lake; LAGOS-US (id 4394) says "Lake Geneva". Show "Geneva
      Lake" with a note when it is picked, and make a search for "Lake Geneva, WI" find the lake.

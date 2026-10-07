@@ -1229,23 +1229,7 @@ footer .footer-sub {
 .field-note.note-warn { color: var(--danger); }
 .field-note.note-attention { color: var(--accent-primary); }
 .loc-coords-line { font-variant-numeric: tabular-nums; }
-
-/* No GPS on the first load: what's shown instead, and how to change it */
-.gps-notice {
-    grid-column: 1 / -1;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 8px 8px 12px;
-    border: 1px solid rgba(255, 123, 0, 0.45);
-    border-radius: var(--radius);
-    background: rgba(255, 123, 0, 0.08);
-}
-.gps-notice-body { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; line-height: 1.35; }
-.gps-notice-body strong { color: var(--accent-primary); font-size: 0.88rem; }
-.gps-notice-help { font-size: 0.8rem; color: var(--text-muted); }
-.gps-notice-help:empty { display: none; }
-.gps-notice-x { width: 32px; height: 32px; flex: 0 0 auto; color: var(--text-muted); }
+.loc-coords p.field-note { margin-top: 6px; }
 
 /* After a new location: draw the eye to the water temperature and species until touched */
 .input-group.attention select,

@@ -1,0 +1,12 @@
+{
+  "_about": "Lake names that differ from the LAGOS-US data, keyed by LAGOS lake id (the id in data/lakes). name: the name shown. aka: other names people search for; a search finds the lake when it contains one of them (with the state or its abbreviation, the lake comes up alone; without, first in the list). state / stateAbbr: for search. lat / lon: a point on the lake for search results. note: a short line shown when the lake is picked (keep it under about 50 characters).",
+  "4394": {
+    "name": "Geneva Lake",
+    "aka": ["Lake Geneva"],
+    "state": "Wisconsin",
+    "stateAbbr": "WI",
+    "lat": 42.565,
+    "lon": -88.505,
+    "note": "Often called Lake Geneva (the city on its shore)"
+  }
+}

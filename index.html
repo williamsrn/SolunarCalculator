@@ -31,14 +31,6 @@
 
         <!-- Setup bar: everything that drives the rating -->
         <section class="card setup-bar" aria-label="Location, date, species and water temperature">
-            <!-- No GPS on the first load: the default lake is shown instead -->
-            <div class="gps-notice" id="gps-notice" role="status" hidden>
-                <div class="gps-notice-body">
-                    <strong id="gps-notice-text"></strong>
-                    <span class="gps-notice-help" id="gps-notice-help"></span>
-                </div>
-                <button type="button" class="btn-icon gps-notice-x" id="btn-notice-x" aria-label="Dismiss" title="Dismiss">✕</button>
-            </div>
             <div class="input-group setup-loc">
                 <label id="loc-btn-label">LOCATION</label>
                 <button type="button" id="btn-loc" class="loc-btn" aria-haspopup="dialog" aria-labelledby="loc-btn-label loc-summary loc-change">
@@ -54,7 +46,7 @@
             <div class="input-group setup-species">
                 <label for="select-species">SPECIES</label>
                 <select id="select-species">
-                    <option value="general">General (all species)</option>
+                    <option value="" disabled selected>Pick a species…</option>
                 </select>
                 <div class="field-note" id="species-note" aria-live="polite"></div>
             </div>
@@ -118,22 +110,24 @@
                         <span><span class="coord-label">LON</span> <span id="val-lon">---.----</span></span>
                         <span class="name-note">✎ Tap the name to edit it</span>
                     </div>
+                    <div class="field-note" id="loc-aka"></div>
                     <div class="location-status" id="val-loc-status" aria-live="polite"></div>
                 </div>
 
                 <details class="loc-coords">
-                    <summary>Enter coordinates</summary>
+                    <summary>Enter or paste coordinates</summary>
                     <div class="input-group-row">
                         <div class="input-group">
                             <label for="input-manual-lat">LATITUDE</label>
-                            <input type="number" id="input-manual-lat" step="0.0001" placeholder="e.g. 35.1234">
+                            <input type="text" id="input-manual-lat" placeholder="e.g. 42.565" autocomplete="off" spellcheck="false">
                         </div>
                         <div class="input-group">
                             <label for="input-manual-lon">LONGITUDE</label>
-                            <input type="number" id="input-manual-lon" step="0.0001" placeholder="e.g. -80.1234">
+                            <input type="text" id="input-manual-lon" placeholder="e.g. -88.505" autocomplete="off" spellcheck="false">
                         </div>
                         <button type="button" id="btn-apply-manual" class="btn-primary btn-inline">SET</button>
                     </div>
+                    <p class="field-note">Or paste both in either box: 42.565, -88.505</p>
                 </details>
 
                 <div id="loc-error" class="error-msg" style="display: none;"></div>
@@ -187,7 +181,7 @@
             <section class="details" aria-label="Details">
                 <div class="tabs" role="tablist" id="tabs">
                     <button type="button" class="tab" role="tab" id="tab-btn-where" data-tab="where" aria-controls="tab-where">Where to Look</button>
-                    <button type="button" class="tab" role="tab" id="tab-btn-timing" data-tab="timing" aria-controls="tab-timing">Timing</button>
+                    <button type="button" class="tab" role="tab" id="tab-btn-solunar" data-tab="solunar" aria-controls="tab-solunar">Solunar</button>
                     <button type="button" class="tab" role="tab" id="tab-btn-weather" data-tab="weather" aria-controls="tab-weather">Weather</button>
                     <button type="button" class="tab" role="tab" id="tab-btn-lake" data-tab="lake" aria-controls="tab-lake">Lake</button>
                     <button type="button" class="tab" role="tab" id="tab-btn-log" data-tab="log" aria-controls="tab-log">My Log</button>
@@ -230,9 +224,9 @@
                     </div>
                 </div>
 
-                <!-- Timing: periods, sun, moon -->
-                <div class="card tab-panel" role="tabpanel" id="tab-timing" aria-labelledby="tab-btn-timing" hidden>
-                    <h2>TIMING</h2>
+                <!-- Solunar: periods, sun, moon -->
+                <div class="card tab-panel" role="tabpanel" id="tab-solunar" aria-labelledby="tab-btn-solunar" hidden>
+                    <h2>SOLUNAR</h2>
                     <!-- Major Periods: ~2 hours centered on lunar transits -->
                     <div class="period-group major">
                         <h3 class="group-title">MAJOR PERIODS (~2 HRS)</h3>
@@ -424,6 +418,7 @@
                     <div class="lagos-lake" id="lagos-lake" hidden>
                         <div class="data-label" id="lagos-label">LAKE DATA (LAGOS-US)</div>
                         <div class="lake-class"><span id="lagos-name">--</span> <span class="tsi-badge" id="lagos-tsi" hidden></span></div>
+                        <div class="lake-detail" id="lagos-aka" hidden></div>
                         <div class="lake-detail" id="lagos-place"></div>
                         <div class="lagos-facts" id="lagos-facts"></div>
                         <div class="lagos-note" id="lagos-note" hidden></div>

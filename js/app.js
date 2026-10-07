@@ -103,6 +103,28 @@ document.addEventListener('DOMContentLoaded', () => {
     loadSpecies();
 
     // --- Location ---
+    // A coordinate for the latitude / longitude boxes: 5 decimals (about 1 m), no trailing zeros
+    function coordText(value) {
+        return String(+value.toFixed(5));
+    }
+
+    // The numbers in pasted or typed coordinates: brackets, degree signs and other symbols
+    // are ignored, and an S or W after a number makes it negative ("42.5 N, 88.5 W").
+    function coordNumbers(text) {
+        return [...String(text).replace(/[−–]/g, '-').matchAll(/(-?\d+(?:\.\d+)?)\s*°?\s*([NSEW](?![a-z]))?/gi)]
+            .map(m => Number(m[1]) * (m[2] && /[SW]/i.test(m[2]) && !m[1].startsWith('-') ? -1 : 1));
+    }
+
+    // Latitude and longitude from the two boxes; either box may hold both ("42.565, -88.505")
+    function manualCoords() {
+        const lat = coordNumbers(inputManualLat.value);
+        const lon = coordNumbers(inputManualLon.value);
+        if (lat.length === 2) return lat;
+        if (lon.length === 2) return lon;
+        if (lat.length === 1 && lon.length === 1) return [lat[0], lon[0]];
+        return null;
+    }
+
     function validateCoords(lat, lon) {
         if (!Number.isFinite(lat) || lat < -90 || lat > 90) return 'Latitude must be between -90 and 90.';
         if (!Number.isFinite(lon) || lon < -180 || lon > 180) return 'Longitude must be between -180 and 180.';
@@ -136,12 +158,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
         valText('val-lat', lat.toFixed(4));
         valText('val-lon', lon.toFixed(4));
-        inputManualLat.value = lat;
-        inputManualLon.value = lon;
+        inputManualLat.value = coordText(lat);
+        inputManualLon.value = coordText(lon);
         state.nameEdited = false;
         setPlaceName(name, region);
         setStatus(reverse ? 'Looking up the place name...' : '');
         valText('loc-coords', `${lat.toFixed(4)}, ${lon.toFixed(4)}${SOURCE_TEXT[source] ? ` · ${SOURCE_TEXT[source]}` : ''}`);
+        $('loc-coords').title = '';
 
         selectSpot.value = spot ? spot.id : '';
         btnDeleteSpot.disabled = !spot;
@@ -205,11 +228,13 @@ document.addEventListener('DOMContentLoaded', () => {
             text = "Enter today's temp";
         }
         callOut(inputWaterTemp, waterTempNote, text);
-        callOut(selectSpecies, $('species-note'), 'Check the species');
+        callOut(selectSpecies, $('species-note'), selectSpecies.value ? 'Check the species' : 'Pick a species');
     }
 
     // Draws the eye to a setup-bar field (amber pulse, then an amber border until it's used)
     function callOut(field, note, text) {
+        clearTimeout(noteTimers.get(note)); // replaces a confirmation still showing
+        noteTimers.delete(note);
         setNote(note, text, 'attention');
         const group = field.closest('.input-group');
         group.classList.remove('attention');
@@ -256,9 +281,9 @@ document.addEventListener('DOMContentLoaded', () => {
         // A pin on a LAGOS lake is named from the lake data; no network lookup needed
         const match = await lagosPromise;
         if (token !== locationToken) return;
-        if (match && match.lake.name) {
+        if (match && match.label.name) {
             setStatus('');
-            if (!state.nameEdited) setPlaceName(match.lake.name, match.lake.stateName || '');
+            if (!state.nameEdited) setPlaceName(match.label.name, match.lake.stateName || '');
             return;
         }
         try {
@@ -282,7 +307,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         navigator.geolocation.getCurrentPosition(
             (position) => {
-                $('gps-notice').hidden = true;
                 pick(position.coords.latitude, position.coords.longitude,
                     { name: 'Current GPS Location', source: 'gps', reverse: true });
             },
@@ -291,21 +315,21 @@ document.addEventListener('DOMContentLoaded', () => {
         );
     }
 
-    // No GPS: say why. On the first load the page shows the default lake instead of nothing;
-    // in the picker the other ways to pick are right there.
+    // No GPS: on the first load the page shows the default lake, with a quiet note under the
+    // location (many people block GPS on purpose). Pressed in the picker: the reason there.
     function gpsFailed(error) {
         const denied = !!error && error.code === error.PERMISSION_DENIED;
-        const why = !error ? 'No GPS' : denied ? 'GPS blocked' : 'No GPS fix';
+        const why = !error ? 'no GPS' : denied ? 'GPS blocked' : 'no GPS fix';
         setStatus('');
         if (picker.open) {
-            showError(denied ? `${why}: allow location in site settings` : `${why}: use the map or search`, 'notice');
+            showError(denied ? 'GPS blocked: allow location in site settings' : 'No GPS fix: use the map or search', 'notice');
         }
         if (state.lat !== null) return;
         setLocation(DEFAULT_LAKE.lat, DEFAULT_LAKE.lon, { name: DEFAULT_LAKE.name, region: DEFAULT_LAKE.region, source: 'default' });
         if (picker.open && !picker.draft) renderDraft();
-        valText('gps-notice-text', `${why}: showing ${DEFAULT_LAKE.name}`);
-        valText('gps-notice-help', denied ? 'Allow location in site settings' : '');
-        $('gps-notice').hidden = false;
+        const coords = $('loc-coords');
+        coords.textContent = `${DEFAULT_LAKE.lat.toFixed(4)}, ${DEFAULT_LAKE.lon.toFixed(4)} · default lake (${why})`;
+        if (denied) coords.title = 'To use GPS, allow location for this site in your browser settings';
     }
 
     async function searchCity() {
@@ -561,10 +585,14 @@ document.addEventListener('DOMContentLoaded', () => {
             el.append(...members.map(p => new Option(p.name, p.id)));
             options.push(el);
         }
-        selectSpecies.replaceChildren(...options);
-        selectSpecies.value = Species.get(selectedId).id;
+        // No species until one is picked (the rating then uses General); a past pick is kept
+        const none = new Option('Pick a species…', '');
+        none.disabled = true;
+        selectSpecies.replaceChildren(none, ...options);
+        selectSpecies.value = Species.list().some(p => p.id === selectedId) ? selectedId : '';
     }
 
+    // The species picked, or General while none is
     function currentSpecies() {
         return Species.get(selectSpecies.value);
     }
@@ -979,7 +1007,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function renderRating(rating, species) {
         const time = date => TimeZone.formatTime(date, state.tz);
-        valText('val-rating-title', `DAY RATING · ${species.name.toUpperCase()}`);
+        valText('val-rating-title', selectSpecies.value ? `DAY RATING · ${species.name.toUpperCase()}` : 'DAY RATING');
         valText('val-rating-score', rating.score.toFixed(1));
         renderStars($('val-rating'), rating.stars);
         valText('val-rating-label', rating.label);
@@ -1273,6 +1301,7 @@ document.addEventListener('DOMContentLoaded', () => {
         let match = null;
         try {
             match = await LakeDB.lakeAt(state.lat, state.lon);
+            if (match) match.label = await Geocode.lakeLabel(match.lake); // name to show, note
         } catch (e) {
             console.warn('Lake data unavailable', e);
         }
@@ -1319,7 +1348,9 @@ document.addEventListener('DOMContentLoaded', () => {
             note.hidden = false;
             note.textContent = 'Max depth isn\'t on record for this lake. If you know it, enter it in My Log.';
         }
-        valText('lagos-name', lake.name || 'Unnamed lake');
+        valText('lagos-name', match.label.name || 'Unnamed lake');
+        $('lagos-aka').hidden = !match.label.note;
+        valText('lagos-aka', match.label.note);
         const place = [lake.county ? `${lake.county} County` : null, lake.stateName].filter(Boolean).join(', ');
         const kind = RESERVOIR_LABELS[lake.reservoir];
         const shore = match.onShore ? `Pin is ${Math.round(match.distanceM * FT_PER_M)} ft off the shoreline` : null;
@@ -1805,17 +1836,24 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     btnApplyManual.addEventListener('click', () => {
-        const lat = inputManualLat.value.trim();
-        const lon = inputManualLon.value.trim();
-        if (lat && lon) {
-            pick(lat, lon, { name: 'Manual Coordinates', source: 'manual', reverse: true });
-        } else {
-            showError("Please enter both latitude and longitude.");
+        const coords = manualCoords();
+        if (!coords) {
+            showError('Enter a latitude and a longitude, e.g. 42.565, -88.505');
+            return;
         }
+        inputManualLat.value = coordText(coords[0]);
+        inputManualLon.value = coordText(coords[1]);
+        pick(coords[0], coords[1], { name: 'Manual Coordinates', source: 'manual', reverse: true });
     });
-    inputManualLon.addEventListener('keydown', e => {
-        if (e.key === 'Enter') btnApplyManual.click();
-    });
+    for (const input of [inputManualLat, inputManualLon]) {
+        input.addEventListener('keydown', e => {
+            if (e.key === 'Enter') btnApplyManual.click();
+        });
+        // Both pasted into one box: split them and move the pin
+        input.addEventListener('input', e => {
+            if (e.inputType === 'insertFromPaste' && coordNumbers(input.value).length === 2) btnApplyManual.click();
+        });
+    }
 
     selectSpot.addEventListener('change', () => {
         const spot = Spots.get(selectSpot.value);
@@ -1842,6 +1880,8 @@ document.addEventListener('DOMContentLoaded', () => {
     applyOnLeave(inputWaterTemp, waterTempNote, () => {
         setNote(waterTempNote, WATER_NOTE);
         renderOxygen();
+        // Temp in, no species yet: that's next
+        if (inputWaterTemp.value !== '' && !selectSpecies.value) callOut(selectSpecies, $('species-note'), 'Pick a species');
     });
     applyOnLeave(inputMeasuredDo, $('note-measured-do'), renderOxygen);
     applyOnLeave(inputTurnoverTemp, $('note-turnover-temp'), () => {
@@ -1871,6 +1911,8 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             localStorage.setItem(SPECIES_STORAGE_KEY, selectSpecies.value);
         } catch (e) { /* storage blocked: choice lasts for this visit only */ }
+        // Species in, no water temp yet: that's next
+        if (inputWaterTemp.value === '') callOut(inputWaterTemp, waterTempNote, "Enter today's temp");
         renderSpeciesInfo();
         updateRating();
     });
@@ -1935,15 +1977,17 @@ document.addEventListener('DOMContentLoaded', () => {
         let match = null;
         try {
             match = await LakeDB.lakeAt(draft.lat, draft.lon);
+            if (match) match.label = await Geocode.lakeLabel(match.lake);
         } catch (e) {
             console.warn('Lake data unavailable', e);
         }
         if (picker.draft !== draft) return match;
         draft.lake = match;
         MapPicker.showLakeOutline(match ? match.lake.rings : null);
+        renderDraft(); // the lake's note, if it has one
         if (!draft.reverse || draft.nameEdited) return match;
-        if (match && match.lake.name) {
-            setDraftName(draft, match.lake.name, match.lake.stateName || '');
+        if (match && match.label.name) {
+            setDraftName(draft, match.label.name, match.lake.stateName || '');
             return match;
         }
         try {
@@ -1970,10 +2014,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const has = target.lat !== null;
         valText('val-lat', has ? target.lat.toFixed(4) : '--.----');
         valText('val-lon', has ? target.lon.toFixed(4) : '---.----');
-        inputManualLat.value = has ? target.lat : '';
-        inputManualLon.value = has ? target.lon : '';
+        inputManualLat.value = has ? coordText(target.lat) : '';
+        inputManualLon.value = has ? coordText(target.lon) : '';
         if (document.activeElement !== inputLocName) inputLocName.value = target.name || '';
         valText('val-loc-region', target.region || '');
+        const match = picker.draft ? picker.draft.lake : state.lagos;
+        valText('loc-aka', match && match.label ? match.label.note : '');
         renderSpotList();
     }
 
@@ -2018,7 +2064,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (draft.nameEdited) renameLocation(draft.name);
             return;
         }
-        $('gps-notice').hidden = true; // a location was chosen: the "no GPS" note is done
         setLocation(draft.lat, draft.lon, {
             name: draft.name, region: draft.region, source: draft.source, spot: draft.spot,
             reverse: draft.reverse && !draft.named && !draft.nameEdited, picked: true,
@@ -2043,7 +2088,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     $('btn-loc').addEventListener('click', openPicker);
-    $('btn-notice-x').addEventListener('click', () => { $('gps-notice').hidden = true; });
     $('btn-loc-done').addEventListener('click', commitPicker);
     $('btn-loc-cancel').addEventListener('click', cancelPicker);
     $('btn-loc-x').addEventListener('click', cancelPicker);
@@ -2052,7 +2096,8 @@ document.addEventListener('DOMContentLoaded', () => {
         cancelPicker();
     });
     locDialog.addEventListener('close', () => { // closed some other way: treat as Cancel
-        if (picker.open) cancelPicker();
+        // (a late event from an earlier close, after it was opened again, is ignored)
+        if (picker.open && !locDialog.open) cancelPicker();
     });
 
     // "?" buttons: show or hide a short explanation
@@ -2065,8 +2110,9 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // --- Tabs: the open one is kept in the address (#lake) and on this device ---
-    const TABS = ['where', 'timing', 'weather', 'lake', 'log'];
+    const TABS = ['where', 'solunar', 'weather', 'lake', 'log'];
     function showTab(name, { remember = true } = {}) {
+        if (name === 'timing') name = 'solunar'; // its old name, in saved links and on devices
         if (!TABS.includes(name)) name = 'where';
         for (const t of TABS) {
             const on = t === name;

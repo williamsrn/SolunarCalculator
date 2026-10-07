@@ -37,9 +37,56 @@ const Geocode = (() => {
         };
     }
 
+    // Lake names that differ from the lake data (data/lake_names.json, keyed by LAGOS id)
+    let namesPromise = null;
+    function lakeNames() {
+        if (!namesPromise) {
+            namesPromise = fetch('data/lake_names.json')
+                .then(res => (res.ok ? res.json() : {}))
+                .catch(e => {
+                    console.warn('Lake names unavailable', e);
+                    return {};
+                });
+        }
+        return namesPromise;
+    }
+
+    // The name to show for a LAGOS lake, and a note about it ('' when none)
+    async function lakeLabel(lake) {
+        const entry = (await lakeNames())[lake.id];
+        return { name: (entry && entry.name) || lake.name, note: (entry && entry.note) || '' };
+    }
+
+    const words = text => ` ${String(text).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `;
+
+    // Lakes from lake_names.json whose name or other names are in the query. withState: the
+    // query also names the lake's state, so it's surely the one meant.
+    async function nameMatches(query) {
+        const q = words(query);
+        const matches = [];
+        for (const [id, entry] of Object.entries(await lakeNames())) {
+            if (id.startsWith('_') || entry.lat == null) continue;
+            const names = [entry.name, ...(entry.aka || [])];
+            if (!names.some(n => q.includes(words(n)))) continue;
+            const withState = [entry.state, entry.stateAbbr].some(s => s && q.includes(words(s)));
+            matches.push({
+                withState,
+                place: {
+                    name: entry.name, region: entry.state || '', lat: entry.lat, lon: entry.lon,
+                    displayName: `${entry.name}, ${entry.state} (lake)`, isWater: true,
+                },
+            });
+        }
+        return matches;
+    }
+
     async function search(query) {
+        // A lake people call by another name (e.g. "Lake Geneva, WI" for Geneva Lake) comes
+        // first; with its state named, it's the only result
+        const matches = await nameMatches(query);
+        if (matches.some(m => m.withState)) return matches.filter(m => m.withState).map(m => m.place);
         const results = await request('search', { q: query, limit: 5, addressdetails: 1 });
-        return results.map(toPlace);
+        return [...matches.map(m => m.place), ...results.map(toPlace)];
     }
 
     // Name of the lake/reservoir polygon containing the point, via the Overpass API.
@@ -83,5 +130,5 @@ const Geocode = (() => {
         return lakeName ? { ...toPlace(place), name: lakeName, isWater: true } : toPlace(place);
     }
 
-    return { search, reverse };
+    return { search, reverse, lakeLabel };
 })();
