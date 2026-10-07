@@ -80,10 +80,24 @@ document.addEventListener('DOMContentLoaded', () => {
     // Bumped on every location change so late responses for an old location are ignored
     let locationToken = 0;
 
+    // The location picker dialog. While it's open, picks only move the pin into `draft`
+    // ({ lat, lon, name, region, source, spot, reverse, named, nameEdited, lake, current });
+    // Done applies the draft, Cancel drops it.
+    const locDialog = $('loc-dialog');
+    const picker = { open: false, draft: null };
+    const SAME_PLACE_MI = 0.25; // with no lake match, pins this close count as the same water
+    const waterTempNote = $('water-temp-note');
+    const WATER_NOTE = 'Surface reading';
+    // Shown when there's no GPS on the first load (mid-lake, on the LAGOS outline). The lake is
+    // Geneva Lake; Lake Geneva is the city on its shore (PROJECT_STATE §6, 6c).
+    const DEFAULT_LAKE = { lat: 42.565, lon: -88.505, name: 'Geneva Lake', region: 'Wisconsin' };
+    // Where the coordinates came from, under the location button
+    const SOURCE_TEXT = { gps: 'GPS', map: 'map pin', search: 'search', spot: 'saved spot', manual: 'typed in', default: 'default lake' };
+
     inputDate.value = TimeZone.todayIn(state.tz);
 
     MapPicker.init('map', (lat, lon) => {
-        setLocation(lat, lon, { name: 'Dropped pin', source: 'map', reverse: true });
+        pick(lat, lon, { name: 'Dropped pin', source: 'map', reverse: true });
     });
     renderSpotList();
     loadSpecies();
@@ -95,7 +109,9 @@ document.addEventListener('DOMContentLoaded', () => {
         return null;
     }
 
-    function setLocation(lat, lon, { name = 'Custom Location', region = '', source = '', reverse = false, spot = null } = {}) {
+    // Applies a location to the whole page. `picked`: chosen in the picker (calls out the
+    // water temperature afterwards).
+    function setLocation(lat, lon, { name = 'Custom Location', region = '', source = '', reverse = false, spot = null, picked = false } = {}) {
         lat = Number(lat);
         lon = Number(lon);
         const invalid = validateCoords(lat, lon);
@@ -104,6 +120,13 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         hideError();
+
+        // Where we were, to decide once the lake is known whether the water temp still applies
+        const prev = state.lat === null ? null : {
+            lat: state.lat, lon: state.lon,
+            lakeId: state.lagos && state.lagos.lake ? state.lagos.lake.id : null,
+            temp: inputWaterTemp.value,
+        };
 
         state.lat = lat;
         state.lon = lon;
@@ -118,11 +141,12 @@ document.addEventListener('DOMContentLoaded', () => {
         state.nameEdited = false;
         setPlaceName(name, region);
         setStatus(reverse ? 'Looking up the place name...' : '');
+        valText('loc-coords', `${lat.toFixed(4)}, ${lon.toFixed(4)}${SOURCE_TEXT[source] ? ` · ${SOURCE_TEXT[source]}` : ''}`);
 
         selectSpot.value = spot ? spot.id : '';
         btnDeleteSpot.disabled = !spot;
         selectTrophic.value = spot && spot.trophic ? spot.trophic : 'auto';
-        inputWaterTemp.value = '';
+        // The water temp is kept for now: settleWaterTemp clears it if this is a different lake
         inputMeasuredDo.value = '';
         inputMaxDepth.value = spot && spot.maxDepthFt ? spot.maxDepthFt : '';
         inputTurnoverTemp.value = spot && spot.turnoverTempF ? spot.turnoverTempF : '';
@@ -139,15 +163,64 @@ document.addEventListener('DOMContentLoaded', () => {
         updateSolunar();
         loadWeather();
         const lagos = loadLagos(token);
+        lagos.then(match => {
+            if (token === locationToken) settleWaterTemp(prev, match, picked);
+        });
         loadLake(token, lagos);
         loadFish(token, lagos);
         if (reverse) nameLocation(token, lagos);
     }
 
+    // Same water as before? Both matched to lakes: the same lake. Neither matched: pins
+    // within SAME_PLACE_MI. One matched and one not: different water.
+    function sameWater(prev, match, lat, lon) {
+        if (!prev) return false;
+        const lakeId = match && match.lake ? match.lake.id : null;
+        if (prev.lakeId != null || lakeId != null) return prev.lakeId === lakeId;
+        return Spots.milesBetween(prev.lat, prev.lon, lat, lon) <= SAME_PLACE_MI;
+    }
+
+    // The surface temp stays on the same lake (even when it was empty) and is cleared on a
+    // different one. After a pick it's called out either way, so it gets checked.
+    function settleWaterTemp(prev, match, picked) {
+        const same = sameWater(prev, match, state.lat, state.lon);
+        const old = prev ? prev.temp : '';
+        if (!same && inputWaterTemp.value !== '') {
+            inputWaterTemp.value = '';
+            renderOxygen();
+        }
+        if (!picked) return;
+
+        // Short notes: the water column is narrow on phones
+        const logged = currentSurfaceTemp();
+        let text;
+        if (logged && logged.source === 'log') {
+            const [, m, d] = logged.date.split('-').map(Number);
+            text = `Using log: ${logged.value}°F (${m}/${d})`;
+        } else if (same && old !== '') {
+            text = `Same lake: kept ${old}°F`;
+        } else if (old !== '') {
+            text = 'New lake: temp cleared';
+        } else {
+            text = "Enter today's temp";
+        }
+        callOut(inputWaterTemp, waterTempNote, text);
+        callOut(selectSpecies, $('species-note'), 'Check the species');
+    }
+
+    // Draws the eye to a setup-bar field (amber pulse, then an amber border until it's used)
+    function callOut(field, note, text) {
+        setNote(note, text, 'attention');
+        const group = field.closest('.input-group');
+        group.classList.remove('attention');
+        void group.offsetWidth; // restart the pulse
+        group.classList.add('attention');
+    }
+
     function setPlaceName(name, region) {
         state.name = name;
         state.region = region;
-        inputLocName.value = name;
+        if (!picker.draft) inputLocName.value = name; // don't overwrite a pick in progress
         valText('val-loc-region', region);
         renderLocSummary();
         updateLookupLink();
@@ -163,9 +236,10 @@ document.addEventListener('DOMContentLoaded', () => {
         valText('val-loc-status', text);
     }
 
-    // The user typed a name: keep it, and rename the selected saved spot to match
-    function renameLocation() {
-        const name = inputLocName.value.trim();
+    // A name typed in the picker (applied with Done): keep it, and rename the selected saved
+    // spot to match
+    function renameLocation(name) {
+        name = name.trim();
         state.name = name;
         renderLocSummary();
         state.nameEdited = true;
@@ -200,27 +274,38 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function geolocate() {
-        setStatus('Acquiring GPS lock...');
+        setStatus('Finding GPS…');
         if (!navigator.geolocation) {
-            showError("Geolocation is not supported by your browser");
+            gpsFailed(null);
             return;
         }
 
         navigator.geolocation.getCurrentPosition(
             (position) => {
-                setLocation(position.coords.latitude, position.coords.longitude,
+                $('gps-notice').hidden = true;
+                pick(position.coords.latitude, position.coords.longitude,
                     { name: 'Current GPS Location', source: 'gps', reverse: true });
             },
-            (error) => {
-                showError("GPS Error: " + error.message);
-                setStatus(state.lat === null ? 'GPS failed. Tap the map or search instead.' : '');
-                if (state.lat === null) {
-                    valText('loc-summary-name', 'Pick a location');
-                    openLocationPanel(true);
-                }
-            },
+            gpsFailed,
             { enableHighAccuracy: true, timeout: 10000 }
         );
+    }
+
+    // No GPS: say why. On the first load the page shows the default lake instead of nothing;
+    // in the picker the other ways to pick are right there.
+    function gpsFailed(error) {
+        const denied = !!error && error.code === error.PERMISSION_DENIED;
+        const why = !error ? 'No GPS' : denied ? 'GPS blocked' : 'No GPS fix';
+        setStatus('');
+        if (picker.open) {
+            showError(denied ? `${why}: allow location in site settings` : `${why}: use the map or search`, 'notice');
+        }
+        if (state.lat !== null) return;
+        setLocation(DEFAULT_LAKE.lat, DEFAULT_LAKE.lon, { name: DEFAULT_LAKE.name, region: DEFAULT_LAKE.region, source: 'default' });
+        if (picker.open && !picker.draft) renderDraft();
+        valText('gps-notice-text', `${why}: showing ${DEFAULT_LAKE.name}`);
+        valText('gps-notice-help', denied ? 'Allow location in site settings' : '');
+        $('gps-notice').hidden = false;
     }
 
     async function searchCity() {
@@ -247,7 +332,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function applyPlace(place) {
-        setLocation(place.lat, place.lon, { name: place.name, region: place.region, source: 'search' });
+        pick(place.lat, place.lon, { name: place.name, region: place.region, source: 'search' });
     }
 
     function showSearchResults(places) {
@@ -275,47 +360,77 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // --- Saved spots ---
-    function renderSpotList() {
-        const spots = Spots.list().sort((a, b) => a.name.localeCompare(b.name));
-        const placeholder = new Option(spots.length ? 'Select a saved spot' : 'No saved spots yet', '');
-        selectSpot.replaceChildren(placeholder, ...spots.map(s => new Option(s.name, s.id)));
-        selectSpot.value = state.spot ? state.spot.id : '';
-        btnDeleteSpot.disabled = !state.spot;
+    // The location the picker shows: the pick in progress, else the page's location
+    function pickTarget() {
+        return picker.draft || state;
     }
 
-    function saveSpot() {
-        if (state.lat === null) {
+    function renderSpotList() {
+        const target = pickTarget();
+        const spots = Spots.list().sort((a, b) => a.name.localeCompare(b.name));
+        const placeholder = new Option(spots.length ? 'Saved spots…' : 'No saved spots yet', '');
+        selectSpot.replaceChildren(placeholder, ...spots.map(s => new Option(s.name, s.id)));
+        selectSpot.value = target.spot ? target.spot.id : '';
+        btnDeleteSpot.disabled = !target.spot;
+    }
+
+    // Ties the picked location to a spot (and its name)
+    function setTargetSpot(spot, name) {
+        const draft = picker.draft;
+        if (draft) {
+            draft.spot = spot;
+            draft.name = name;
+            draft.named = true;
+            renderDraft();
+        } else {
+            state.spot = spot;
+            setPlaceName(name, state.region);
+            renderSpotList();
+        }
+    }
+
+    // Saves the location shown in the picker (the pin, if one was just dropped)
+    async function saveSpot() {
+        const target = pickTarget();
+        if (target.lat === null) {
             showError('Set a location before saving a spot.');
             return;
         }
-        // Use the name shown, unless it's a placeholder like "Dropped pin"
-        const lake = state.lagos && state.lagos.lake;
+        const draft = picker.draft;
+        if (draft && draft.lakePromise) await draft.lakePromise;
+        if (picker.draft !== draft) return; // closed or picked again while the lake loaded
+        const match = draft ? draft.lake : state.lagos;
+        const lake = match && match.lake;
+        // The lake readings only belong to the spot when it's on the page's current water
+        const here = !draft || draft.current || sameWater(
+            state.lat === null ? null : { lat: state.lat, lon: state.lon, lakeId: state.lagos && state.lagos.lake ? state.lagos.lake.id : null },
+            match, draft.lat, draft.lon);
         const fields = {
-            region: state.region, lat: state.lat, lon: state.lon,
+            region: target.region, lat: target.lat, lon: target.lon,
             lakeId: lake ? lake.id : null,
-            trophic: selectTrophic.value,
-            maxDepthFt: parseFloat(inputMaxDepth.value) || null,
-            turnoverTempF: parseFloat(inputTurnoverTemp.value) || null,
+            trophic: here ? selectTrophic.value : 'auto',
+            maxDepthFt: here ? fieldNum(inputMaxDepth) || null : null,
+            turnoverTempF: here ? fieldNum(inputTurnoverTemp) || null : null,
         };
 
         // Already have a spot on this lake (or right here)? Offer to move that spot to this
         // pin instead of making a near-duplicate. Its name and reading log are kept.
-        const existing = state.spot ? null : Spots.sameLakeSpot(state.lat, state.lon, fields.lakeId, lake ? lake.areaHa : null);
+        const existing = target.spot ? null : Spots.sameLakeSpot(target.lat, target.lon, fields.lakeId, lake ? lake.areaHa : null);
         if (existing) {
             const where = existing.miles < 0.05 ? 'at this location' : `${existing.miles.toFixed(1)} mi from this pin`;
             if (window.confirm(`You already have a saved spot "${existing.spot.name}" ${where}.\n\n`
                 + 'Update that spot to this location? Its name and reading log are kept.\n\n'
                 + 'OK = update it · Cancel = choose something else')) {
                 Spots.update(existing.spot.id, fields);
-                state.spot = Spots.get(existing.spot.id);
-                setPlaceName(state.spot.name, state.region);
-                renderSpotList();
+                const spot = Spots.get(existing.spot.id);
+                setTargetSpot(spot, spot.name);
                 return;
             }
             if (!window.confirm('Save this as a new, separate spot instead?')) return;
         }
 
-        let name = state.name;
+        // Use the name shown, unless it's a placeholder like "Dropped pin"
+        let name = target.name;
         if (!name || GENERIC_NAMES.has(name)) name = (window.prompt('Name this spot:', '') || '').trim();
         if (!name) return;
 
@@ -324,15 +439,15 @@ document.addEventListener('DOMContentLoaded', () => {
             showError('Could not save the spot. Browser storage may be disabled.');
             return;
         }
-        state.spot = spot;
-        setPlaceName(name, state.region);
-        renderSpotList();
+        setTargetSpot(spot, name);
     }
 
     function deleteSpot() {
-        if (!state.spot || !window.confirm(`Delete saved spot "${state.spot.name}"?`)) return;
-        Spots.remove(state.spot.id);
-        state.spot = null;
+        const spot = pickTarget().spot;
+        if (!spot || !window.confirm(`Delete saved spot "${spot.name}"?`)) return;
+        Spots.remove(spot.id);
+        if (state.spot && state.spot.id === spot.id) state.spot = null;
+        if (picker.draft && picker.draft.spot && picker.draft.spot.id === spot.id) picker.draft.spot = null;
         renderSpotList();
     }
 
@@ -473,7 +588,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Surface temperature: typed in, else a reading logged for this spot within a couple of days
     function currentSurfaceTemp() {
-        const typed = parseFloat(inputWaterTemp.value);
+        const typed = fieldNum(inputWaterTemp);
         if (Number.isFinite(typed)) return { value: typed, source: 'entered' };
         const logged = Spots.latestReading(savedSpot(), inputDate.value, LOG_TEMP_DAYS, r => Number.isFinite(r.surfaceF));
         return logged ? { value: logged.surfaceF, source: 'log', date: logged.date } : null;
@@ -494,7 +609,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function oxygenInput() {
-        const measured = parseFloat(inputMeasuredDo.value);
+        const measured = fieldNum(inputMeasuredDo);
         if (Number.isFinite(measured) && measured >= 0) return { measured };
         const temp = currentSurfaceTemp();
         const trophic = effectiveTrophic();
@@ -502,7 +617,8 @@ document.addEventListener('DOMContentLoaded', () => {
         return { estimate: Lake.estimateOxygen(temp.value, lakeElevationM() || 0, trophic) };
     }
 
-    function assessLayers() {
+    // ownTurnover false: what the model estimates without the angler's turnover temperature
+    function assessLayers(ownTurnover = true) {
         if (state.lat === null || !state.day) return null;
         const lake = state.lagos && state.lagos.lake;
         const depth = maxDepthFt();
@@ -519,8 +635,8 @@ document.addEventListener('DOMContentLoaded', () => {
             lengthM: lake ? lake.lengthM : null,
             trophic: effectiveTrophic(),
             profile: profile ? profile.summary : null,
-            turnoverOverrideF: parseFloat(inputTurnoverTemp.value) || null,
-            thermoclineOverrideFt: parseFloat(inputThermocline.value) || (loggedThermocline ? loggedThermocline.thermoclineFt : null),
+            turnoverOverrideF: ownTurnover ? fieldNum(inputTurnoverTemp) || null : null,
+            thermoclineOverrideFt: fieldNum(inputThermocline) || (loggedThermocline ? loggedThermocline.thermoclineFt : null),
         });
     }
 
@@ -531,6 +647,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const layers = assessLayers();
         state.layers = layers;
         renderLayers(layers);
+        renderLogNotes(layers);
 
         const surfaceF = temp ? temp.value : layers && layers.surfaceF != null ? layers.surfaceF : null;
         const season = layers ? layers.season : Turnover.seasonFromDate(state.day.noon, state.lat);
@@ -594,13 +711,53 @@ document.addEventListener('DOMContentLoaded', () => {
         details.push(`${strat} (${s.basis})`);
         if (layers.thermoclineFt) details.push(`Thermocline ~${layers.thermoclineFt} ft (${layers.thermoclineSource === 'estimate' ? 'estimate for this time of year' : layers.thermoclineSource})`);
         if (s.cls !== 'mixed') {
-            const own = parseFloat(inputTurnoverTemp.value) ? 'your value' : 'estimate for this latitude and depth';
+            const own = fieldNum(inputTurnoverTemp) ? 'your value' : 'estimate for this latitude and depth';
             details.push(`Fall turnover around ${Math.round(layers.turnoverTempF)}°F, likely ${Math.round(layers.window[0])}–${Math.round(layers.window[1])}°F (${own})`);
         }
         const trendNote = Spots.trend(savedSpot(), inputDate.value) ? ' (from your log)' : '';
         details.push(`Water ${layers.season === 'warming' ? 'warming (spring and summer)' : 'cooling (fall)'}${trendNote}`);
         if (layers.measured) details.push('Using your temperatures at depth');
         valText('layers-detail', details.join(' · '));
+    }
+
+    // Under each My Log field: whether the rating uses the angler's value or an estimate (and
+    // which estimate)
+    function renderLogNotes(layers) {
+        const lake = state.lagos && state.lagos.lake;
+        const lakeFt = lake && lake.maxDepthM != null ? Math.round(lake.maxDepthM * FT_PER_M) : null;
+        const noLocation = 'Estimated once a location is set';
+
+        setNote($('note-max-depth'), fieldNum(inputMaxDepth) > 0
+            ? `Using yours${lakeFt ? ` (lake data ${lakeFt} ft)` : ''}`
+            : lakeFt ? `Using lake data: ${lakeFt} ft`
+            : 'Not on record: estimated from lake size');
+
+        const oxygen = oxygenInput();
+        setNote($('note-measured-do'), oxygen && oxygen.measured != null ? 'Using your reading'
+            : oxygen ? `Using estimate: ~${oxygen.estimate.dawn.toFixed(1)} mg/L at dawn`
+            : 'Needs water temp and trophic state');
+
+        let turnover = noLocation;
+        if (fieldNum(inputTurnoverTemp)) {
+            const est = assessLayers(false);
+            turnover = `Using yours${est ? ` (estimate ~${Math.round(est.turnoverTempF)}°F)` : ''}`;
+        } else if (layers) {
+            turnover = `Using estimate: ~${Math.round(layers.turnoverTempF)}°F`;
+        }
+        setNote($('note-turnover-temp'), turnover);
+
+        let thermocline = noLocation;
+        const logged = Spots.latestReading(savedSpot(), inputDate.value, LOG_PROFILE_DAYS, r => Number.isFinite(r.thermoclineFt));
+        if (fieldNum(inputThermocline)) thermocline = 'Using yours';
+        else if (logged) {
+            const [, m, d] = logged.date.split('-').map(Number);
+            thermocline = `Using your log: ${logged.thermoclineFt} ft (${m}/${d})`;
+        } else if (layers && layers.thermoclineFt) {
+            thermocline = layers.thermoclineSource === 'depth reading'
+                ? `Using your temps at depth: ~${layers.thermoclineFt} ft`
+                : `Using estimate: ~${layers.thermoclineFt} ft`;
+        } else if (layers) thermocline = 'None expected now';
+        setNote($('note-thermocline'), thermocline);
     }
 
     // --- Where to look ---
@@ -714,7 +871,7 @@ document.addEventListener('DOMContentLoaded', () => {
             input.className = cls;
             input.placeholder = placeholder;
             if (value != null) input.value = value;
-            input.addEventListener('input', updateRating);
+            input.addEventListener('change', updateRating); // applies on leaving the field, like the others
             return input;
         };
         const remove = document.createElement('button');
@@ -743,9 +900,9 @@ document.addEventListener('DOMContentLoaded', () => {
             valText('reading-status', 'Save this spot first (Saved Spots, at the top) to keep a log for it.');
             return;
         }
-        const surface = parseFloat(inputWaterTemp.value);
+        const surface = fieldNum(inputWaterTemp);
         const profile = readProfileRows();
-        const thermocline = parseFloat(inputThermocline.value);
+        const thermocline = fieldNum(inputThermocline);
         if (!Number.isFinite(surface) && !profile.length && !Number.isFinite(thermocline)) {
             valText('reading-status', 'Enter a surface temperature, temperatures at depth or a thermocline depth first.');
             return;
@@ -1129,7 +1286,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Effective max depth in feet: the user's entry beats the lake data
     function maxDepthFt() {
-        const typed = parseFloat(inputMaxDepth.value);
+        const typed = fieldNum(inputMaxDepth);
         if (Number.isFinite(typed) && typed > 0) return { ft: typed, source: 'entered' };
         const lake = state.lagos && state.lagos.lake;
         if (lake && lake.maxDepthM != null) return { ft: lake.maxDepthM * FT_PER_M, source: 'lagos' };
@@ -1476,7 +1633,7 @@ document.addEventListener('DOMContentLoaded', () => {
         doStatus.className = 'data-sub';
 
         // A meter reading beats any estimate
-        const measured = parseFloat(inputMeasuredDo.value);
+        const measured = fieldNum(inputMeasuredDo);
         if (Number.isFinite(measured) && measured >= 0) {
             const status = Lake.oxygenStatus(measured);
             doValue.textContent = `${measured.toFixed(1)} mg/L`;
@@ -1490,9 +1647,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const tempF = temp ? temp.value : null;
         const hasTemp = temp != null;
         const trophic = effectiveTrophic();
-        inputWaterTemp.placeholder = temp && temp.source === 'log'
-            ? `Using your log: ${temp.value}°F on ${temp.date}`
-            : 'From your fish finder or a thermometer, e.g. 68';
+        inputWaterTemp.placeholder = temp && temp.source === 'log' ? `Log: ${temp.value}°F` : 'e.g. 68';
         if (!trophic || !hasTemp) {
             doValue.textContent = '--';
             doStatus.textContent = '';
@@ -1535,13 +1690,110 @@ document.addEventListener('DOMContentLoaded', () => {
         $(id).textContent = text;
     }
 
-    function showError(msg) {
-        errorMsg.textContent = msg;
-        errorMsg.style.display = 'block';
+    // Errors show in the picker while it's open (the page behind it is covered). `kind`
+    // 'notice': amber, for something to know rather than a failure.
+    function showError(msg, kind = '') {
+        const el = picker.open ? $('loc-error') : errorMsg;
+        el.textContent = msg;
+        el.classList.toggle('is-notice', kind === 'notice');
+        el.style.display = 'block';
     }
 
     function hideError() {
         errorMsg.style.display = 'none';
+        $('loc-error').style.display = 'none';
+    }
+
+    // A typed field's number as last applied (not what's being typed while it has focus)
+    function fieldNum(input) {
+        return parseFloat(input.dataset.applied !== undefined ? input.dataset.applied : input.value);
+    }
+
+    // Field notes: a lasting text (`kind` styles it) and short confirmations shown over it
+    const noteTimers = new Map();
+    function showNote(el, text, kind) {
+        el.textContent = text;
+        el.className = `field-note${kind ? ` note-${kind}` : ''}`;
+    }
+    function setNote(el, text, kind = '') {
+        el.dataset.text = text;
+        el.dataset.kind = kind;
+        if (!noteTimers.has(el)) showNote(el, text, kind);
+    }
+    function flashNote(el, text, kind = 'ok') {
+        clearTimeout(noteTimers.get(el));
+        showNote(el, text, kind);
+        noteTimers.set(el, setTimeout(() => {
+            noteTimers.delete(el);
+            showNote(el, el.dataset.text || '', el.dataset.kind || '');
+        }, 5000));
+    }
+
+    // Typed readings apply when you leave the field (or press Enter or ✓), so nothing is
+    // recalculated while typing; ✕ or Escape puts the old value back. A short note under the
+    // field and a pulse on the rating confirm it.
+    function applyOnLeave(input, note, apply) {
+        const wrap = document.createElement('div');
+        wrap.className = 'apply-field';
+        input.before(wrap);
+        const button = (text, label, cls) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = `apply-btn ${cls}`;
+            b.textContent = text;
+            b.title = label;
+            b.setAttribute('aria-label', label);
+            b.tabIndex = -1; // keyboard: Enter and Escape
+            // Keep the focus in the field, so leaving it doesn't apply the value first
+            b.addEventListener('mousedown', e => e.preventDefault());
+            return b;
+        };
+        const ok = button('✓', 'Apply', 'apply-ok');
+        const undo = button('✕', 'Undo: put the old value back', 'apply-undo');
+        wrap.append(input, ok, undo);
+
+        input.addEventListener('focus', () => {
+            input.dataset.applied = input.value;
+            wrap.classList.add('editing');
+            const group = input.closest('.input-group');
+            if (group) group.classList.remove('attention');
+            if (note.dataset.kind === 'attention') setNote(note, note.dataset.text); // seen: no longer amber
+        });
+        input.addEventListener('blur', () => {
+            wrap.classList.remove('editing');
+            const before = input.dataset.applied;
+            delete input.dataset.applied;
+            if (input.validity.badInput || input.validity.rangeUnderflow || input.validity.rangeOverflow) {
+                input.value = before; // not changed
+                flashNote(note, `Must be ${input.min}–${input.max}`, 'warn');
+                return;
+            }
+            if (input.value === before) return;
+            const was = state.rating ? state.rating.score : null;
+            apply();
+            const now = state.rating ? state.rating.score : null;
+            flashNote(note, now == null ? 'Applied'
+                : was == null || was.toFixed(1) === now.toFixed(1) ? `Rating stays ${now.toFixed(1)}`
+                : `Rating ${was.toFixed(1)} → ${now.toFixed(1)}`);
+            const rating = document.querySelector('.rating-display');
+            rating.classList.remove('flash');
+            void rating.offsetWidth; // restart the pulse
+            rating.classList.add('flash');
+        });
+        input.addEventListener('keydown', e => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                input.blur();
+            } else if (e.key === 'Escape') {
+                input.value = input.dataset.applied;
+                input.blur();
+            }
+        });
+        ok.addEventListener('click', () => input.blur());
+        undo.addEventListener('click', () => {
+            input.value = input.dataset.applied;
+            input.blur();
+        });
     }
 
     // --- Event Listeners ---
@@ -1556,17 +1808,20 @@ document.addEventListener('DOMContentLoaded', () => {
         const lat = inputManualLat.value.trim();
         const lon = inputManualLon.value.trim();
         if (lat && lon) {
-            setLocation(lat, lon, { name: 'Manual Coordinates', source: 'manual', reverse: true });
+            pick(lat, lon, { name: 'Manual Coordinates', source: 'manual', reverse: true });
         } else {
             showError("Please enter both latitude and longitude.");
         }
     });
+    inputManualLon.addEventListener('keydown', e => {
+        if (e.key === 'Enter') btnApplyManual.click();
+    });
 
     selectSpot.addEventListener('change', () => {
         const spot = Spots.get(selectSpot.value);
-        if (spot) setLocation(spot.lat, spot.lon, { name: spot.name, region: spot.region, source: 'spot', spot });
+        if (spot) pick(spot.lat, spot.lon, { name: spot.name, region: spot.region, source: 'spot', spot });
         else {
-            state.spot = null;
+            currentDraft().spot = null; // the location stays, no longer tied to the spot
             btnDeleteSpot.disabled = true;
         }
     });
@@ -1584,25 +1839,34 @@ document.addEventListener('DOMContentLoaded', () => {
         if (state.spot) Spots.update(state.spot.id, { trophic: selectTrophic.value });
         renderOxygen();
     });
-    inputWaterTemp.addEventListener('input', renderOxygen);
-    inputMeasuredDo.addEventListener('input', renderOxygen);
-    inputTurnoverTemp.addEventListener('input', updateRating);
-    inputTurnoverTemp.addEventListener('change', () => {
-        if (state.spot) Spots.update(state.spot.id, { turnoverTempF: parseFloat(inputTurnoverTemp.value) || null });
+    applyOnLeave(inputWaterTemp, waterTempNote, () => {
+        setNote(waterTempNote, WATER_NOTE);
+        renderOxygen();
     });
-    inputThermocline.addEventListener('input', updateRating);
+    applyOnLeave(inputMeasuredDo, $('note-measured-do'), renderOxygen);
+    applyOnLeave(inputTurnoverTemp, $('note-turnover-temp'), () => {
+        if (state.spot) Spots.update(state.spot.id, { turnoverTempF: fieldNum(inputTurnoverTemp) || null });
+        updateRating();
+    });
+    applyOnLeave(inputThermocline, $('note-thermocline'), updateRating);
+    applyOnLeave(inputMaxDepth, $('note-max-depth'), () => {
+        if (state.spot) Spots.update(state.spot.id, { maxDepthFt: fieldNum(inputMaxDepth) || null });
+        renderLagos();
+        updateRating();
+    });
     $('btn-add-depth').addEventListener('click', () => addProfileRow());
     $('btn-save-reading').addEventListener('click', saveReading);
-    inputMaxDepth.addEventListener('input', () => { renderLagos(); updateRating(); });
-    inputMaxDepth.addEventListener('change', () => {
-        if (state.spot) Spots.update(state.spot.id, { maxDepthFt: parseFloat(inputMaxDepth.value) || null });
-    });
     inputLocName.addEventListener('input', () => {
-        state.nameEdited = true;
+        const draft = currentDraft();
+        draft.name = inputLocName.value;
+        draft.nameEdited = true;
         setStatus('');
     });
-    inputLocName.addEventListener('change', renameLocation);
 
+    selectSpecies.addEventListener('focus', () => { // checked: the call-out is done
+        selectSpecies.closest('.input-group').classList.remove('attention');
+        setNote($('species-note'), '');
+    });
     selectSpecies.addEventListener('change', () => {
         try {
             localStorage.setItem(SPECIES_STORAGE_KEY, selectSpecies.value);
@@ -1611,16 +1875,194 @@ document.addEventListener('DOMContentLoaded', () => {
         updateRating();
     });
 
-    // --- Setup bar: the location picker ---
-    function openLocationPanel(open) {
-        const panel = $('loc-panel');
-        panel.hidden = !open;
-        $('btn-loc').setAttribute('aria-expanded', open);
-        valText('loc-change', open ? 'Done ▴' : 'Change ▾');
-        if (open) MapPicker.refresh(); // the map was laid out while hidden
+    // --- Setup bar: the location picker dialog ---
+    // A location from GPS, the map, search, a saved spot or coordinates. In the picker it only
+    // moves the pin (and looks up the lake and name); the page changes on Done.
+    function pick(lat, lon, opts = {}) {
+        if (!picker.open) {
+            setLocation(lat, lon, opts);
+            return;
+        }
+        lat = Number(lat);
+        lon = Number(lon);
+        const invalid = validateCoords(lat, lon);
+        if (invalid) {
+            showError(invalid);
+            return;
+        }
+        hideError();
+        const draft = picker.draft = {
+            lat, lon,
+            name: opts.name || 'Custom Location', region: opts.region || '',
+            source: opts.source || '', spot: opts.spot || null,
+            reverse: !!opts.reverse, named: !opts.reverse, nameEdited: false,
+            lake: null, current: false,
+        };
+        renderDraft();
+        renderDoneHint();
+        if (draft.source !== 'map') MapPicker.show(lat, lon);
+        MapPicker.showLakeOutline(null);
+        setStatus(draft.reverse ? 'Looking up the place name...' : '');
+        draft.lakePromise = lookUpDraft(draft);
     }
-    $('btn-loc').addEventListener('click', () => openLocationPanel($('loc-panel').hidden));
-    $('btn-loc-done').addEventListener('click', () => openLocationPanel(false));
+
+    // After a pick: point to Done (a line above it and a pulse), so the next step is clear
+    function renderDoneHint() {
+        const done = $('btn-loc-done');
+        $('loc-next').hidden = !picker.draft;
+        done.classList.remove('ready');
+        if (!picker.draft) return;
+        void done.offsetWidth; // restart the pulse
+        done.classList.add('ready');
+    }
+
+    // The pick in progress; with none yet, one for the page's own location (a name typed
+    // or a spot cleared without moving the pin)
+    function currentDraft() {
+        if (!picker.draft) {
+            picker.draft = {
+                lat: state.lat, lon: state.lon, name: state.name, region: state.region,
+                source: '', spot: state.spot, reverse: false, named: true, nameEdited: false,
+                lake: state.lagos, current: true,
+            };
+            renderDoneHint();
+        }
+        return picker.draft;
+    }
+
+    // The picked lake (its outline on the map) and, for a dropped pin, a name
+    async function lookUpDraft(draft) {
+        let match = null;
+        try {
+            match = await LakeDB.lakeAt(draft.lat, draft.lon);
+        } catch (e) {
+            console.warn('Lake data unavailable', e);
+        }
+        if (picker.draft !== draft) return match;
+        draft.lake = match;
+        MapPicker.showLakeOutline(match ? match.lake.rings : null);
+        if (!draft.reverse || draft.nameEdited) return match;
+        if (match && match.lake.name) {
+            setDraftName(draft, match.lake.name, match.lake.stateName || '');
+            return match;
+        }
+        try {
+            const place = await Geocode.reverse(draft.lat, draft.lon);
+            if (picker.draft === draft && place && !draft.nameEdited) setDraftName(draft, place.name, place.region);
+        } catch (e) {
+            console.warn('Reverse geocoding failed', e);
+        }
+        if (picker.draft === draft) setStatus('');
+        return match;
+    }
+
+    function setDraftName(draft, name, region) {
+        draft.name = name;
+        draft.region = region;
+        draft.named = true;
+        setStatus('');
+        renderDraft();
+    }
+
+    // The picker's name, coordinates and saved spot: the pick in progress, else the page's
+    function renderDraft() {
+        const target = pickTarget();
+        const has = target.lat !== null;
+        valText('val-lat', has ? target.lat.toFixed(4) : '--.----');
+        valText('val-lon', has ? target.lon.toFixed(4) : '---.----');
+        inputManualLat.value = has ? target.lat : '';
+        inputManualLon.value = has ? target.lon : '';
+        if (document.activeElement !== inputLocName) inputLocName.value = target.name || '';
+        valText('val-loc-region', target.region || '');
+        renderSpotList();
+    }
+
+    function openPicker() {
+        if (picker.open) return;
+        picker.open = true;
+        picker.draft = null;
+        hideSearchResults();
+        hideError();
+        setStatus('');
+        renderDraft();
+        renderDoneHint();
+        locDialog.showModal();
+        document.body.classList.add('modal-open');
+        MapPicker.refresh(); // the map was laid out while hidden
+    }
+
+    function closePicker() {
+        picker.open = false;
+        picker.draft = null;
+        renderDoneHint();
+        hideSearchResults();
+        hideError();
+        document.body.classList.remove('modal-open');
+        if (locDialog.open) locDialog.close();
+        $('btn-loc').focus();
+    }
+
+    // Done: apply the pick to the page
+    function commitPicker() {
+        const draft = picker.draft;
+        closePicker();
+        if (!draft) return;
+        if (draft.current) { // same location: only the name or the spot link changed
+            if (state.lat === null) return;
+            if (state.spot !== draft.spot) {
+                state.spot = draft.spot;
+                renderSpotList();
+                renderLog();
+                updateRating();
+            }
+            if (draft.nameEdited) renameLocation(draft.name);
+            return;
+        }
+        $('gps-notice').hidden = true; // a location was chosen: the "no GPS" note is done
+        setLocation(draft.lat, draft.lon, {
+            name: draft.name, region: draft.region, source: draft.source, spot: draft.spot,
+            reverse: draft.reverse && !draft.named && !draft.nameEdited, picked: true,
+        });
+        if (draft.nameEdited) renameLocation(draft.name);
+    }
+
+    // Cancel (also ✕ and Escape): back to the page's location
+    function cancelPicker() {
+        const changed = !!picker.draft;
+        closePicker();
+        if (changed) {
+            if (state.lat !== null) {
+                MapPicker.show(state.lat, state.lon);
+                MapPicker.showLakeOutline(state.lagos ? state.lagos.lake.rings : null);
+            } else {
+                MapPicker.clear();
+            }
+        }
+        renderDraft();
+        setStatus('');
+    }
+
+    $('btn-loc').addEventListener('click', openPicker);
+    $('btn-notice-x').addEventListener('click', () => { $('gps-notice').hidden = true; });
+    $('btn-loc-done').addEventListener('click', commitPicker);
+    $('btn-loc-cancel').addEventListener('click', cancelPicker);
+    $('btn-loc-x').addEventListener('click', cancelPicker);
+    locDialog.addEventListener('cancel', e => { // Escape
+        e.preventDefault();
+        cancelPicker();
+    });
+    locDialog.addEventListener('close', () => { // closed some other way: treat as Cancel
+        if (picker.open) cancelPicker();
+    });
+
+    // "?" buttons: show or hide a short explanation
+    document.addEventListener('click', e => {
+        const btn = e.target.closest('[data-help]');
+        if (!btn) return;
+        const text = $(btn.dataset.help);
+        text.hidden = !text.hidden;
+        btn.setAttribute('aria-expanded', !text.hidden);
+    });
 
     // --- Tabs: the open one is kept in the address (#lake) and on this device ---
     const TABS = ['where', 'timing', 'weather', 'lake', 'log'];

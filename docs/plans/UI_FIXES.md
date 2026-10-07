@@ -1,4 +1,4 @@
-# Handoff: UI fixes (location picker on phones, "Mission date")
+# Handoff: UI fixes (location picker on phones, "Mission date", lake name aliases)
 
 **For a separate chat.** Read this file, then `docs/PROJECT_STATE.md` §1–3 (the layout is
 described in §3).
@@ -79,6 +79,36 @@ panel opens.
 
 The setup bar's date label says "DATE". Change it back to **"MISSION DATE"**.
 
+## Problem 3: "Lake Geneva" vs "Geneva Lake" (and lake name aliases in general)
+
+- **The facts:** the lake in Walworth County, Wisconsin is **Geneva Lake**. **Lake Geneva** is
+  the city on its northeast shore (Geneva Township is next to it). People (and some DNR reports)
+  use the two names interchangeably for the lake, and the lake data (LAGOS-US, id 4394) calls it
+  "Lake Geneva".
+- **Wanted:**
+  - **Show "Geneva Lake"** as the lake's name.
+  - **When it's picked,** show a short note, e.g. "Often called Lake Geneva, which is the city on
+    its northeast shore."
+  - **Search:** "Lake Geneva, WI" (or "Lake Geneva Wisconsin") should find Geneva Lake, WI. Today
+    it lands on the city.
+- **Suggested way (general, not a one-off):** a small committed data file, e.g.
+  `data/lake_names.json`, keyed by LAGOS id:
+
+  ```json
+  { "4394": { "name": "Geneva Lake",
+              "aka": ["Lake Geneva"],
+              "note": "Often called Lake Geneva, which is the city on its northeast shore (Geneva Township is next to it)." } }
+  ```
+
+  - **Naming:** the app's lake naming (`nameLocation()` / the LAGOS name in `js/app.js`) uses
+    `name` and shows `note`.
+  - **Search:** checks `aka` names (with the state) before or alongside the place search
+    (`js/geocode.js`), and offers the lake as a result. The lake's center is in the lake tiles;
+    or store `lat`/`lon` in the file.
+  - This is allowed in addition to the files listed in the rules: `data/lake_names.json`
+    (new) and `js/geocode.js`.
+- The simulation's lake lists already say "Geneva Lake WI"; no change there.
+
 ## Checks before handing back
 
 - Start the dev server with the preview tool (`.claude/launch.json`, name `solunar`) or run
@@ -90,8 +120,11 @@ The setup bar's date label says "DATE". Change it back to **"MISSION DATE"**.
   scrolling, and leave the picker without confusion.
 - **Desktop (about 1280 px):** the same flows.
 - No console errors. `npm test` passes.
+- **Search check:** "Lake Geneva, WI" finds Geneva Lake; picking the lake shows "Geneva Lake"
+  and the note.
 - **Update `docs/PROJECT_STATE.md`:** item 6 under "Next" in §6 (mark it done), and the
   "Layout" notes in §3.
+- **Next:** the trip planner, `docs/plans/TRIP_PLANNER.md`.
 
 ## Not part of this
 

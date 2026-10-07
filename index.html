@@ -31,15 +31,24 @@
 
         <!-- Setup bar: everything that drives the rating -->
         <section class="card setup-bar" aria-label="Location, date, species and water temperature">
+            <!-- No GPS on the first load: the default lake is shown instead -->
+            <div class="gps-notice" id="gps-notice" role="status" hidden>
+                <div class="gps-notice-body">
+                    <strong id="gps-notice-text"></strong>
+                    <span class="gps-notice-help" id="gps-notice-help"></span>
+                </div>
+                <button type="button" class="btn-icon gps-notice-x" id="btn-notice-x" aria-label="Dismiss" title="Dismiss">✕</button>
+            </div>
             <div class="input-group setup-loc">
                 <label id="loc-btn-label">LOCATION</label>
-                <button type="button" id="btn-loc" class="loc-btn" aria-expanded="false" aria-controls="loc-panel" aria-labelledby="loc-btn-label loc-summary">
+                <button type="button" id="btn-loc" class="loc-btn" aria-haspopup="dialog" aria-labelledby="loc-btn-label loc-summary loc-change">
                     <span class="loc-summary" id="loc-summary"><span id="loc-summary-name">Finding your location…</span> <span class="loc-summary-region" id="loc-summary-region"></span></span>
-                    <span class="loc-change" id="loc-change">Change ▾</span>
+                    <span class="loc-change" id="loc-change">Change location</span>
                 </button>
+                <div class="field-note loc-coords-line" id="loc-coords"></div>
             </div>
             <div class="input-group setup-date">
-                <label for="input-date">DATE</label>
+                <label for="input-date">MISSION DATE</label>
                 <input type="date" id="input-date">
             </div>
             <div class="input-group setup-species">
@@ -47,64 +56,73 @@
                 <select id="select-species">
                     <option value="general">General (all species)</option>
                 </select>
+                <div class="field-note" id="species-note" aria-live="polite"></div>
             </div>
             <div class="input-group setup-water">
                 <label for="input-water-temp">WATER TEMP °F</label>
-                <input type="number" id="input-water-temp" step="0.5" min="32" max="105" placeholder="e.g. 68">
-                <div class="field-hint">Surface, from sonar or a thermometer</div>
+                <input type="number" id="input-water-temp" step="0.5" min="32" max="105" placeholder="e.g. 68" title="Surface temperature from your sonar or a thermometer">
+                <div class="field-note" id="water-temp-note" aria-live="polite">Surface reading</div>
             </div>
 
-            <!-- Location picker: opens with "Change" (and on first visit until a location is set) -->
-            <div class="loc-panel" id="loc-panel" hidden>
-                <div class="location-display" id="location-display">
-                    <div class="location-head">
-                        <div class="coords">
-                            <span class="coord-label">LAT</span> <span id="val-lat">--.----</span>
-                            <span class="coord-label">LON</span> <span id="val-lon">---.----</span>
-                        </div>
-                        <button id="btn-geolocate" class="btn-icon" title="Use Current GPS Location" aria-label="Use current GPS location">
-                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="3"></circle></svg>
-                        </button>
+            <div id="error-message" class="error-msg" style="display: none;"></div>
+        </section>
+
+        <!-- Location picker: a dialog (full screen on phones). Picks only move the pin; Done
+             applies the location, Cancel goes back to the one you had. Opens by itself when GPS
+             fails on the first visit. -->
+        <dialog class="loc-dialog" id="loc-dialog" aria-labelledby="loc-dialog-title" aria-describedby="loc-dialog-sub">
+            <div class="loc-dialog-head">
+                <div>
+                    <h2 id="loc-dialog-title">Pick a location</h2>
+                    <p class="loc-dialog-sub" id="loc-dialog-sub">Tap the map or drag the pin.</p>
+                </div>
+                <button type="button" class="btn-icon loc-dialog-x" id="btn-loc-x" aria-label="Cancel" title="Cancel">✕</button>
+            </div>
+
+            <div class="loc-dialog-body">
+                <!-- GPS and saved spots first: the quickest picks -->
+                <div class="loc-quick">
+                    <button type="button" id="btn-geolocate" class="btn-primary btn-gps" autofocus title="Use my GPS location" aria-label="Use my GPS location">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="3"></circle></svg>
+                        <span>GPS</span>
+                    </button>
+                    <select id="select-spot" aria-label="Saved spots">
+                        <option value="">No spot selected</option>
+                    </select>
+                    <button type="button" id="btn-delete-spot" class="btn-primary btn-danger" title="Delete the selected spot" aria-label="Delete the selected spot" disabled>✕</button>
+                </div>
+
+                <div class="loc-search">
+                    <div class="search-row">
+                        <input type="text" id="input-city" placeholder="Search: city, zip code or lake" aria-label="Search for a city, zip code or lake" enterkeyhint="search">
+                        <button type="button" id="btn-search-city" class="btn-primary">SEARCH</button>
                     </div>
+                    <ul id="search-results" class="search-results" hidden></ul>
+                </div>
+
+                <div class="map-wrap">
+                    <div id="map" class="map" aria-label="Map: tap to drop a pin"></div>
+                </div>
+
+                <!-- The location picked so far -->
+                <div class="location-display" id="location-display">
                     <div class="location-name-row">
                         <input type="text" id="input-loc-name" class="name-input" maxlength="80"
-                               placeholder="Name this spot"
-                               aria-describedby="loc-name-note"
+                               placeholder="Name this spot" aria-label="Location name (tap to edit)"
                                title="Tap to edit. Names are looked up automatically via OpenStreetMap and can sometimes be wrong.">
                         <span class="location-region" id="val-loc-region"></span>
+                        <button type="button" id="btn-save-spot" class="btn-primary btn-small" title="Save this location as a spot">SAVE SPOT</button>
                     </div>
-                    <div class="location-status" id="val-loc-status">Awaiting signal...</div>
-                    <p class="name-note" id="loc-name-note">✎ Tap the name to edit it. Names are looked up automatically via OpenStreetMap and can sometimes be wrong.</p>
+                    <div class="coords">
+                        <span><span class="coord-label">LAT</span> <span id="val-lat">--.----</span></span>
+                        <span><span class="coord-label">LON</span> <span id="val-lon">---.----</span></span>
+                        <span class="name-note">✎ Tap the name to edit it</span>
+                    </div>
+                    <div class="location-status" id="val-loc-status" aria-live="polite"></div>
                 </div>
 
-                <!-- Map picker -->
-                <div class="map-wrap">
-                    <div id="map" class="map" aria-label="Map: click or tap to set the location"></div>
-                    <p class="map-hint">Tap the map to drop a pin, or drag the pin. Switch layers (top right): Satellite helps find a spot on the water.</p>
-                </div>
-
-                <!-- Saved spots -->
-                <div class="input-group spot-group">
-                    <label for="select-spot">SAVED SPOTS</label>
-                    <div class="search-row">
-                        <select id="select-spot">
-                            <option value="">No spot selected</option>
-                        </select>
-                        <button id="btn-save-spot" class="btn-primary" title="Save the current location">SAVE</button>
-                        <button id="btn-delete-spot" class="btn-primary btn-danger" title="Delete the selected spot" disabled>✕</button>
-                    </div>
-                </div>
-
-                <!-- Search and coordinates -->
-                <div class="fallback-inputs">
-                    <div class="input-group">
-                        <label for="input-city">SEARCH</label>
-                        <div class="search-row">
-                            <input type="text" id="input-city" placeholder="City, zip code or lake">
-                            <button id="btn-search-city" class="btn-primary">SEARCH</button>
-                        </div>
-                        <ul id="search-results" class="search-results" hidden></ul>
-                    </div>
+                <details class="loc-coords">
+                    <summary>Enter coordinates</summary>
                     <div class="input-group-row">
                         <div class="input-group">
                             <label for="input-manual-lat">LATITUDE</label>
@@ -114,13 +132,19 @@
                             <label for="input-manual-lon">LONGITUDE</label>
                             <input type="number" id="input-manual-lon" step="0.0001" placeholder="e.g. -80.1234">
                         </div>
-                        <button id="btn-apply-manual" class="btn-primary btn-inline">SET</button>
+                        <button type="button" id="btn-apply-manual" class="btn-primary btn-inline">SET</button>
                     </div>
-                </div>
-                <button type="button" class="btn-primary loc-done" id="btn-loc-done">DONE</button>
+                </details>
+
+                <div id="loc-error" class="error-msg" style="display: none;"></div>
             </div>
-            <div id="error-message" class="error-msg" style="display: none;"></div>
-        </section>
+
+            <div class="loc-dialog-foot">
+                <p class="loc-next" id="loc-next" aria-live="polite" hidden>Tap DONE to use this location</p>
+                <button type="button" class="btn-primary btn-quiet" id="btn-loc-cancel">CANCEL</button>
+                <button type="button" class="btn-primary btn-go" id="btn-loc-done">DONE</button>
+            </div>
+        </dialog>
 
         <main class="main-grid">
             <!-- Hero: the answer -->
@@ -434,13 +458,15 @@
                     </div>
 
                     <div class="layers-display" id="layers-display" hidden>
-                        <div class="data-label">LAKE LAYERS &amp; TURNOVER</div>
+                        <div class="data-label">LAKE LAYERS &amp; TURNOVER <button type="button" class="help-btn" data-help="help-layers" aria-expanded="false" aria-controls="help-layers" aria-label="What is estimated here?">?</button></div>
+                        <p class="help-text" id="help-layers" hidden>Estimated from the lake's latitude, depth and size and the date. A turnover temperature, thermocline or temperatures at depth entered in My Log are used instead (marked "your value").</p>
                         <div class="lake-class" id="layers-label">--</div>
                         <div class="lake-detail" id="layers-detail"></div>
                     </div>
 
                     <div class="do-display" id="do-display">
-                        <div class="data-label">DISSOLVED OXYGEN (SURFACE)</div>
+                        <div class="data-label">DISSOLVED OXYGEN (SURFACE) <button type="button" class="help-btn" data-help="help-do" aria-expanded="false" aria-controls="help-do" aria-label="What is estimated here?">?</button></div>
+                        <p class="help-text" id="help-do" hidden>Estimated from the water temperature, the trophic state and the elevation. A reading from a DO meter, entered in My Log, is used instead.</p>
                         <div class="data-value" id="val-do">--</div>
                         <div class="data-sub" id="val-do-status"></div>
                         <div class="lake-detail" id="val-do-detail">Pick a trophic state and enter the water temperature to estimate oxygen.</div>
@@ -452,24 +478,29 @@
                 <div class="card tab-panel" role="tabpanel" id="tab-log" aria-labelledby="tab-btn-log" hidden>
                     <h2>MY LOG</h2>
                     <p class="lake-detail">Readings for this spot. They replace the lake's estimates while you use them, and saving one keeps it in the spot log (on this device).</p>
-                    <div class="input-group-row">
+                    <p class="lake-detail">Typed values apply when you leave the field (or press Enter or ✓); ✕ or Escape puts the old value back.</p>
+                    <div class="input-group-row log-fields">
                         <div class="input-group">
                             <label for="input-max-depth">MAX DEPTH (ft)</label>
                             <input type="number" id="input-max-depth" step="1" min="1" max="2000" placeholder="From a lake map">
+                            <div class="field-note" id="note-max-depth" aria-live="polite"></div>
                         </div>
                         <div class="input-group">
                             <label for="input-measured-do">OXYGEN (mg/L)</label>
                             <input type="number" id="input-measured-do" step="0.1" min="0" max="20" placeholder="From a DO meter">
+                            <div class="field-note" id="note-measured-do" aria-live="polite"></div>
                         </div>
                     </div>
-                    <div class="input-group-row">
+                    <div class="input-group-row log-fields">
                         <div class="input-group">
                             <label for="input-turnover-temp">TURNOVER TEMP (°F)</label>
                             <input type="number" id="input-turnover-temp" step="0.5" min="40" max="75" placeholder="If you know it">
+                            <div class="field-note" id="note-turnover-temp" aria-live="polite"></div>
                         </div>
                         <div class="input-group">
                             <label for="input-thermocline">THERMOCLINE (ft)</label>
                             <input type="number" id="input-thermocline" step="1" min="1" max="300" placeholder="From sonar">
+                            <div class="field-note" id="note-thermocline" aria-live="polite"></div>
                         </div>
                     </div>
                     <div class="input-group">

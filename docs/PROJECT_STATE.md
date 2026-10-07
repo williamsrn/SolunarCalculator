@@ -1,7 +1,7 @@
 # Project state and handoff (read this first)
 
 Snapshot for picking the work back up in a new chat or after a compaction. Updated
-2026-10-03 at **v1.12**. The detailed running record is `docs/PROJECT_NOTES.md`; the rating
+2026-10-07 at **v1.13**. The detailed running record is `docs/PROJECT_NOTES.md`; the rating
 is explained for people in `docs/HOW_THE_RATING_WORKS.md`.
 
 ## 1. What this is
@@ -41,27 +41,36 @@ seasonal patterns of the target species.
 - **Docs:** keep this file, `docs/PROJECT_NOTES.md` and `docs/HOW_THE_RATING_WORKS.md`
   current; the user compacts chats often.
 
-## 3. What the app does now (v1.12; layout reworked for v1.13)
+## 3. What the app does now (v1.13)
 
 - **Layout (v1.13, in progress):**
   - **Setup bar** at the top: location (a button showing the place; "Change location" opens
-    the picker), **Mission date**, species and **surface water temperature**.
+    the picker; the coordinates and their source under it, e.g. "42.5650, -88.5050 · GPS"),
+    **Mission date**, species and **surface water temperature**.
+  - **No GPS on the first load** (blocked, no fix or no GPS in the browser): the page shows
+    the default lake, **Geneva Lake, WI** (42.565, -88.505, LAGOS 4394), with an amber notice
+    ("GPS blocked: showing Geneva Lake" / "Allow location in site settings"; ✕ dismisses it;
+    it goes away once a location is picked). The picker no longer opens by itself. GPS
+    pressed in the picker and failing shows the same reason in the picker.
   - **Location picker** (`#loc-dialog`, a native `<dialog>`; full screen on phones, a centered
     card on wider screens): GPS button and saved spots at the top, then search (results over
     the map), the map, the picked name (editable) with coordinates and "Save spot", and
     "Enter coordinates" (folded). Picks only move the pin and look up the lake outline and
-    name (a `draft`); **Done** applies them, **Cancel** / ✕ / Escape go back. Focus moves into
-    the dialog and back to the button. Opens by itself when GPS fails on the first visit.
-  - **Water temp after a new location:** kept on the same lake (same LAGOS lake id; with no
-    lake match, pins within 0.25 mi), even when empty; cleared on a different lake. Either
-    way the field pulses amber with a note ("Same lake: kept 68°F…", "New lake: … cleared").
+    name (a `draft`); after a pick "Tap DONE to use this location" shows above the buttons
+    and Done pulses. **Done** applies the pick, **Cancel** / ✕ / Escape go back. Focus moves
+    into the dialog and back to the button.
+  - **After a new location** the water temp and species pulse amber with a short note. The
+    water temp is kept on the same lake (same LAGOS lake id; with no lake match, pins within
+    0.25 mi), even when empty, and cleared on a different lake ("Same lake: kept 68°F",
+    "New lake: temp cleared", "Enter today's temp"); species says "Check the species".
   - **Typed readings** (water temp, oxygen, max depth, turnover temp, thermocline; temps at
     depth too) apply when you leave the field or press Enter / ✓; ✕ or Escape puts the old
-    value back; out-of-range values are refused. A note under the field confirms
-    ("Rating updated: 4.7 → 4.9") and the rating box pulses.
+    value back; out-of-range values are refused ("Must be 32–105"). A note under the field
+    confirms ("Rating 4.7 → 4.9") and the rating box pulses.
   - **Estimate notes:** each My Log field says whether the rating uses your value or an
-    estimate (and which, e.g. "about 51°F for this latitude and depth"); "?" buttons on the
+    estimate ("Using estimate: ~51°F", "Using yours (estimate ~51°F)"); "?" buttons on the
     Lake tab's layers and oxygen boxes explain what's estimated.
+  - **Short notes:** field notes are kept to one line at phone width (water column ~147 px).
   - **Hero:** the day rating, stars, best time, the hourly bite chart and the reasons
     (biggest effects first, 5 shown, "Show all").
   - **Tabs:** Where to Look (with species traits and fish in this lake), Timing (periods,
@@ -118,7 +127,7 @@ seasonal patterns of the target species.
   - the conditions total is capped at ×0.4–1.6
   - hard stops for lethal water or very low oxygen
 
-## 4. Recent work (v1.5 → v1.12)
+## 4. Recent work (v1.5 → v1.13)
 
 | Version | What |
 |---|---|
@@ -130,6 +139,7 @@ seasonal patterns of the target species.
 | v1.10 | Angler-literature night values; muskie default 0.9; night bonus scaled by clarity and the day's sun; the explainer; CSV tables |
 | v1.11 | Night rule only in full darkness (sun below −6°; fixes dawn periods counted as night); saved-spot "same lake" prompt; plan docs; this file |
 | v1.12 | All-lakes build: `build_lakes.py --include named10` adds every named lake ≥ 10 acres (23,533 → 62,729 lakes; tiles 15.5 → 24.6 MB); lake tile tests (47). Staged after it: all 7,825 fish-survey lakes included (63,459 lakes, 24.7 MB); calmer "max depth isn't on record" note; sample-count wording; 48 tests |
+| v1.13 | **Rating rework and calibration** (draft1–draft5, §6): timing = sunrise/sunset + periods (minors ahead) + moon phase; tempered boosts; fitted rating curve (`CURVE_KNOTS`); research-based phase activity, wind, moon and muskie fall values; spawn date gates; turnover by depth; cool refuge; hard stops = 0 stars. **New layout** (setup bar with water temp, rating hero, tabs), readable font, location picker dialog, **your weather** override, **About** and **References** pages, deploy script; simulation and fit tools (`tools/rating_sim.mjs`, `tools/rating_fit.mjs`); 71+ tests |
 
 ## 5. Key findings worth remembering
 
@@ -155,7 +165,7 @@ seasonal patterns of the target species.
 - **Licenses:** all four LAGOS modules are CC BY 4.0; MidFish is CC0. Minnesota DNR data
   allows summaries only, so ask before commercial use.
 
-## 6. In progress: rating calibration (v1.13, not released)
+## 6. Rating calibration (v1.13, released 2026-10-07) and what's next
 
 The rating was far too generous at the top (v1.11: muskie 55 days a year at 8+, 23 at 10
 on 151 lakes, 2022-2024) and is being reworked against targets agreed with the user, with a
@@ -268,9 +278,10 @@ simulation over many lakes. Everything: `docs/plans/RATING_CALIBRATION_SIM.md`; 
      estimate runs 2-6°F warm in September and reaches 39°F 1-2 weeks early in deep lakes; add a
      muskie trophy note (late fall is the big-fish window). Proposed for the post-round-3 batch.
      Later the user plans to request creel data from state DNRs.
-  4. Then update `docs/HOW_THE_RATING_WORKS.md` (out of date until then; also the About page's
-     "How the rating works" if anything changed), release v1.13, and build the trip planner.
-  5. **Trip planner (design agreed with the user):** a sixth tab, "Trip Planner", using the setup
+  4. ~~Update `docs/HOW_THE_RATING_WORKS.md` and release v1.13~~ **Done 2026-10-07** (the
+     explainer is current, with a worked example; About page checked).
+  5. **Trip planner: handed to the UI session** (`docs/plans/TRIP_PLANNER.md`, design agreed with
+     the user): a sixth tab, "Trip Planner", using the setup
      bar's lake and species; a start and end date (up to about a month); one row per day with
      rating and stars, best time and best hours, moon phase and a one-line weather summary; rows
      marked Forecast (≤ ~15 days), Outlook (moon, sun and season only, styled differently) or
@@ -285,6 +296,14 @@ simulation over many lakes. Everything: `docs/plans/RATING_CALIBRATION_SIM.md`; 
      notes on the My Log fields and "?" on the Lake tab, "MISSION DATE" is back. Details in §3.
      Decided with the user: Done/Cancel wording; nothing on the page updates until Done;
      clicking out of a field applies it; the same-lake rule covers the water temp only.
+     Follow-up (same day): default lake Geneva Lake with a "no GPS" notice, a "Tap DONE" hint,
+     coordinates under the location button, species called out with the water temp, shorter
+     notes. Problem 3 of `UI_FIXES.md` (Geneva Lake name and search aliases) not done yet.
+  6c. **"Lake Geneva" vs "Geneva Lake" (user, 2026-10-07):** the lake is **Geneva Lake**; Lake
+     Geneva is the city on its northeast shore (Geneva Township next to it). People and some DNR
+     reports use both names for the lake; LAGOS-US (id 4394) says "Lake Geneva". Show "Geneva
+     Lake" with a note when it is picked, and make a search for "Lake Geneva, WI" find the lake.
+     Handed to the UI session: `docs/plans/UI_FIXES.md`, Problem 3 (`data/lake_names.json` aliases).
   6b. **Faster simulation runs (before the next full run):** a full re-run takes ~2 h (about
      43 s per lake) because every lake, species and day is re-simulated. Cache each lake's
      Solunar.computeDay results on disk (they never change) and run 3-4 lakes in parallel (worker
@@ -307,17 +326,23 @@ simulation over many lakes. Everything: `docs/plans/RATING_CALIBRATION_SIM.md`; 
 
 ## 7. What's next (in rough order)
 
-1. **Rating calibration** (§6), then show the estimated water temperature in the app.
+1. **Trip planner** (UI session, `docs/plans/TRIP_PLANNER.md`) and the lake-name aliases
+   (`docs/plans/UI_FIXES.md` Problem 3).
+1b. **Show the estimated water temperature in the app** (now that calibration is done; needs a
+   few months of daily air temperatures, one archive request).
+1c. **Open rating items** (`docs/calibration/draft5-all.md`): smallmouth (few 10s, many low days),
+   pike (few 10s), muskie 1★, dormant-winter species; better with state DNR creel data (the
+   user plans to request it: catch per hour by month or water temperature, with effort).
+1d. **Faster simulation runs** before the next full run (§6, item 6b).
 2. **Weather history and outlook** (fronts, streaks, cold snaps, rain, persistent wind,
    forecast confidence): `docs/plans/WEATHER_STORY_PLAN.md`.
 3. ~~**All lakes**~~ (done in v1.12; `docs/plans/ALL_LAKES_BUILD.md`). Open choices:
    unnamed lakes ≥ 10 acres (`--include all10`). Decided: keep tailings/waste ponds; no
    Git LFS (repo ~35 MB; GitHub recommends under 1 GB, and Pages can't serve LFS files).
-4. ~~**Readable font**~~ (done in the v1.13 layout). Next UI steps: About page, References
-   page (from `reference_only/research/source-inventory/sources.csv`), trip planner.
+4. ~~**Readable font**, About and References pages~~ (done in v1.13).
 5. **Tooltips/glossary:** a tappable ⓘ for TSI, thermocline, turnover, catch rate,
    percentile, major/minor.
-6. **Trip planner:** a date range showing each day's rating, best hours and moon.
+6. ~~Trip planner~~ (see 1).
 7. **Newer Minnesota surveys:** LakeFinder JSON (2023+), summaries only.
 8. **Other:**
    - Great Lakes layer (GLAHF)
@@ -355,15 +380,17 @@ simulation over many lakes. Everything: `docs/plans/RATING_CALIBRATION_SIM.md`; 
 
 | What | Where |
 |---|---|
-| App code | `index.html`, `style.css`, `js/*.js` (`app.js` wiring; `scoring.js` rating; `solunar.js`, `weather.js`, `lake.js`, `lakedb.js`, `fishdb.js`, `turnover.js`, `species.js`, `spots.js`, `bitechart.js`, `map.js`, `geocode.js`, `timezone.js`) |
+| App code | `index.html`, `about.html`, `references.html`, `style.css`, `js/*.js` (`app.js` wiring; `scoring.js` rating; `solunar.js`, `weather.js` (incl. your weather), `watertemp.js` (estimate), `lake.js`, `lakedb.js`, `fishdb.js`, `turnover.js`, `species.js`, `spots.js`, `bitechart.js`, `map.js`, `geocode.js`, `timezone.js`, `references.js`) |
+| References data | `data/references.json`, built by `tools/build_references.py` from `reference_only/research/source-inventory/sources.csv`; rerun after new research |
 | Species settings | `data/species.json` (guide `data/README.md`); spreadsheets in `docs/tables/` |
 | Lake tiles | `data/lakes/` (built by `tools/build_lakes.py` from LAGOS-US; `--include` picks the lakes, default `named10`) |
 | Fish survey tiles | `data/fish/` (built by `tools/build_fish.py` + `tools/fish_species_map.json` from MidFish) |
-| Tools | `tools/build_lakes.py`, `tools/build_fish.py`, `tools/export_tables.py`, `tools/species_json.py`, `tools/read_filegdb.py` |
+| Tools | `tools/build_lakes.py`, `tools/build_fish.py`, `tools/export_tables.py`, `tools/species_json.py`, `tools/read_filegdb.py`, `tools/build_references.py`, `tools/rating_sim.mjs` + `tools/rating_fit.mjs` (calibration; lake lists `tools/rating_sim_lakes*.json`), `tools/weather_backfill.mjs` (slow archive download 2000-2025), `tools/deploy.ps1` (SSH deploy; config `tools/deploy.config.ps1` is git-ignored) |
+| Calibration | `docs/calibration/*.md` (one report per run), `build/sim/runs/<label>/` (this machine only; never delete `build/sim/wx_*.json`), `build/sim/RUNS.md` |
 | References page data | `tools/build_references.py` → `data/references.json`; rerun after new research (run `inventory.py` in `reference_only/research/source-inventory/` first) |
 | Tests | `tests/*.test.mjs`, `tests/load.mjs` (`npm test`) |
 | Explainer | `docs/HOW_THE_RATING_WORKS.md` |
 | Running record | `docs/PROJECT_NOTES.md` |
-| Plans | `docs/plans/WEATHER_STORY_PLAN.md`, `docs/plans/ALL_LAKES_BUILD.md`, `docs/plans/RESEARCH_METHODS.md` (how research chats work and record what they used) |
+| Plans | `docs/plans/WEATHER_STORY_PLAN.md`, `docs/plans/ALL_LAKES_BUILD.md` (done), `docs/plans/RATING_CALIBRATION_SIM.md`, `docs/plans/RESEARCH_METHODS.md` (how research chats work and record what they used), `docs/plans/RESEARCH_*.md` (briefs, done), `docs/plans/REFERENCES_BUILD.md` (done), `docs/plans/WEATHER_BACKFILL.md`, `docs/plans/UI_FIXES.md`, `docs/plans/TRIP_PLANNER.md` |
 | Downloads | `reference_only/` (git-ignored): LAGOS-US modules (DEPTH edi.1043.1, LOCUS edi.854.1 and the full package, LIMNO edi.1439.5, RESERVOIR edi.1016.2), MGLP crosswalks (`.gdb` + CSV), MidFish (`midfish/`) |
 | Research | `reference_only/research/`: `research-{bass,catfish,panfish,percids-esocids,trout,turnover}.md` (seasonal patterns), `research-new-species.md`, `research-state-fish-data.md` (state agency data and terms), `research-night-feeding.md` + `research-night-angler-pass.md` (night values), `research-weather-fronts.md` (step 4), `research-moon.md` + `research-moon-followup-{A,B}.md` (moon effects by species, with tournament, TrophyCatch, Escanaba, Oneida and Michigan reanalyses; data and scripts in `moon-*` folders), `research-muskie-prespawn.md` (pre-spawn behaviour and spring season rules for 37 states and provinces; parts and `muskie-seasons.json` in `muskie-prespawn-parts/`), `source-inventory/` (`RESOURCE_COUNTS.md` marketing counts, `inventory.py`, `sources.csv`), `midfish-exploration.txt` |

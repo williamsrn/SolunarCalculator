@@ -93,5 +93,16 @@ const MapPicker = (() => {
         if (marker) map.setView(marker.getLatLng(), Math.max(map.getZoom(), FOCUS_ZOOM));
     }
 
-    return { init, show, showLakeOutline, refresh };
+    // No location yet (a pick was cancelled before one was ever set): no pin, no outline
+    function clear() {
+        if (!map) return;
+        if (marker) {
+            marker.remove();
+            marker = null;
+        }
+        showLakeOutline(null);
+        map.setView(DEFAULT_VIEW.center, DEFAULT_VIEW.zoom);
+    }
+
+    return { init, show, showLakeOutline, refresh, clear };
 })();

@@ -646,3 +646,26 @@ Recorded so they don't get lost; not started unless noted.
     reads binary files; 47 tests
   - (after the build commit) every MidFish lake is included too (730 more, 63,459 in all);
     "max depth isn't on record" note; "1 sample" wording; 48 tests
+- **v1.13 (2026-10-07):**
+  - **Rating rework and calibration** (details: `docs/PROJECT_STATE.md` §6,
+    `docs/HOW_THE_RATING_WORKS.md`, `docs/calibration/`):
+    - timing = sunrise/sunset 40% + solunar periods 25% (minors 1.0, majors 0.9, muskie 0.8;
+      muskie windows 30 min before moonrise / after moonset) + moon phase 35% × sensitivity
+      (floor 0.6); dawn and dusk are day-rating candidates
+    - conditions: penalties in full, boosts tempered 1/0.9/0.8/0.7, capped ×0.4-1.6; season
+      boosts count 20%, lows 60%; wind ×1.05 in range (daylight, not in the spawn), calm neutral
+      except `calmPenalty`, capped by lake size; moonlight only with the moon up (sign per
+      species), no next-day penalty; thunderstorms warn only; lethal water ×0.75 with a cool
+      refuge, else 0
+    - fitted rating curve (`CURVE_KNOTS`, draft5-all, 178 lakes): perfect timing in ordinary
+      weather ≈ 9.3 (the user's call); targets 10 on 1-3 days/yr, 9.5 3-6, 9 8-12, 8 15-25
+    - research applied: phase activity (creel, tournaments, bioenergetics), wind, moon (remaining
+      species), muskie pre-spawn and fall values, spawn date gates, phase splits, turnover by
+      depth, water-estimate fixes (`js/watertemp.js`, used by the simulation)
+    - tools: `tools/rating_sim.mjs` (labeled runs, baselines, dump), `tools/rating_fit.mjs`
+      (re-rate from a dump, `--calibrate`)
+  - **UI:** setup bar (location, mission date, species, water temp), rating hero with the bite
+    chart and reasons, tabs (Where to Look, Timing, Weather, Lake, My Log); location picker
+    dialog; Atkinson Hyperlegible Next font; your-weather override; About and References pages
+    (`data/references.json`); deploy script
+  - 71+ tests

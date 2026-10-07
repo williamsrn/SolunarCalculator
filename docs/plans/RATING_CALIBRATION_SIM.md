@@ -1,5 +1,7 @@
 # Handoff: rating calibration runs
 
+> **Status 2026-10-07:** v1.13 released with the curve fitted on `draft5-all`. Next full runs: speed up first (`docs/PROJECT_STATE.md` §6, item 6b); for big dumps run the fit tool as `node --max-old-space-size=14000 tools/rating_fit.mjs ...`.
+
 **For a separate chat.** The job is to run the simulation tools, save every result and
 report back. Don't change app code (`js/`, `data/`) or the tools. Don't commit; the user commits.
 The tuning happens in the main chat.
@@ -76,7 +78,7 @@ node tools/rating_fit.mjs <label> --calibrate > build/sim/runs/<label>/calibrate
 - The third line takes a few minutes. Report the first block of `calibrate.txt` (the
   `redistribute` one): its knots and table.
 
-### Round 3 (current): Job B with label `draft4-all`, baseline `draft2-fit`
+### Round 3 (done 2026-10-07, `docs/calibration/draft4-all.md`; then draft5-all ran in the main chat, `docs/calibration/draft5-all.md`): Job B with label `draft4-all`, baseline `draft2-fit`
 
 (Renamed from `draft3-all`: draft4 adds the research values, wind changes and spawn gates.
 Redear was added to 14 more southern lakes already in the list, so it needs no new lakes.)

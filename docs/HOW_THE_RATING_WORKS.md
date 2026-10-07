@@ -1,128 +1,153 @@
 # How the rating works
 
-> **Out of date (2026-10-05):** the rating is being reworked and calibrated (v1.13; see
-> `docs/PROJECT_STATE.md` §6). The timing score now has sunrise/sunset, period and moon
-> phase parts; boosts are tempered; high scores are compressed; moonlight counts only with
-> the moon up. This page will be rewritten when the numbers are final.
+This page explains, in plain terms, how Solunar Tactical turns the moon, sun, weather, water
+and the target species into the day rating, the "Bite by hour" chart and the "Where to Look"
+advice. It is current for **v1.13** (2026-10-07). Every number comes from the code, and the
+file that holds it is named so you can find and change it.
 
-This page explains, in plain terms, how Solunar Tactical turns the moon, sun, weather,
-water and the target species into the day rating, the "Bite by hour" chart and the
-"Where to Look" advice. Every number here comes from the code; the file that holds it is
-named so you can find and change it.
-
-- Species settings (editable, no code): `data/species.json`, field guide in `data/README.md`.
-  For a spreadsheet view, see `docs/tables/` (made by `python tools/export_tables.py`).
-- Tuning numbers (code): the constants at the top of `js/scoring.js` (rating) and
-  `js/turnover.js` (turnover and thermocline).
+- **Species settings** (editable, no code): `data/species.json`, with the field guide in
+  `data/README.md`. For a spreadsheet view, see `docs/tables/` (made by
+  `python tools/export_tables.py`).
+- **Tuning numbers** (code): the constants at the top of `js/scoring.js` (the rating),
+  `js/turnover.js` (turnover and thermocline) and `js/watertemp.js` (the water-temperature
+  estimate).
+- **How the numbers were chosen:** research reports (`reference_only/research/`, summarized in
+  `docs/PROJECT_STATE.md` §5–6) and a simulation over about 178 lakes for 2022–2024
+  (`docs/plans/RATING_CALIBRATION_SIM.md`, results in `docs/calibration/`).
 
 ---
 
 ## 1. The big picture
 
+Every candidate time of the day gets a score from 1 to 10:
+
+- the four solunar periods (moonrise, moonset, moon overhead, moon underfoot)
+- dawn (sunrise)
+- dusk (sunset)
+
+The best of them is the **day rating**. Stars = score ÷ 2, in half stars.
+
 ```
-For each solunar period of the day (and each clock hour for the chart):
-
-   SOLUNAR SCORE (1–10)      how good this time is by the moon and sun alone
- × CONDITIONS (×0.4 – ×1.6)  weather, light, night, season, water: each a small multiplier
- = PERIOD SCORE (1–10)       capped at 1 and 10
-
-   Hard stop: water too hot for the species, or far too little oxygen -> the score is 1.
-
-DAY RATING = the best period's score
-STARS      = score ÷ 2, in half stars (1 = ½ star, 5 = 2½, 10 = 5 of 5)
-LABEL      = POOR under 3 · FAIR 3–5 · GOOD 5–6.5 · VERY GOOD 6.5–8.5 · EXCELLENT 8.5+
+score = rating curve( timing score × conditions )      0 if a hard stop applies
 ```
 
-The solunar periods are the four moon events of the day:
+1. **Timing score** (1–10): how good the time is by the sun and the moon (§2).
+2. **Conditions** (a multiplier, ×0.4 to ×1.6): weather, light, season and water (§3).
+3. **Rating curve:** turns the result into the 1–10 score, fitted so each band comes up about as
+   often as agreed (§4).
+4. **Hard stops:** water too warm for the species with no cool deep water to escape to, or
+   oxygen far below its minimum, make the score 0 (no stars).
 
-| Period | Moon event | Window |
+**What the score means:**
+
+| Score | Meaning | How often (one lake, one species, per year of open water) |
 |---|---|---|
-| Major: Zenith | Moon overhead | ±60 min (~2 hours) |
-| Major: Nadir | Moon underfoot | ±60 min |
-| Minor: Moonrise | Moon rises | ±30 min (~1 hour) |
-| Minor: Moonset | Moon sets | ±30 min |
-
-A period "lines up with sunrise/sunset" when its window overlaps the hour either side of
-sunrise or sunset. That's shown as a badge and counts in the score (below).
-
----
-
-## 2. Step 1: the solunar score (moon and sun)
-
-The solunar score has two parts:
-
-**Moon phase part (45% of the score).** 1 on the day of the new or full moon, easing to 0
-five days away (a smooth curve). Each species weights the two: `lunar.newMoonWeight` and
-`lunar.fullMoonWeight` (0–1). The stronger of the two counts.
-
-**Period part (55%).** The period's type weight (`lunar.majorWeight` or `minorWeight`,
-0–1) times how well it lines up with sunrise or sunset:
-
-- center within 30 minutes of sunrise or sunset: full value
-- 2 hours or more away: 35% of full value
-- in between: a straight line from 100% down to 35%
-
-```
-raw score = 1 + 9 × (0.45 × moon phase part + 0.55 × period part)
-```
-
-**Moon sensitivity.** `lunar.sensitivity` (0–1) says how much the moon matters for the
-species at all. Below 1, the score is pulled toward the middle (5.5):
-`score = 5.5 + sensitivity × (raw − 5.5)`. Perch (0.2) barely move from 5.5; muskie (1.0)
-use the full range.
+| 10 | Nearly everything lines up | 1–3 days (more in a great year) |
+| 9.5–9.9 | Excellent | 3–6 days |
+| 9–9.5 | Excellent | 8–12 days |
+| 8–9 | Seriously good | 15–25 days |
+| ½ star (under 1.5) | Tough; a good angler can still pick off a few | a few days |
+| No stars (0) | The water rules the species out | hard stops only |
 
 ---
 
-## 3. Step 2: conditions (multipliers)
+## 2. The timing score (moon and sun)
 
-Each condition that applies gives a multiplier: above 1 helps, below 1 hurts. They are
-multiplied together and the total is kept between ×0.4 and ×1.6, so no single day of
-weather can wipe out or double the moon and sun picture. In the app's reason list,
-▲ = helps, ▼ = hurts, ✖ = hard stop, • = information.
+Three parts, each from 0 to 1, weighted by `TIMING_SHARES`:
 
-| Condition | What it looks at | Effect | Species setting |
-|---|---|---|---|
-| **Pressure** | Change over the last 3 hours | Falling: up to ×1.25 ("feeding before a front"). Rising: down to ×0.70 ("slow after a front"). Full effect at a 0.06 in change; under 0.02 in counts as steady. High and steady (30.20+ inHg): ×0.85. All scaled by sensitivity. | `pressure.sensitivity` (0–1) |
-| **Wind** | That hour's wind speed | In the ideal range: ×1.15. Calmer: ×0.95. Stronger: easing down to ×0.80 at the max. Over the max: ×0.70. | `wind.idealMinMph`, `idealMaxMph`, `maxMph` |
-| **Light** (daytime only) | Cloud cover × how high the sun is | For light-shy fish, bright sun high overhead hurts (down to ×0.80 at full preference) and overcast helps (up to ×1.20). Low morning or evening sun counts as dim. Full glare from 50° sun height up. | `light.lowLightPreference` (−1 to 1) |
-| **Night** (full darkness: sun more than 6° below the horizon, i.e. after civil dusk and before civil dawn) | The species' night value for the season | Night value above 1: a better night bite; below 1: fish feed little after dark. **A night bonus is scaled by conditions:** full in clear water (10+ ft) after a sunny day; about 60% at 6 ft, 25% at 3 ft or murkier; half after an overcast day (80%+ cloud). Unknown clarity counts 75%, unknown day 85%. Penalties (daytime feeders) aren't scaled. | `light.night`, and `night` per phase |
-| **Moonlit night** | Full moon × how clear the night is | Night periods: up to ×1.30 for strong moonlight feeders. The next day's daytime periods: the same amount down ("fish fed overnight"). | `lunar.fullMoonNightFeeding` (0–1) |
-| **Heavy rain** | That hour's rain | ¼ in per hour or more: ×0.85 | — |
-| **Season** (needs water temperature) | The species' seasonal phase for the water temperature and season | The phase's `activity` (e.g. 1.2 = strong feeding period, 0.6 = slow) | `phases[].activity` |
-| **Too hot** (needs water temperature) | Water at or above the species' limit | Hard stop (score 1), except deep-water species like lake trout | `waterTempF.lethalMax` |
-| **Release warning** | Water at or above a temperature where released fish often die | Information only (muskie 78°F, stripers 77°F) | `releaseWarningF` |
-| **Spawning moon** | Bluegill and redear in their spawn phase near the full moon | ×1.15 from 4 days before the full moon to 2–3 days after | `spawnMoonBonus` |
-| **Turnover** | The lake model (section 5) | Turnover likely: ×0.85 in clear lakes to ×0.55 in fertile ones; cooling toward turnover north of 40°N: ×1.08; after turnover: ×0.95 then ×1.10. Scaled by how the species reacts and how likely the lake is to stratify at all. | `turnover.effect` |
-| **Oxygen** | Estimated (or your measured) dissolved oxygen | Plenty: ×1. Within 1.5 mg/L of the species' minimum: ×0.85. Below the minimum: ×0.60. Below 75% of it: hard stop. Deep-water species ignore surface oxygen. | `oxygen.minMgL` |
+| Part | Share | What it measures |
+|---|---|---|
+| **Sunrise / sunset** | 40% | Full within 30 minutes of sunset, fading to none at 2 hours. Dawn counts 0.9 of dusk. The strongest timing effect in catch data, for every species |
+| **Solunar period** | 25% | Inside a major (moon overhead or underfoot, about 2 h) or minor (moonrise or moonset, about 1 h) window, times the species' weight. Minors are 1.0 for every species; majors 0.9 (muskie 0.8). The pull fades over the hour past a window |
+| **Moon phase** | 35% × the species' moon sensitivity | Closeness to the new or full moon (fading to none 5 days away), times the species' new- and full-moon weights |
 
-Without a water temperature, the Season, Too hot and Release rules are skipped. The
-species' default night value (`light.night`) is then used for the night rule all year.
-Dawn and dusk (civil twilight) are never "night": they get the sunrise/sunset boost instead.
+`timing = 1 + 9 × (0.40 × sunrise/sunset + 0.25 × period + 0.35 × sensitivity × phase)`
+
+- **Moon sensitivity** (`lunar.sensitivity`, at least 0.6 for every species; muskie 1.0) scales
+  only the moon phase. The share a species doesn't use goes to the other two parts, so every
+  species can reach a perfect 10 on timing.
+- **Muskie (Joe Bucher):** windows sit 30 minutes before moonrise and 30 minutes after moonset
+  (`lunar.riseSetOffsetMin`).
+- **Perfect timing** is a minor at dusk on a new or full moon. With ordinary weather it rates about
+  **9.3**. It's rare, so by the targets it should be a 9; good weather lifts it to 10.
 
 ---
 
-## 4. A worked example
+## 3. Conditions (multipliers)
 
-Muskie on a clear lake (14 ft clarity) in July: water 74°F (the Summer phase), new moon
-in about a day, a sunny morning, clouding up to 60% in the afternoon, wind 12 mph (7 mph
-in the evening), and pressure starting to fall in the evening. Muskie settings: moon
-sensitivity 1, new and full moon weight 1, major 1, minor 0.8, pressure sensitivity 0.5,
-ideal wind 10–25 mph, low-light preference 0.8, Summer night value 1.35.
+Each factor is a multiplier at that time. The reasons under the rating list them, biggest effect
+first.
 
-| Period | Solunar score | Conditions | Score |
-|---|---|---|---|
-| Zenith 8:15 PM (lines up with sunset) | 9.45 | pressure falling ×1.075 · wind 7 mph, calm ×0.95 · partly cloudy, sun low ×1.154 · Summer ×1.0 = **×1.178** | 11.1 → **10.0** (capped) |
-| Moonset 1:30 AM | 5.89 | wind ideal ×1.15 · night bite, clear water after a sunny day ×1.35 · Summer ×1.0 = **×1.552** | **9.14** |
-| Moonrise 2:00 PM | 5.89 | wind ideal ×1.15 · bright sun high at 68° ×0.888 · Summer ×1.0 = **×1.021** | **6.01** |
-| Nadir 7:50 AM | 6.23 | wind ideal ×1.15 · bright sun at 32° ×0.972 · Summer ×1.0 = **×1.118** | **6.97** |
+| Factor | Effect |
+|---|---|
+| **Pressure trend** (3 h) | Falling: up to +25% × the species' pressure sensitivity. Rising: up to −30%. High and steady (30.20+ inHg): −15% |
+| **Wind** | In the species' ideal range: ×1.05, in daylight only and not during the spawn. Calm: neutral, except ×0.95 for pike, rainbow and brown trout, and rock bass. Above the range: falls toward ×0.8 at the species' max, ×0.7 past it. The max is capped by lake size (about 29 mph under 250 acres down to 18 mph over 60,000 acres; 5 mph lower in water under 60°F). No wind effect under the ice |
+| **Light** (daytime) | Overcast helps and bright sun hurts low-light species, in proportion to the sun's height (×1 ± 0.2 × the species' low-light preference at full midday sun). A low sun is neutral (dawn and dusk already count in timing) |
+| **Night bite** (full darkness, sun 6°+ below the horizon) | The species' or phase's night value. A night bonus is scaled down in stained water (full at 10+ ft clarity, 60% at 6 ft, 25% at 3 ft) and after an overcast day |
+| **Moonlight** (full darkness, moon up) | Moon brightness × height × clear sky × water clarity × the species' setting: helps muskie, walleye and bass; hurts trout and catfish; nothing for pike, perch and sunfish. No next-day penalty |
+| **Heavy rain** (0.25+ in/hr) | ×0.85. Thunderstorms don't lower the score; they show a bold safety warning |
+| **Season** | The seasonal phase's activity (§6): only 20% of a boost above 1 counts; 60% of a drop below 1 |
+| **Spawn moon** | Bluegill, redear and largemouth beds peak around the full moon in the spawn phase (redear also new moon) |
+| **Turnover** | From the lake model (§5): a dip while the lake turns over (worse in fertile lakes), a small boost just before and after |
+| **Oxygen** | Near the species' minimum ×0.85, below it ×0.6, far below it a hard stop |
+| **Too-warm water** | At or above the species' lethal limit: a hard stop, unless the lake has cool deep water (stratified and not too fertile, or 150+ ft deep), when it's ×0.75 ("holding deep") |
 
-How the Zenith solunar score of 9.45 is built: the moon phase part is 0.86 (1.2 days from
-the new moon), and the period part is 1.0 (a major period within 10 minutes of sunset).
-That gives 1 + 9 × (0.45 × 0.86 + 0.55 × 1.0) = 9.45.
+**Combining:** penalties multiply in full. Boosts are **tempered** because they often describe
+the same thing (an early-fall night bite is one feed, not two): the biggest counts in full, and the
+next ones at 0.9, 0.8 and 0.7 of their size (`BOOST_WEIGHTS`). The total is kept within ×0.4 to
+×1.6.
 
-**Day rating: 10.0, EXCELLENT, 5 stars, best period Zenith.** The moonset period after
-midnight is the second best because of the summer night bite. The 2 PM period has the
-same solunar score but is pulled down by the high, bright sun.
+**Your weather:** with "Adjust weather" on the Weather tab, your sky, rain, wind and air temperature
+replace the forecast from a chosen hour (saved for that lake and date). On a day with no forecast,
+the day is rated on your weather alone (pressure unknown).
+
+---
+
+## 4. The rating curve
+
+`timing × conditions` (the "raw" value) goes through `CURVE_KNOTS`, straight lines between these
+points:
+
+| Raw | 3.0 | 3.5 | 4.1 | 8.8 | 9.7 | 10.3 | 11.0 | 11.3 |
+|---|---|---|---|---|---|---|---|---|
+| **Score** | 1 | 1.5 | 2.5 | 8 | 9 | 9.5 | 9.95 | 10 |
+
+- **How it was fitted:** from the draft5 simulation (178 lakes, 2022–2024), so that over all lakes
+  and species the bands above come up about as often as the targets.
+- **Re-fitting:** after changes to the rating, run `node tools/rating_fit.mjs <run> --calibrate`
+  on a new simulation dump.
+
+---
+
+## 4b. A worked example
+
+**Muskie, Geneva Lake, a July evening.**
+- **Timing:** the moonset window is centered at 7:50 PM, 30 minutes before the 8:20 PM sunset, one
+  day after the new moon.
+- **Weather:** 74°F water, pressure falling 0.04 in over 3 hours, wind 12 mph, a clear sky.
+
+1. **Timing:**
+   - sunrise/sunset 1.0 (within 30 minutes of sunset)
+   - period 1.0 (a minor, weight 1.0)
+   - moon phase 0.905 (one day from new; muskie sensitivity 1.0)
+
+   `1 + 9 × (0.40 + 0.25 + 0.35 × 0.905)` = **9.70**.
+2. **Conditions:**
+   - Pressure falling: ×(1 + 0.25 × 0.5 × 0.04/0.06) = ×1.083. Muskie pressure sensitivity is 0.5.
+   - Wind 12 mph, in muskie's 5–20 range, sun still up: ×1.05.
+   - Clear sky with the sun about 4° high: ×0.988.
+   - Summer phase (activity 1.0): no effect.
+
+   Tempered: 0.988 × 1.083 × 1.05^0.9 = **×1.118**.
+3. **Raw:** 9.70 × 1.118 = 10.85. On the curve that's 9.5 + 0.45 × (10.85 − 10.28) / 0.70 =
+   **9.9**, which shows as 5 stars.
+
+**What changes it:**
+
+| Change | Raw | Score |
+|---|---|---|
+| Steady pressure instead of falling | 9.70 × 1.037 = 10.06 | **9.3** |
+| A quarter moon instead (phase 0; timing 6.85, conditions as above) | 7.66 | **6.6** |
 
 ---
 
@@ -136,11 +161,17 @@ same solunar score but is pulled down by the high, bright sun.
 - **Does the lake stratify?** Lathrop–Lillie ratio from max depth and area (above 3.8:
   stratifies; above 3.0: on and off; otherwise it mixes). With depth only: 30+ ft
   stratifies, 16–30 ft on and off. Unknown depth: a likelihood from the TSI.
-- **Season:** water cooling from Aug 1 (Aug 15 south of 36°N) through January, warming the
-  rest of the year; two or more logged surface temperatures 2°F apart override it.
-- **Fall turnover temperature:** about 53°F at 43°N, ±0.5°F per degree of latitude, −1°F if
-  over 100 ft deep, +1°F if under 40 ft; "turnover likely" within ±3°F of it. Your own
-  value or a depth reading (surface and bottom within 3°F = mixed) overrides it.
+- **Season:** water cooling from Aug 1 (Aug 15 south of 36°N) through January (through December
+  south of 32°N; Florida, below 29°N, warming from December 1), warming the rest of the year;
+  two or more logged surface temperatures 2°F apart override it.
+- **Fall turnover temperature:** about 53°F at 43°N, ±0.5°F per degree of latitude, adjusted for
+  depth: shallow stratified lakes turn warmer (up to +6°F at 20 ft), deep lakes colder (down to
+  −4°F at 100+ ft, fully from 46°N north, a quarter of that at 43°N), so deep northern lakes turn
+  in early November at about 44–48°F. "Turnover likely" within ±3°F of it. Your own value or a
+  depth reading (surface and bottom within 3°F = mixed) overrides it.
+- **Cool refuge:** a stratified lake that isn't too fertile (TSI under 55), or any lake 150+ ft
+  deep, keeps cool water with oxygen below the thermocline, so too-warm surface water is
+  ×0.75 instead of a hard stop.
 - **Thermocline:** your entry, else a depth reading, else an estimate from the lake's size,
   scaled by time of year (about half the late-summer depth in May, 1.3× by mid-October).
 - **Oxygen estimate:** saturation for the water temperature and elevation, times a share
@@ -150,11 +181,22 @@ same solunar score but is pulled down by the high, bright sun.
 
 ## 6. Seasonal phases ("Where to Look")
 
-Each species has 7–9 seasonal phases (Winter, Pre-spawn, Spawn, Summer, Early fall,
+Each species has 7–11 seasonal phases (Winter, Pre-spawn, Spawn, Summer, Early fall,
 turnover, Late fall…), each with a water-temperature band and a direction (warming,
 cooling or any). The app picks the phase whose band holds the surface temperature for the
 current season; a phase tied to the season beats an "any" phase; outside every band it
 takes the nearest. When the lake model says turnover, the species' turnover phase is used.
+
+- **Spring only moves forward:** once the water has been warmer than a spring phase's band
+  this season, that phase is over (a cool July day isn't the spawn again).
+- **Southern date gate:** between 29°N and 37°N there's no spawn phase before February 15
+  (pike February 20, muskie March 15), so a winter warm spell doesn't read as the spawn.
+- **Activity values** (the Season multiplier) describe catch rate, not fish size, relative to
+  a typical summer day for that species. They come from creel surveys, tournaments,
+  bioenergetics and telemetry (`research-phase-activity-*.md`, `research-muskie-fall.md`).
+  Examples, muskie: pre-spawn 1.1, spawn 0.6, early summer 1.15, summer 1.0 (0.85 above 80°F),
+  early fall 1.05, late fall 1.15, cold water 0.95, under ice 0.65. Trophy notes carry the
+  big-fish story (late fall and the last open water for muskie).
 
 The phase supplies the depth, where, when and mood text, the Season multiplier
 (`activity`), the night value (`night`), big-fish and regulation notes, and forage tips.
@@ -169,12 +211,9 @@ target species was never recorded there.
 
 Each clock hour is scored like a period, sampled at its middle:
 
-- **Inside a solunar period:** the hour scores exactly like the period.
-- **Within an hour past a period's window:** its value fades to nothing.
-- **Dawn and dusk without a period:** worth 30% of a full period on their own.
-- **Moon phase:** its part only counts in proportion to how close a period is (dawn and
-  dusk alone get half).
-- **Conditions:** each hour uses its own weather, sun height, oxygen and night rule.
+- **The same math as the periods,** at the middle of the hour: its closeness to sunrise or
+  sunset, any period it's in (fading over the hour past a window), and the day's moon phase.
+- **Conditions:** each hour uses its own weather, sun height, oxygen, night and moonlight rules.
 
 "Best hours" are runs of hours within 10% of the day's best hour and at least GOOD (5),
 up to three.
@@ -204,8 +243,10 @@ IA, IL, IN, SD). Shown, not scored: it doesn't change the rating.
 
 - **Weather history and outlook:** fronts passing in the last day or two, the bite before
   a front, stable vs. changing weather, cold snaps, rain over the last 1–3 days, wind that
-  has blown from one side for hours, and how reliable a forecast is for far-out dates.
-  Planned next (step 4).
+  has blown from one side for hours, and how reliable a forecast is for far-out dates
+  (`docs/plans/WEATHER_STORY_PLAN.md`).
+- **Estimated water temperature in the app:** `js/watertemp.js` estimates it from recent air
+  temperatures (used by the simulation); the app still needs your reading.
 - **Boat traffic, water level and current:** no data source.
 
 ---
@@ -215,11 +256,13 @@ IA, IL, IN, SD). Shown, not scored: it doesn't change the rating.
 | What | File |
 |---|---|
 | Moon and sun times, periods, twilight, sun height | `js/solunar.js` |
-| The rating (all of sections 1–4 and 7) | `js/scoring.js` |
+| The rating (sections 1–4 and 7) | `js/scoring.js` |
 | Turnover, layers, thermocline | `js/turnover.js` |
 | Trophic state, oxygen estimate, water samples | `js/lake.js` |
 | Seasonal phase choice, species file loading and checks | `js/species.js` |
-| Weather download and pressure trend | `js/weather.js` |
+| Weather download, pressure trend, your weather adjustment | `js/weather.js` |
+| Water-temperature estimate | `js/watertemp.js` |
+| Simulation and curve fitting | `tools/rating_sim.mjs`, `tools/rating_fit.mjs` |
 | Fish survey data and its wording | `js/fishdb.js` |
 | Page wiring and display | `js/app.js` |
 | Species settings | `data/species.json` (guide: `data/README.md`) |
