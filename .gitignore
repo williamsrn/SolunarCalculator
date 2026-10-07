@@ -10,3 +10,21 @@ build/
 
 # Deploy credentials/config
 tools/deploy.config.ps1
+
+# Claude Code: personal settings (permissions); .claude/launch.json (dev server) stays shared
+.claude/settings.local.json
+
+# Python and Node leftovers from the tools
+__pycache__/
+*.pyc
+node_modules/
+
+# Logs and local environment files
+*.log
+.env
+.env.*
+
+# OS files
+Thumbs.db
+desktop.ini
+.DS_Store

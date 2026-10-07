@@ -231,7 +231,19 @@ simulation over many lakes. Everything: `docs/plans/RATING_CALIBRATION_SIM.md`; 
   only in daylight and not during the spawn, `rating_fit.mjs` streams big dumps.
   Confirming run `draft5-all` (all lakes, with the dump) started 2026-10-07; then refit the curve.
 - **Next:**
-  1. Review `draft5-all` and refit the curve.
+  1. **When `draft5-all` finishes** (running in the main chat's background since 2026-10-07, about
+     2 h; log `build/sim/draft5-all.log`; results `build/sim/runs/draft5-all/`):
+     - `node tools/rating_fit.mjs draft5-all` must print `Check: ... (ok)` (the code hasn't changed
+       since the run started).
+     - `node tools/rating_fit.mjs draft5-all --calibrate` (CODE has `freeAnchor: true`: perfect
+       timing in ordinary weather goes where the targets put it, ~9.1, the user's call). Copy the
+       new knots into `CURVE_KNOTS` in `js/scoring.js` and `CODE.curve` in `tools/rating_fit.mjs`;
+       re-run the check (`node tools/rating_fit.mjs draft5-all <settings with the new knots>`).
+     - Write `docs/calibration/draft5-all.md` (by species table vs `draft4-all`, far-from-target
+       species, October share, hard stops), stage, give the user a commit message.
+     - Watch: rough fish/flathead/rock bass low days (dormant winters may be realistic: ask the
+       user), October share of top days (should fall with the 72°F early-fall tops), Lake Mead
+       hard stops (should be gone).
   2. (Done in draft5: the "optional" items.)
   3. **Muskie fall research done** (`reference_only/research/research-muskie-fall.md`, parts in
      `muskie-fall-parts/`). **Decided with the user (2026-10-07) for the post-round-3 batch:**
@@ -248,8 +260,30 @@ simulation over many lakes. Everything: `docs/plans/RATING_CALIBRATION_SIM.md`; 
      estimate runs 2-6°F warm in September and reaches 39°F 1-2 weeks early in deep lakes; add a
      muskie trophy note (late fall is the big-fish window). Proposed for the post-round-3 batch.
      Later the user plans to request creel data from state DNRs.
-  4. Then update `docs/HOW_THE_RATING_WORKS.md` (out of date until then), release v1.13, and
-     build the trip planner.
+  4. Then update `docs/HOW_THE_RATING_WORKS.md` (out of date until then; also the About page's
+     "How the rating works" if anything changed), release v1.13, and build the trip planner.
+  5. **Trip planner (design agreed with the user):** a sixth tab, "Trip Planner", using the setup
+     bar's lake and species; a start and end date (up to about a month); one row per day with
+     rating and stars, best time and best hours, moon phase and a one-line weather summary; rows
+     marked Forecast (≤ ~15 days), Outlook (moon, sun and season only, styled differently) or
+     Past (archive); "Adjust" on each row opens the same weather override plus that day's water
+     temperature (outlook days use the setup bar's temperature unless changed); tapping a day sets
+     the main date. Buttons "Plan a trip" by the rating's best time and by "Save spot" go straight
+     to the tab (no dialog). Not now: comparing lakes, saving/sharing plans.
+  6. **UI fixes the user asked for (2026-10-07; not looked into yet):**
+     - **Location picker on phones:** "Change" opens the map panel at the bottom of the setup bar,
+       below date, species and water temperature, so on a phone only the top of the map shows.
+       Scrolling to see it hits the other controls by accident; touching the map pans it and grabs
+       the scroll, so the page won't scroll; and once scrolled down, the location button with
+       "Done" is off screen, so it's unclear what to do. "Change" / "Done" were confusing on a large
+       screen at first too. Rethink it: e.g. open the picker as a full-screen or overlay sheet on
+       phones, with its own clear "Use this location" / close button always visible; put the map
+       right under the location button (above the other inputs); keep the map from trapping the
+       page scroll (Leaflet: two-finger pan or a tap-to-activate overlay on touch).
+     - **Label:** bring back "MISSION DATE" (the setup bar now just says "DATE").
+  7. Later: connect the water-temperature estimate in the app (user said wait until calibration
+     is done; needs a few months of daily air temperatures, one archive request); weather story
+     (fronts, `docs/plans/WEATHER_STORY_PLAN.md`); tooltips/glossary in the app.
 - **User decisions made:** the moon always matters (minors slightly above majors,
   especially muskie); cold open-water days raised a bit; thunderstorms are a bold warning
   only ("Don't become a Darwinian statistic!"), no score drop; per-species pressure effect
