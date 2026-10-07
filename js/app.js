@@ -60,7 +60,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     const LOG_TEMP_DAYS = 2;     // a logged surface temp counts for the selected date this long
     const LOG_PROFILE_DAYS = 10; // a logged depth reading stays useful this long
-    const SPECIES_STORAGE_KEY = 'solunar.species';
+    const OLD_SPECIES_KEY = 'solunar.species'; // the species was remembered here before v1.13
     const TAB_STORAGE_KEY = 'solunar.tab';
     const WX_STORAGE_PREFIX = 'solunar.wx.'; // + lat,lon (3 decimals) + '.' + date: the angler's weather
     const REASONS_SHOWN = 5;   // reasons under the rating before "Show all"
@@ -131,8 +131,8 @@ document.addEventListener('DOMContentLoaded', () => {
         return null;
     }
 
-    // Applies a location to the whole page. `picked`: chosen in the picker (calls out the
-    // water temperature afterwards).
+    // Applies a location to the whole page. `picked`: chosen in the picker, or the first
+    // location on load (calls out the water temp and species afterwards).
     function setLocation(lat, lon, { name = 'Custom Location', region = '', source = '', reverse = false, spot = null, picked = false } = {}) {
         lat = Number(lat);
         lon = Number(lon);
@@ -164,7 +164,7 @@ document.addEventListener('DOMContentLoaded', () => {
         setPlaceName(name, region);
         setStatus(reverse ? 'Looking up the place name...' : '');
         valText('loc-coords', `${lat.toFixed(4)}, ${lon.toFixed(4)}${SOURCE_TEXT[source] ? ` · ${SOURCE_TEXT[source]}` : ''}`);
-        $('loc-coords').title = '';
+        if (source !== 'default') $('gps-notice').hidden = true; // a real location: the "no GPS" notice is done
 
         selectSpot.value = spot ? spot.id : '';
         btnDeleteSpot.disabled = !spot;
@@ -307,29 +307,31 @@ document.addEventListener('DOMContentLoaded', () => {
 
         navigator.geolocation.getCurrentPosition(
             (position) => {
+                $('gps-notice').hidden = true;
+                // picked: the first location on load calls out water temp and species too
                 pick(position.coords.latitude, position.coords.longitude,
-                    { name: 'Current GPS Location', source: 'gps', reverse: true });
+                    { name: 'Current GPS Location', source: 'gps', reverse: true, picked: true });
             },
             gpsFailed,
             { enableHighAccuracy: true, timeout: 10000 }
         );
     }
 
-    // No GPS: on the first load the page shows the default lake, with a quiet note under the
-    // location (many people block GPS on purpose). Pressed in the picker: the reason there.
+    // No GPS: on the first load the page shows the default lake, with a quiet notice saying
+    // why (many people block GPS on purpose). Pressed in the picker: the reason there.
     function gpsFailed(error) {
         const denied = !!error && error.code === error.PERMISSION_DENIED;
-        const why = !error ? 'no GPS' : denied ? 'GPS blocked' : 'no GPS fix';
         setStatus('');
         if (picker.open) {
             showError(denied ? 'GPS blocked: allow location in site settings' : 'No GPS fix: use the map or search', 'notice');
         }
         if (state.lat !== null) return;
-        setLocation(DEFAULT_LAKE.lat, DEFAULT_LAKE.lon, { name: DEFAULT_LAKE.name, region: DEFAULT_LAKE.region, source: 'default' });
+        setLocation(DEFAULT_LAKE.lat, DEFAULT_LAKE.lon,
+            { name: DEFAULT_LAKE.name, region: DEFAULT_LAKE.region, source: 'default', picked: true });
         if (picker.open && !picker.draft) renderDraft();
-        const coords = $('loc-coords');
-        coords.textContent = `${DEFAULT_LAKE.lat.toFixed(4)}, ${DEFAULT_LAKE.lon.toFixed(4)} · default lake (${why})`;
-        if (denied) coords.title = 'To use GPS, allow location for this site in your browser settings';
+        valText('gps-notice-text', `${!error ? 'No GPS' : denied ? 'GPS blocked' : 'No GPS fix'}: showing ${DEFAULT_LAKE.name}`);
+        valText('gps-notice-help', denied ? 'To use GPS, allow it in site settings' : '');
+        $('gps-notice').hidden = false;
     }
 
     async function searchCity() {
@@ -547,10 +549,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- Species ---
     async function loadSpecies() {
-        let saved = null;
+        // Every visit starts with no species picked (the user's call), so a choice saved by an
+        // earlier version isn't wanted
         try {
-            saved = localStorage.getItem(SPECIES_STORAGE_KEY);
-        } catch (e) { /* storage blocked: start with General */ }
+            localStorage.removeItem(OLD_SPECIES_KEY);
+        } catch (e) { /* storage blocked */ }
 
         const warning = $('species-warning');
         try {
@@ -566,12 +569,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 'If you opened index.html straight from disk, run it from a web server instead.';
             warning.hidden = false;
         }
-        renderSpeciesList(saved);
+        renderSpeciesList();
         renderSpeciesInfo();
         updateRating();
     }
 
-    function renderSpeciesList(selectedId) {
+    function renderSpeciesList() {
         const groups = new Map();
         for (const p of Species.list()) {
             const group = p.group || 'Other';
@@ -585,11 +588,12 @@ document.addEventListener('DOMContentLoaded', () => {
             el.append(...members.map(p => new Option(p.name, p.id)));
             options.push(el);
         }
-        // No species until one is picked (the rating then uses General); a past pick is kept
+        // No species until one is picked (the rating uses General meanwhile)
         const none = new Option('Pick a species…', '');
         none.disabled = true;
+        const picked = selectSpecies.value; // picked while the list was loading
         selectSpecies.replaceChildren(none, ...options);
-        selectSpecies.value = Species.list().some(p => p.id === selectedId) ? selectedId : '';
+        selectSpecies.value = Species.list().some(p => p.id === picked) ? picked : '';
     }
 
     // The species picked, or General while none is
@@ -1908,9 +1912,6 @@ document.addEventListener('DOMContentLoaded', () => {
         setNote($('species-note'), '');
     });
     selectSpecies.addEventListener('change', () => {
-        try {
-            localStorage.setItem(SPECIES_STORAGE_KEY, selectSpecies.value);
-        } catch (e) { /* storage blocked: choice lasts for this visit only */ }
         // Species in, no water temp yet: that's next
         if (inputWaterTemp.value === '') callOut(inputWaterTemp, waterTempNote, "Enter today's temp");
         renderSpeciesInfo();
@@ -2088,6 +2089,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     $('btn-loc').addEventListener('click', openPicker);
+    $('btn-notice-x').addEventListener('click', () => { $('gps-notice').hidden = true; });
     $('btn-loc-done').addEventListener('click', commitPicker);
     $('btn-loc-cancel').addEventListener('click', cancelPicker);
     $('btn-loc-x').addEventListener('click', cancelPicker);
@@ -2112,7 +2114,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- Tabs: the open one is kept in the address (#lake) and on this device ---
     const TABS = ['where', 'solunar', 'weather', 'lake', 'log'];
     function showTab(name, { remember = true } = {}) {
-        if (name === 'timing') name = 'solunar'; // its old name, in saved links and on devices
+        if (name === 'timing') { // its old name, in a bookmark or saved on the device:
+            name = 'solunar';    // open it, and rewrite the address and the saved tab
+            remember = true;
+        }
         if (!TABS.includes(name)) name = 'where';
         for (const t of TABS) {
             const on = t === name;

@@ -46,13 +46,17 @@ seasonal patterns of the target species.
 - **Layout (v1.13, in progress):**
   - **Setup bar** at the top: location (a button showing the place; "Change location" opens
     the picker; the coordinates and their source under it, e.g. "42.5650, -88.5050 · GPS"),
-    **Mission date**, species (starts on "Pick a species…"; the rating uses General until one
-    is picked; a past pick is remembered on the device) and **surface water temperature**.
+    **Mission date**, species (every visit starts on "Pick a species…", not remembered, the
+    user's call; the rating uses General until one is picked; the old saved choice
+    `solunar.species` is removed) and **surface water temperature**.
   - **No GPS on the first load** (blocked, no fix or no GPS in the browser): the page shows
-    the default lake, **Geneva Lake, WI** (42.565, -88.505, LAGOS 4394), with only a quiet
-    note in the coordinates line ("· default lake (GPS blocked)"; hover: how to allow it).
-    The picker doesn't open by itself (the user's call: many people block GPS on purpose).
-    GPS pressed in the picker and failing shows the reason there.
+    the default lake, **Geneva Lake, WI** (42.565, -88.505, LAGOS 4394), with a quiet gray
+    notice at the top of the setup bar ("ⓘ GPS blocked: showing Geneva Lake" / "To use GPS,
+    allow it in site settings"; ✕ dismisses it; gone once a real location is set). The
+    picker doesn't open by itself (the user's call: many people block GPS on purpose). GPS
+    pressed in the picker and failing shows the reason there.
+  - **First location on load** (GPS or the default lake) calls out the water temp and
+    species, like a pick.
   - **Coordinates** can be typed or pasted in the picker's "Enter or paste coordinates":
     either box takes both ("42.565, -88.505"); brackets, braces, degree signs and other
     symbols are ignored, and an N/S/E/W after a number sets its sign. A pasted pair moves the
@@ -87,7 +91,7 @@ seasonal patterns of the target species.
   - **Hero:** the day rating, stars, best time, the hourly bite chart and the reasons
     (biggest effects first, 5 shown, "Show all").
   - **Tabs:** Where to Look (with species traits and fish in this lake), Solunar (periods,
-    sun, twilight, moon; was "Timing", and old `#timing` links still open it), Weather, Lake (lake data, samples, trophic state, layers, oxygen),
+    sun, twilight, moon; was "Timing"; an old `#timing` link or saved tab opens it and is rewritten to `#solunar`), Weather, Lake (lake data, samples, trophic state, layers, oxygen),
     My Log (the angler's readings: max depth, oxygen, turnover temp, thermocline, temps at
     depth, notes, spot log). The open tab is kept in the address (#lake) and on the device.
   - Side by side (hero left, tabs right) from 1000 px wide; stacked below that.

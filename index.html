@@ -31,6 +31,15 @@
 
         <!-- Setup bar: everything that drives the rating -->
         <section class="card setup-bar" aria-label="Location, date, species and water temperature">
+            <!-- No GPS on the first load: a quiet note (the default lake is shown instead) -->
+            <div class="gps-notice" id="gps-notice" role="status" hidden>
+                <span class="gps-notice-icon" aria-hidden="true">ⓘ</span>
+                <div class="gps-notice-body">
+                    <span id="gps-notice-text"></span>
+                    <span class="gps-notice-help" id="gps-notice-help"></span>
+                </div>
+                <button type="button" class="btn-icon gps-notice-x" id="btn-notice-x" aria-label="Dismiss" title="Dismiss">✕</button>
+            </div>
             <div class="input-group setup-loc">
                 <label id="loc-btn-label">LOCATION</label>
                 <button type="button" id="btn-loc" class="loc-btn" aria-haspopup="dialog" aria-labelledby="loc-btn-label loc-summary loc-change">
