@@ -281,6 +281,12 @@ simulation over many lakes. Everything: `docs/plans/RATING_CALIBRATION_SIM.md`; 
        right under the location button (above the other inputs); keep the map from trapping the
        page scroll (Leaflet: two-finger pan or a tap-to-activate overlay on touch).
      - **Label:** bring back "MISSION DATE" (the setup bar now just says "DATE").
+     - Handoff for a separate chat: `docs/plans/UI_FIXES.md`.
+  6b. **Faster simulation runs (before the next full run):** a full re-run takes ~2 h (about
+     43 s per lake) because every lake, species and day is re-simulated. Cache each lake's
+     Solunar.computeDay results on disk (they never change) and run 3-4 lakes in parallel (worker
+     threads or child processes); likely 15-20 min. The fit tool (seconds) only covers settings it
+     can recompute from a dump.
   7. Later: connect the water-temperature estimate in the app (user said wait until calibration
      is done; needs a few months of daily air temperatures, one archive request); weather story
      (fronts, `docs/plans/WEATHER_STORY_PLAN.md`); tooltips/glossary in the app.
