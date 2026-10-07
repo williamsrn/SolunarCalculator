@@ -37,7 +37,7 @@ const CODE = {
     timingMode: 'redistribute', phaseNeutral: 0.35,
     boostWeights: [1, 0.9, 0.8, 0.7], seasonBoostShare: 0.2, seasonLowShare: 0.6,
     envMin: 0.4, envMax: 1.6,
-    curve: { knots: [[3.344, 1], [3.802, 1.5], [4.315, 2.5], [9.001, 8], [9.81, 9], [10.471, 9.5], [11.196, 9.95], [11.496, 10]] },
+    curve: { knots: [[3.005, 1], [3.529, 1.5], [4.081, 2.5], [8.845, 8], [9.67, 9], [10.281, 9.5], [10.976, 9.95], [11.276, 10]] },
     freeAnchor: true, // --calibrate: perfect timing in ordinary weather goes where the targets put it (~9.1)
 };
 

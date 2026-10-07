@@ -44,9 +44,24 @@ seasonal patterns of the target species.
 ## 3. What the app does now (v1.12; layout reworked for v1.13)
 
 - **Layout (v1.13, in progress):**
-  - **Setup bar** at the top: location (a button showing the place; "Change" opens the map,
-    search, saved spots, GPS and coordinates, and it opens by itself when GPS fails), date,
-    species and **surface water temperature**.
+  - **Setup bar** at the top: location (a button showing the place; "Change location" opens
+    the picker), **Mission date**, species and **surface water temperature**.
+  - **Location picker** (`#loc-dialog`, a native `<dialog>`; full screen on phones, a centered
+    card on wider screens): GPS button and saved spots at the top, then search (results over
+    the map), the map, the picked name (editable) with coordinates and "Save spot", and
+    "Enter coordinates" (folded). Picks only move the pin and look up the lake outline and
+    name (a `draft`); **Done** applies them, **Cancel** / ✕ / Escape go back. Focus moves into
+    the dialog and back to the button. Opens by itself when GPS fails on the first visit.
+  - **Water temp after a new location:** kept on the same lake (same LAGOS lake id; with no
+    lake match, pins within 0.25 mi), even when empty; cleared on a different lake. Either
+    way the field pulses amber with a note ("Same lake: kept 68°F…", "New lake: … cleared").
+  - **Typed readings** (water temp, oxygen, max depth, turnover temp, thermocline; temps at
+    depth too) apply when you leave the field or press Enter / ✓; ✕ or Escape puts the old
+    value back; out-of-range values are refused. A note under the field confirms
+    ("Rating updated: 4.7 → 4.9") and the rating box pulses.
+  - **Estimate notes:** each My Log field says whether the rating uses your value or an
+    estimate (and which, e.g. "about 51°F for this latitude and depth"); "?" buttons on the
+    Lake tab's layers and oxygen boxes explain what's estimated.
   - **Hero:** the day rating, stars, best time, the hourly bite chart and the reasons
     (biggest effects first, 5 shown, "Show all").
   - **Tabs:** Where to Look (with species traits and fish in this lake), Timing (periods,
@@ -231,19 +246,12 @@ simulation over many lakes. Everything: `docs/plans/RATING_CALIBRATION_SIM.md`; 
   only in daylight and not during the spawn, `rating_fit.mjs` streams big dumps.
   Confirming run `draft5-all` (all lakes, with the dump) started 2026-10-07; then refit the curve.
 - **Next:**
-  1. **When `draft5-all` finishes** (running in the main chat's background since 2026-10-07, about
-     2 h; log `build/sim/draft5-all.log`; results `build/sim/runs/draft5-all/`):
-     - `node tools/rating_fit.mjs draft5-all` must print `Check: ... (ok)` (the code hasn't changed
-       since the run started).
-     - `node tools/rating_fit.mjs draft5-all --calibrate` (CODE has `freeAnchor: true`: perfect
-       timing in ordinary weather goes where the targets put it, ~9.1, the user's call). Copy the
-       new knots into `CURVE_KNOTS` in `js/scoring.js` and `CODE.curve` in `tools/rating_fit.mjs`;
-       re-run the check (`node tools/rating_fit.mjs draft5-all <settings with the new knots>`).
-     - Write `docs/calibration/draft5-all.md` (by species table vs `draft4-all`, far-from-target
-       species, October share, hard stops), stage, give the user a commit message.
-     - Watch: rough fish/flathead/rock bass low days (dormant winters may be realistic: ask the
-       user), October share of top days (should fall with the 72°F early-fall tops), Lake Mead
-       hard stops (should be gone).
+  1. **draft5-all done** (2026-10-07; `docs/calibration/draft5-all.md`): check ok, curve refitted
+     (`CURVE_KNOTS`, loss 0.23, perfect timing in ordinary weather ~9.3); hard stops gone; October
+     12-17% of 8+ days; main species in range. Open: smallmouth (few 10s, many low days), pike (few
+     10s), muskie 1★ 13.9, dormant-winter species (flathead, carp, buffalo, drum, bullheads, rock
+     bass) with many low days (realistic? the user's call). The fit tool needs
+     `node --max-old-space-size=14000` for full-run dumps.
   2. (Done in draft5: the "optional" items.)
   3. **Muskie fall research done** (`reference_only/research/research-muskie-fall.md`, parts in
      `muskie-fall-parts/`). **Decided with the user (2026-10-07) for the post-round-3 batch:**
@@ -270,18 +278,13 @@ simulation over many lakes. Everything: `docs/plans/RATING_CALIBRATION_SIM.md`; 
      temperature (outlook days use the setup bar's temperature unless changed); tapping a day sets
      the main date. Buttons "Plan a trip" by the rating's best time and by "Save spot" go straight
      to the tab (no dialog). Not now: comparing lakes, saving/sharing plans.
-  6. **UI fixes the user asked for (2026-10-07; not looked into yet):**
-     - **Location picker on phones:** "Change" opens the map panel at the bottom of the setup bar,
-       below date, species and water temperature, so on a phone only the top of the map shows.
-       Scrolling to see it hits the other controls by accident; touching the map pans it and grabs
-       the scroll, so the page won't scroll; and once scrolled down, the location button with
-       "Done" is off screen, so it's unclear what to do. "Change" / "Done" were confusing on a large
-       screen at first too. Rethink it: e.g. open the picker as a full-screen or overlay sheet on
-       phones, with its own clear "Use this location" / close button always visible; put the map
-       right under the location button (above the other inputs); keep the map from trapping the
-       page scroll (Leaflet: two-finger pan or a tap-to-activate overlay on touch).
-     - **Label:** bring back "MISSION DATE" (the setup bar now just says "DATE").
-     - Handoff for a separate chat: `docs/plans/UI_FIXES.md`.
+  6. ~~**UI fixes the user asked for (2026-10-07)**~~ **Done (2026-10-07,
+     `docs/plans/UI_FIXES.md`):** the location picker is a dialog (full screen on phones) with
+     Done / Cancel, picks apply only on Done, the water temp is kept on the same lake and
+     called out after every pick, typed readings apply on leaving the field (✓ / ✕), estimate
+     notes on the My Log fields and "?" on the Lake tab, "MISSION DATE" is back. Details in §3.
+     Decided with the user: Done/Cancel wording; nothing on the page updates until Done;
+     clicking out of a field applies it; the same-lake rule covers the water temp only.
   6b. **Faster simulation runs (before the next full run):** a full re-run takes ~2 h (about
      43 s per lake) because every lake, species and day is re-simulated. Cache each lake's
      Solunar.computeDay results on disk (they never change) and run 3-4 lakes in parallel (worker

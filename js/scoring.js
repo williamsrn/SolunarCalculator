@@ -46,12 +46,12 @@ const Scoring = (() => {
     const REFUGE_MULT = 0.75;       // lethal surface water, but the lake has cool deep water: fish hold deep
     // Rating curve: solunar × conditions (raw) -> score, straight lines between these
     // [raw, score] points (1 below the first, 10 above the last). Fitted with
-    // tools/rating_fit.mjs --calibrate (draft2-fit dump, 71 lakes, 2022-2024, with the
-    // research values) so that, over all lakes and species, the bands come up about as often
-    // as the targets. With honest "ordinary" conditions (no near-constant wind bonus), perfect
-    // timing in ordinary weather comes out about 9.1, as the targets imply (the user's call).
-    const CURVE_KNOTS = [[3.344, 1], [3.802, 1.5], [4.315, 2.5], [9.001, 8], [9.81, 9],
-        [10.471, 9.5], [11.196, 9.95], [11.496, 10]];
+    // tools/rating_fit.mjs --calibrate (draft5-all dump: ~178 lakes, 2022-2024) so that, over
+    // all lakes and species, the bands come up about as often as the targets. With honest
+    // "ordinary" conditions (no near-constant wind bonus), perfect timing in ordinary weather
+    // comes out about 9.3, as the targets imply (the user's call).
+    const CURVE_KNOTS = [[3.005, 1], [3.529, 1.5], [4.081, 2.5], [8.845, 8], [9.67, 9],
+        [10.281, 9.5], [10.976, 9.95], [11.276, 10]];
     const PRESSURE_STEADY = 0.02;   // inHg change in 3 hrs below this counts as steady
     const PRESSURE_FULL = 0.06;     // inHg change in 3 hrs that gives the full effect
     const PRESSURE_FALL_BONUS = 0.25;
