@@ -551,6 +551,7 @@ document.addEventListener('DOMContentLoaded', () => {
             moonLight: date => Solunar.moonLight(state.lat, state.lon, date),
             clarityFt: lakeClarityFt(),
             coolRefuge: Turnover.coolRefuge(layers, effectiveTrophic()),
+            lakeAreaHa: state.lagos && state.lagos.lake ? state.lagos.lake.areaHa : null,
         };
         let rating, hourly;
         try {

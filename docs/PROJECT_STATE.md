@@ -213,9 +213,43 @@ simulation over many lakes. Everything: `docs/plans/RATING_CALIBRATION_SIM.md`; 
   - Not applied (optional in the reports): largemouth/catfish/bluegill pre-spawn splits, early
     winter vs late ice split, perch pre-spawn from 33°F, walleye southern spawn band, burbot
     staging, lake-size wind cap (needs a refit), light-gated wind bonus.
-- **Next:** the simulation chat runs round 3 (Job B, label `draft4-all`, baseline
-  `draft2-fit`, all lakes plus ~20 for thin species, with the dump) to confirm and refit; then
-  update `docs/HOW_THE_RATING_WORKS.md` (out of date until then) and release as v1.13.
+- **Round 3 done** (`docs/calibration/draft4-all.md`, ~175 lakes): main species in or near the
+  target ranges; rough fish, flatheads and rock bass have many ½★/1★ days (dormant winters);
+  October still 31% of top days; Lake Mead hard stops came from its TSI 62 (now: lakes 150+ ft
+  deep keep a cool refuge).
+- **draft5 batch (2026-10-07):** muskie early fall 1.05, late fall 1.15, cold water 0.95, "Hot
+  summer" 80-86°F 0.85, trophy notes on late fall and cold water; pre-spawn splits (largemouth
+  Early pre-spawn 45-55 at 0.8 / Pre-spawn 55-60 at 1.0; channel cat Early spring 45-58 at 0.75 /
+  Pre-spawn 58-72 at 1.1; bluegill 50-58 at 0.7 / 58-65 at 0.9); walleye First ice (cooling, 0.75)
+  vs Late ice (warming, 0.55); perch Pre-spawn from 33°F (late ice); burbot Pre-spawn staging
+  39-45 cooling (1.2); early fall tops trimmed to 72°F with Summer from 72°F (largemouth,
+  crappies, bluegill, channel cat); General winter 32-42; lake trout summer from 62; small band
+  fixes (white bass, hybrid, flathead, blue cat, rock bass); walleye spawn to 55°F south of 37°N
+  (`tempMaxFSouth`). Code: turnover temperature by depth (deep northern lakes 3-4°F colder, full
+  from 46°N), deep lakes keep a cool refuge, water estimate's sun bonus fades after midsummer and
+  deep lakes cool more slowly, wind capped by lake area (and in cold water), in-range wind bonus
+  only in daylight and not during the spawn, `rating_fit.mjs` streams big dumps.
+  Confirming run `draft5-all` (all lakes, with the dump) started 2026-10-07; then refit the curve.
+- **Next:**
+  1. Review `draft5-all` and refit the curve.
+  2. (Done in draft5: the "optional" items.)
+  3. **Muskie fall research done** (`reference_only/research/research-muskie-fall.md`, parts in
+     `muskie-fall-parts/`). **Decided with the user (2026-10-07) for the post-round-3 batch:**
+     early fall 0.9 -> **1.05** (WDNR September 0.97-1.17x summer on ~88 waters; Escanaba's dip was
+     one lake); late fall 45-58 1.3 -> **1.15**; cold water 39-45 cooling 1.05 -> **0.95**; turnover
+     phase 1.0 kept (the turnover model carries the October dip). The report's late fall 1.3 / cold
+     water 1.2 rested on Escanaba (one small lake), self-selected diaries and an angler log that
+     over-represents successful trips, with dedicated late-season anglers inflating catch per hour;
+     the Potomac creel and Ohio December sit at 0.85-1.05 and no expert claims more bites than
+     summer. Trophy note: "Late fall and the last open water (water in the 40s) are the best
+     big-fish window; bites are no more frequent than summer, and often fewer." Also: deep
+     northern lakes turn over later and colder (44-48°F, early November) than the app's window,
+     shallow lakes in September (57-68°F): set the turnover temperature by depth; the water
+     estimate runs 2-6°F warm in September and reaches 39°F 1-2 weeks early in deep lakes; add a
+     muskie trophy note (late fall is the big-fish window). Proposed for the post-round-3 batch.
+     Later the user plans to request creel data from state DNRs.
+  4. Then update `docs/HOW_THE_RATING_WORKS.md` (out of date until then), release v1.13, and
+     build the trip planner.
 - **User decisions made:** the moon always matters (minors slightly above majors,
   especially muskie); cold open-water days raised a bit; thunderstorms are a bold warning
   only ("Don't become a Darwinian statistic!"), no score drop; per-species pressure effect

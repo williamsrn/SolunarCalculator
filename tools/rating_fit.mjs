@@ -16,7 +16,9 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { gunzipSync } from 'node:zlib';
+import { createGunzip } from 'node:zlib';
+import { createReadStream } from 'node:fs';
+import { createInterface } from 'node:readline';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const RUNS = join(ROOT, 'build', 'sim', 'runs');
@@ -48,7 +50,7 @@ if (!existsSync(dumpPath)) { console.error(`No dump in build/sim/runs/${label}/ 
 const TYPES = [];
 const typeId = t => { let i = TYPES.indexOf(t); if (i < 0) { i = TYPES.length; TYPES.push(t); } return i; };
 const series = []; // { lake, species, sens, years, days: [{ ice, cands: [{ tw, pe, ph, veto, f: [[type, mult, activity]] }] }] }
-for (const line of gunzipSync(readFileSync(dumpPath)).toString('utf8').split('\n')) {
+for await (const line of createInterface({ input: createReadStream(dumpPath).pipe(createGunzip()), crlfDelay: Infinity })) {
     if (!line) continue;
     const s = JSON.parse(line);
     series.push({

@@ -8,8 +8,11 @@
 const WaterTemp = (() => {
     const LAG_DAYS = [[15, 7], [40, 10], [100, 13]]; // max depth ft -> days of lag (shallow lakes react fastest)
     const LAG_UNKNOWN = 10;
-    const COOLING_LAG = 1.3;        // lakes cool more slowly than they warm (stored heat)
-    const SUN_BONUS_F = 5;          // summer surface above the mean air temperature, at full warmth...
+    // Lakes cool more slowly than they warm (stored heat), deep ones most (they reached 39°F
+    // 1-2 weeks early in the estimate): max depth ft -> extra lag factor when cooling
+    const COOLING_LAG = [[15, 1.2], [40, 1.3], [100, 1.6]];
+    const SUN_BONUS_F = 5;          // summer surface above the mean air temperature, at full warmth
+                                    // and full summer sun (scaled down after midsummer, see sunShare)...
     const SUN_BONUS_FROM = 39, SUN_BONUS_FULL = 70; // ...growing from none at 39°F to full at 70°F
     const ICE_F = 33;
     // Hot climates: evaporation and mixing hold the surface down (Texas reservoirs peak near
@@ -36,20 +39,32 @@ const WaterTemp = (() => {
      *   seasonPeakF: the warmest estimate since the coldest point in the series (how far
      *   the spring warm-up has already gone).
      */
-    function estimate(dailyAirF, { maxDepthFt = null } = {}) {
+    // How much of the summer sun bonus applies on a day of the year: full around the solstice,
+    // none at the equinoxes and in winter (the estimate ran 2-6°F warm in September)
+    const SOLSTICE_DOY = 172;
+    function sunShare(doy, lat) {
+        const d = lat < 0 ? (doy + 182) % 365 : doy;
+        return Math.max(0, Math.cos(2 * Math.PI * (d - SOLSTICE_DOY) / 365));
+    }
+
+    // endDate (optional, the day wanted) and lat: scale the sun bonus by the time of year
+    function estimate(dailyAirF, { maxDepthFt = null, endDate = null, lat = 45 } = {}) {
         const air = (dailyAirF || []).filter(Number.isFinite);
         if (air.length < MIN_DAYS) return null;
         const lag = maxDepthFt != null ? interpolate(LAG_DAYS, maxDepthFt) : LAG_UNKNOWN;
+        const coolLag = interpolate(COOLING_LAG, maxDepthFt != null ? maxDepthFt : 40);
+        const endDoy = endDate ? Math.floor((endDate - Date.UTC(endDate.getUTCFullYear(), 0, 1)) / 86400000) + 1 : null;
 
         const series = [];
         let ema = air.slice(0, 7).reduce((s, v) => s + v, 0) / Math.min(7, air.length);
-        for (const a of air) {
+        air.forEach((a, i) => {
             const target = Math.max(a, ICE_F);
-            ema += (target - ema) / (target < ema ? lag * COOLING_LAG : lag);
+            ema += (target - ema) / (target < ema ? lag * coolLag : lag);
             const warmth = Math.min(Math.max((ema - SUN_BONUS_FROM) / (SUN_BONUS_FULL - SUN_BONUS_FROM), 0), 1);
-            const raw = ema + SUN_BONUS_F * warmth;
+            const sun = endDoy != null ? sunShare(((endDoy - (air.length - 1 - i)) % 365 + 365) % 365 || 365, lat) : 1;
+            const raw = ema + SUN_BONUS_F * warmth * sun;
             series.push(Math.max(ICE_F, raw > HOT_KNEE_F ? HOT_KNEE_F + (raw - HOT_KNEE_F) * HOT_SLOPE : raw));
-        }
+        });
 
         const surfaceF = series[series.length - 1];
         const weekAgo = series[series.length - 1 - TREND_DAYS];

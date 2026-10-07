@@ -154,11 +154,14 @@ const Species = (() => {
             const current = candidates.filter(p => p.direction !== 'warming' || peak <= p.tempMaxF + PASSED_MARGIN_F);
             if (current.length) candidates = current;
         }
-        const inside = candidates.filter(p => tempF >= p.tempMinF && tempF <= p.tempMaxF);
+        // tempMaxFSouth: the band's top south of SPAWN_GATE_LAT (southern walleye spawn warmer)
+        const south = where && where.lat != null && Math.abs(where.lat) < SPAWN_GATE_LAT;
+        const top = p => (south && p.tempMaxFSouth != null ? p.tempMaxFSouth : p.tempMaxF);
+        const inside = candidates.filter(p => tempF >= p.tempMinF && tempF <= top(p));
         if (inside.length) return inside.find(p => p.direction === season) || inside[0];
         let best = null, bestGap = Infinity;
         for (const p of candidates) {
-            const gap = tempF < p.tempMinF ? p.tempMinF - tempF : tempF - p.tempMaxF;
+            const gap = tempF < p.tempMinF ? p.tempMinF - tempF : tempF - top(p);
             if (gap < bestGap) { best = p; bestGap = gap; }
         }
         return best;

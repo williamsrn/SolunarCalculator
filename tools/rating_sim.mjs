@@ -214,7 +214,7 @@ for (const spec of lakes) {
             let last = first;
             while (last < hours.length && hours[last].time <= day.end.getTime() + 30 * H) last++;
             const idx = airDates.indexOf(dateStr);
-            const est = idx >= 0 ? A.WaterTemp.estimate(airMeans.slice(Math.max(0, idx - 200), idx + 1), { maxDepthFt }) : null;
+            const est = idx >= 0 ? A.WaterTemp.estimate(airMeans.slice(Math.max(0, idx - 200), idx + 1), { maxDepthFt, endDate: day.noon, lat: spec.lat }) : null;
             days.push({ year, dateStr, day, solunar: A.Solunar.computeDay(spec.lat, spec.lon, day),
                 weather: { source: 'archive', hours: hours.slice(first, last) }, est });
         }
@@ -242,7 +242,8 @@ for (const spec of lakes) {
                     waterTempF: surfaceF, oxygen: null, seasonPhase, turnover: app.Turnover.factor(layers, sp, trophic),
                     sunAltitude: x => app.Solunar.sunHeight(spec.lat, spec.lon, x),
                     moonLight: app.Solunar.moonLight ? x => app.Solunar.moonLight(spec.lat, spec.lon, x) : null, clarityFt,
-                    coolRefuge: app.Turnover.coolRefuge ? app.Turnover.coolRefuge(layers, trophic) : false });
+                    coolRefuge: app.Turnover.coolRefuge ? app.Turnover.coolRefuge(layers, trophic) : false,
+                    lakeAreaHa: lake.areaHa });
                 const ice = surfaceF != null && surfaceF <= ICE_WATER_F;
                 if (dump && version === label) {
                     // [date, water °F, phase, ice, candidates]: each candidate (period, dawn, dusk) is

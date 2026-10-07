@@ -58,7 +58,8 @@ white-bass,White Bass,condition,night,,Adults use open water by day and move ont
 white-bass,White Bass,condition,lowOxygen,,Need well-oxygenated water; in fertile lakes they stay above the oxygen-poor layer.
 white-bass,White Bass,condition,clarity,,Stained water keeps schools shallower and surface feeding longer; clear water pushes them deeper by day.
 white-bass,White Bass,forage,gizzard_shad,(any season),White bass live on young shad: summer and fall jumps happen where schools pin young shad at the surface.
-walleye,Walleye,forage,gizzard_shad,Under ice / winter,Cooling below about 40°F kills young shad; walleyes gorging on easy dead shad can be full and slow to bite.
+walleye,Walleye,forage,gizzard_shad,First ice / winter,Cooling below about 40°F kills young shad; walleyes gorging on easy dead shad can be full and slow to bite.
+walleye,Walleye,forage,gizzard_shad,Late ice / winter,Cooling below about 40°F kills young shad; walleyes gorging on easy dead shad can be full and slow to bite.
 walleye,Walleye,forage,rainbow_smelt,Post-spawn,"Smelt spawn near shore and in tributaries soon after ice-out (about 40–50°F, at night); walleyes feed along those shorelines and river mouths after dark."
 walleye,Walleye,forage,cisco,Summer,"Basin walleyes suspend near the thermocline under cisco schools; troll crankbaits or spinners at that depth, best in low light."
 walleye,Walleye,forage,gizzard_shad,Summer,Walleyes pin young shad against breaks and temperature layers; trolling at bait depth (often suspended) beats bottom rigs.
@@ -109,6 +110,8 @@ northern-pike,Northern Pike,forage,rainbow_smelt,(any season),"In smelt waters s
 muskellunge,Muskellunge (Muskie),forage,cisco,Early summer,"Before the thermocline sets, ciscoes and big muskies suspend shallow over the basin: one of the best windows for open-water trophies."
 muskellunge,Muskellunge (Muskie),forage,cisco,Summer,"Ciscoes spread about 10 ft above and below the thermocline; troll or cast over the basin at that depth, mostly at night and in the last hour of light."
 muskellunge,Muskellunge (Muskie),forage,gizzard_shad,Summer,Open-water muskies sit under shad schools over the deep basin and creek channels; cover water at the depth the bait shows on sonar.
+muskellunge,Muskellunge (Muskie),forage,cisco,Hot summer,"Ciscoes spread about 10 ft above and below the thermocline; troll or cast over the basin at that depth, mostly at night and in the last hour of light."
+muskellunge,Muskellunge (Muskie),forage,gizzard_shad,Hot summer,Open-water muskies sit under shad schools over the deep basin and creek channels; cover water at the depth the bait shows on sonar.
 muskellunge,Muskellunge (Muskie),forage,gizzard_shad,Early fall,Young shad move toward creek arms and shallow flats; muskies follow onto the green weeds and wood next to them.
 muskellunge,Muskellunge (Muskie),forage,cisco,Fall turnover,Turnover frees ciscoes to roam the whole water column; follow the bait on sonar instead of fishing set structure.
 muskellunge,Muskellunge (Muskie),forage,cisco,Late fall,Ciscoes spawn at night on clean sand and gravel in about 5–20 ft when the water reaches the low 40s; big muskies set up on the breaklines next to those areas after dark.

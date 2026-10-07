@@ -75,11 +75,24 @@ const Turnover = (() => {
         return doy >= coolingStart || (coolingThroughJanuary && doy <= 31) ? 'cooling' : 'warming';
     }
 
+    // Deep lakes hold their summer layers longer and turn over later and colder (Trout and
+    // Sparkling lakes, 46°N, 65-115 ft: early November at 44-48°F); shallow lakes mix in
+    // September (57-68°F). max depth ft -> °F added to the latitude base (research-muskie-fall.md).
+    // The deep-lake drop is full from DEEP_FULL_LAT north; at 43°N (Mendota, Geneva fit the
+    // base already) only DEEP_SOUTH_SHARE of it applies.
+    const TURNOVER_BY_DEPTH = [[20, 6], [40, 1], [65, -1], [100, -4]];
+    const DEEP_FULL_LAT = 46, DEEP_SOUTH_SHARE = 0.25;
     function turnoverTempF(lat, maxDepthFt, stratifies) {
         let t = TURNOVER_BASE_F + 0.5 * (TURNOVER_BASE_LAT - Math.abs(lat));
-        if (maxDepthFt != null && maxDepthFt > 100) t -= 1;
-        else if (maxDepthFt != null && maxDepthFt < 40 && stratifies) t += 1;
-        return Math.min(62, Math.max(46, t));
+        if (maxDepthFt != null && (stratifies || maxDepthFt >= 40)) {
+            let adj = Lake.interpolate(TURNOVER_BY_DEPTH, maxDepthFt, 1);
+            if (adj < 0) {
+                const north = Math.min(Math.max((Math.abs(lat) - TURNOVER_BASE_LAT) / (DEEP_FULL_LAT - TURNOVER_BASE_LAT), 0), 1);
+                adj *= DEEP_SOUTH_SHARE + (1 - DEEP_SOUTH_SHARE) * north;
+            }
+            t += adj;
+        }
+        return Math.min(64, Math.max(43, t));
     }
 
     // Thermocline from a depth reading: the steepest drop of at least 2°F per 3 ft
@@ -139,7 +152,7 @@ const Turnover = (() => {
         const surface = input.surfaceF;
 
         const base = {
-            lat: input.lat, stratification: strat, season, turnoverTempF: turnF, window: [turnF - WINDOW_F, turnF + WINDOW_F],
+            lat: input.lat, maxDepthFt: input.maxDepthFt, stratification: strat, season, turnoverTempF: turnF, window: [turnF - WINDOW_F, turnF + WINDOW_F],
             thermoclineFt, thermoclineSource, measured: !!input.profile,
         };
 
@@ -187,8 +200,12 @@ const Turnover = (() => {
     // A stratified lake that isn't too fertile keeps cool water with oxygen below the
     // thermocline, so fish can escape a too-warm surface (fertile lakes lose that oxygen)
     const REFUGE_MAX_TSI = 55;
+    // Very deep lakes (REFUGE_DEEP_FT) keep oxygen at depth even when the surface is fertile
+    // (big reservoirs such as Lake Mead)
+    const REFUGE_DEEP_FT = 150;
     function coolRefuge(assessment, trophic) {
         if (!assessment || !['stratified', 'pre'].includes(assessment.phase)) return false;
+        if (assessment.maxDepthFt != null && assessment.maxDepthFt >= REFUGE_DEEP_FT) return true;
         return !trophic || trophic.dystrophic || trophic.tsi < REFUGE_MAX_TSI;
     }
 

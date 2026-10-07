@@ -7,3 +7,6 @@ reference_only/
 
 # Build output for debugging (not shipped)
 build/
+
+# Deploy credentials/config
+tools/deploy.config.ps1

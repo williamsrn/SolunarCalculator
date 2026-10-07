@@ -99,3 +99,11 @@ test('Florida turns to warming in December', () => {
     assert.equal(Turnover.seasonFromDate(noon('2026-12-10'), 27), 'warming');
     assert.equal(Turnover.seasonFromDate(noon('2026-12-10'), 33), 'cooling');
 });
+
+test('deep northern lakes turn over colder; very deep lakes keep a cool refuge', () => {
+    const at = (lat, maxDepthFt) => Turnover.assess({ lat, date: new Date('2026-10-15T17:00Z'), surfaceF: 55, maxDepthFt, areaHa: 500, lengthM: 3000, trophic: null, profile: null });
+    assert.ok(at(46, 117).turnoverTempF < 49 && at(46, 117).turnoverTempF > 45);
+    assert.ok(at(43, 83).turnoverTempF > 51);
+    const summer = Turnover.assess({ lat: 36, date: new Date('2026-07-15T17:00Z'), surfaceF: 84, maxDepthFt: 500, areaHa: 60000, lengthM: 80000, trophic: null, profile: null });
+    assert.equal(Turnover.coolRefuge(summer, Lake.trophicInfo(62)), true); // fertile surface, but 500 ft deep
+});

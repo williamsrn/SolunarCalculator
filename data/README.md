@@ -81,7 +81,7 @@ JSON mistake.
 | Field | Unit | Meaning |
 |---|---|---|
 | `idealMinMph`, `idealMaxMph` | mph | Wind in this range raises the rating a little (×1.05). No wind effect in "under ice" phases. |
-| `maxMph` | mph | Above the ideal range the rating drops gradually from the in-range value, and drops more past this speed. |
+| `maxMph` | mph | Above the ideal range the rating drops gradually from the in-range value, and drops more past this speed. On big lakes the app caps it lower (waves grow with fetch: about 29 mph under 250 acres down to 18 mph over 60,000 acres, 5 mph lower in water under 60°F). The in-range bonus applies only in daylight and not during the spawn (nesting fish want shelter; the ideal top is 4 mph lower then). |
 | `calmPenalty` | true / false (default false) | Calmer than the minimum lowers the rating slightly (×0.95) only when true (pike, rainbow and brown trout, rock bass); otherwise calm is neutral. |
 
 ### `light`: cloud cover, sun height and night
@@ -130,6 +130,7 @@ species without `phases` uses the generic list in `defaults`.
 |---|---|
 | `conditions` | Text tips shown under "Where to Look" when they apply today: `sun`, `wind`, `front`, `rain`, `night`, `lowOxygen`, `clarity`. |
 | `turnover.effect` | How turnover affects the species: `full` (default), `twoThirds`, `half`, `none`, `positive` (trout that spawn during turnover) or `scatterThenBreakout` (stripers: scattered, then a strong bite after). |
+| phase `tempMaxFSouth` | °F (optional) | The phase's top temperature south of 37°N (walleye spawn: 55°F in the south vs 50°F in the north). |
 | `spawnNotBefore` | `"03-15"` (optional, month-day) | Between 29 and 37°N, no spawn phase before this date (default Feb 15; pike Feb 20, muskie Mar 15), so a winter warm spell doesn't read as the spawn. |
 | `spawnMoonBonus` | `{ "phase": "Spawn", "daysBefore": 4, "daysAfter": 3, "bonus": 1.15, "newMoonBonus": 1.075 }`: rating bonus around the full moon while in that phase (bluegill, redear, largemouth); optional `newMoonBonus` for a second window around the new moon (redear). |
 | `releaseWarningF` | Shows a catch-and-release mortality warning at or above this water temperature (muskie, stripers). |

@@ -35,3 +35,10 @@ test('hot climates: the surface stays below the air (evaporation, mixing)', () =
     const desert = WaterTemp.estimate(days(90, () => 96));
     assert.ok(desert.surfaceF < 92 && desert.surfaceF > 84, `${desert.surfaceF}`);
 });
+
+test('the summer sun bonus fades after midsummer', () => {
+    const air = days(120, () => 68);
+    const july = WaterTemp.estimate(air, { endDate: new Date('2026-07-01T17:00Z'), lat: 45 });
+    const sept = WaterTemp.estimate(air, { endDate: new Date('2026-09-25T17:00Z'), lat: 45 });
+    assert.ok(july.surfaceF - sept.surfaceF > 2, `${july.surfaceF} vs ${sept.surfaceF}`);
+});

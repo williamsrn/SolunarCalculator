@@ -283,3 +283,15 @@ test('wind: calm is neutral unless the species has calmPenalty; nothing under th
     assert.equal(wind(general).mult, 1.05); // 8 mph is in the default 3-15 range
     assert.equal(wind(general, { name: 'Under ice / winter', activity: 0.7 }), undefined);
 });
+
+test('wind: big lakes get rough sooner; no in-range bonus at night or during the spawn', () => {
+    const input = makeDay('2026-07-15');
+    const windy = mph => { const w = clearWeather(input.day); w.hours.forEach(h => { h.wind = mph; }); return w; };
+    const at = (opts, hour = 12) => Scoring.scoreHours({ ...input, weather: windy(opts.mph), ...opts.extra }).hours[hour].factors.find(f => f.type === 'wind');
+    const small = at({ mph: 20, extra: { lakeAreaHa: 50 } });
+    const huge = at({ mph: 20, extra: { lakeAreaHa: 60000 } });
+    assert.ok(huge.mult < small.mult, `${huge.mult} vs ${small.mult}`);
+    assert.equal(at({ mph: 8 }, 2).mult, 1);   // 2 AM: no daylight chop bonus
+    assert.equal(at({ mph: 8 }).mult, 1.05);
+    assert.equal(at({ mph: 8, extra: { waterTempF: 64, seasonPhase: { name: 'Spawn', activity: 1 } } }).mult, 1);
+});

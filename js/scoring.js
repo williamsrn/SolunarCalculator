@@ -62,6 +62,12 @@ const Scoring = (() => {
     // in range), calm neutral unless the species has wind.calmPenalty, a ramp down from the
     // bonus above the range (no cliff), and no effect under the ice
     const WIND_IDEAL = 1.05, WIND_CALM = 0.95, WIND_STRONG_MIN = 0.8, WIND_TOO_ROUGH = 0.7;
+    // Too rough is mostly about the boat: waves grow with fetch, so cap the species' maxMph by
+    // lake area (acres -> mph), 5 mph lower in cold water (safety)
+    const WIND_LAKE_CAP = [[250, 29], [2500, 25], [25000, 21], [60000, 18]];
+    const WIND_COLD_WATER_F = 60, WIND_COLD_CAP_DROP = 5;
+    const WIND_SPAWN_HI_DROP = 4;   // nesting fish want shelter: ideal top this much lower, no bonus
+    const ACRES_PER_HA = 2.471;
     const LIGHT_EFFECT = 0.2;       // overcast vs bright, scaled by lowLightPreference
     const SUN_FULL_ALT = 50;        // sun this high (degrees) or higher counts as full midday glare
     const SUN_LOW_ALT = 20, SUN_HIGH_ALT = 40; // wording: "low sun" / "high sun"
@@ -173,18 +179,27 @@ const Scoring = (() => {
         return factor(1, `Pressure steady (${fmt(trend.pressure)} inHg)`);
     }
 
-    function windFactor(species, hour, seasonPhase) {
-        const { idealMinMph: lo, idealMaxMph: hi, maxMph: max, calmPenalty } = species.wind;
+    function windFactor(species, hour, { seasonPhase = null, isDay = true, lakeAreaHa = null, waterTempF = null } = {}) {
+        let { idealMinMph: lo, idealMaxMph: hi, maxMph: max, calmPenalty } = species.wind;
         if (hour.wind == null) return null; // no wind for this hour (e.g. the angler's weather on a day with no forecast)
-        if (seasonPhase && /under ice/i.test(seasonPhase.name)) return null; // wind can't reach fish under the ice
+        if (seasonPhase && /under ice|ice \//i.test(seasonPhase.name)) return null; // wind can't reach fish under the ice
+        if (lakeAreaHa != null) {
+            const cap = lerp(WIND_LAKE_CAP, lakeAreaHa * ACRES_PER_HA) - (waterTempF != null && waterTempF < WIND_COLD_WATER_F ? WIND_COLD_CAP_DROP : 0);
+            max = Math.min(max, cap);
+            hi = Math.min(hi, max - 3);
+        }
+        const spawning = seasonPhase && /^spawn/i.test(seasonPhase.name);
+        if (spawning) hi = Math.max(lo, hi - WIND_SPAWN_HI_DROP);
+        // The chop's light effect is a daytime thing; at night and during the spawn, in range is neutral
+        const inRange = isDay && !spawning ? WIND_IDEAL : 1;
         const mph = Math.round(hour.wind);
         if (mph < lo) {
             return calmPenalty ? factor(WIND_CALM, `Wind ${mph} mph: calmer than ideal (${lo}–${hi} mph)`)
                 : factor(1, `Wind ${mph} mph: calm (fine for ${species.name})`);
         }
-        if (mph <= hi) return factor(WIND_IDEAL, `Wind ${mph} mph: in the ideal ${lo}–${hi} mph range`);
+        if (mph <= hi) return factor(inRange, `Wind ${mph} mph: in the ideal ${lo}–${hi} mph range`);
         if (mph <= max) {
-            const mult = WIND_IDEAL - (WIND_IDEAL - WIND_STRONG_MIN) * (mph - hi) / Math.max(max - hi, 1);
+            const mult = inRange - (inRange - WIND_STRONG_MIN) * (mph - hi) / Math.max(max - hi, 1);
             return factor(mult, `Wind ${mph} mph: stronger than ideal (${lo}–${hi} mph)`);
         }
         return factor(WIND_TOO_ROUGH, `Wind ${mph} mph: too rough (over ${max} mph)`);
@@ -456,7 +471,7 @@ const Scoring = (() => {
         const hour = ctx.weather ? Weather.hourAt(ctx.weather, time) : null;
         if (hour) {
             add(pressureFactor(species, ctx.weather, time), 'pressure');
-            add(windFactor(species, hour, ctx.seasonPhase), 'wind');
+            add(windFactor(species, hour, { seasonPhase: ctx.seasonPhase, isDay, lakeAreaHa: ctx.lakeAreaHa, waterTempF: ctx.waterTempF }), 'wind');
             if (isDay) add(lightFactor(species, hour, ctx.sunAltitude ? ctx.sunAltitude(time) : null), 'light');
             add(rainFactor(hour), 'rain');
         }
@@ -526,7 +541,8 @@ const Scoring = (() => {
      *          sunAltitude (date => degrees) | null: the sun's height, for the light factor,
      *          moonLight (date => 0-1) | null: moonlight with the moon up (Solunar.moonLight),
      *          clarityFt (lake water clarity, Secchi depth in ft) | null: scales the night bonus and moonlight,
-     *          coolRefuge (Turnover.coolRefuge): cool deep water, so lethal surface water isn't a hard stop }
+     *          coolRefuge (Turnover.coolRefuge): cool deep water, so lethal surface water isn't a hard stop,
+     *          lakeAreaHa | null: caps the usable wind on big water }
      */
     function buildContext(input) {
         const { species, solunar, weather } = input;
