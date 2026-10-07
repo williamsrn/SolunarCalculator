@@ -1,6 +1,6 @@
 # Handoff: rating calibration runs
 
-> **Status 2026-10-07:** v1.13 released with the curve fitted on `draft5-all`. Next full runs: speed up first (`docs/PROJECT_STATE.md` §6, item 6b); for big dumps run the fit tool as `node --max-old-space-size=14000 tools/rating_fit.mjs ...`.
+> **Status 2026-10-07:** v1.13 released with the curve fitted on `draft5-all`. **Faster runs (2026-10-07):** lakes run in parallel worker threads (`--jobs N`, default CPU threads − 2) and each lake's sun and moon days are cached in `build/sim/solunar/`; the output is byte-identical to a one-at-a-time run. A full run (~178 lakes) takes about 15 minutes the first time and about 5 after that. For big dumps run the fit tool as `node --max-old-space-size=14000 tools/rating_fit.mjs ...`.
 
 **For a separate chat.** The job is to run the simulation tools, save every result and
 report back. Don't change app code (`js/`, `data/`) or the tools. Don't commit; the user commits.
@@ -22,7 +22,7 @@ The tuning happens in the main chat.
 
 | File | Lakes | Use |
 |---|---|---|
-| `tools/rating_sim_lakes_all.json` | 155 (151 have run; 4 eastern lakes still need weather) | Full confirming runs |
+| `tools/rating_sim_lakes_all.json` | 178 | Full confirming runs |
 | `tools/rating_sim_lakes_fit.json` | 71, a spread over every region and lake type | Dump runs for fitting |
 | `tools/rating_sim_lakes.json` | 12 seed lakes | Quick tests |
 
@@ -35,6 +35,8 @@ The tuning happens in the main chat.
   rework) are the baselines so far.
 - **`build/sim/RUNS.md`:** one line per run, appended automatically.
 - **`build/sim/astronomy.browser.min.js` and `build/sim/tz.js`.**
+- (`build/sim/solunar/` can be deleted any time; it is rebuilt, and a change to `js/solunar.js` or
+  `js/timezone.js` starts a fresh cache by itself.)
 
 `build/` is git-ignored, so these files exist only on this machine. Anything that must outlive
 it goes in `docs/calibration/` (see step 4).
@@ -50,7 +52,7 @@ refuses if it exists.
 The main chat says which job to run. Run each from the repo root
 (`C:\Users\willi\source\repos\SolunarCalculator`), in the background. They take a while.
 
-### Job A: dump run for fitting (about 40 minutes)
+### Job A: dump run for fitting (a few minutes)
 
 ```
 node tools/rating_sim.mjs tools/rating_sim_lakes_fit.json --label <label> --baseline <baseline> --dump
@@ -65,7 +67,7 @@ node tools/rating_fit.mjs <label>
   ```
   It takes several minutes.
 
-### Job B: full run (about 2 hours for ~175 lakes)
+### Job B: full run (about 15 minutes for ~178 lakes the first time, ~5 after)
 
 ```
 node tools/rating_sim.mjs tools/rating_sim_lakes_all.json --label <label> --baseline <baseline> --dump

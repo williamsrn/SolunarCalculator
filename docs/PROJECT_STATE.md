@@ -275,6 +275,14 @@ simulation over many lakes. Everything: `docs/plans/RATING_CALIBRATION_SIM.md`; 
      10s), muskie 1★ 13.9, dormant-winter species (flathead, carp, buffalo, drum, bullheads, rock
      bass) with many low days (realistic? the user's call). The fit tool needs
      `node --max-old-space-size=14000` for full-run dumps.
+     **The user's calls on these (2026-10-07):**
+     - **Smallmouth:** fine for now; the low days may depend on the lake. Revisit with the DNR
+       creel data.
+     - **Pike:** too few 10s; **fix next** (this chat): find what pike's best days lack, propose a
+       change, test it with the fit tool and a quick run.
+     - **Muskie 1★:** about right for now (depends on the water).
+     - **Dormant-winter species:** fine for now; more research later.
+     - **Lake trout and stripers:** tone their top days down a little now; more research later.
   2. (Done in draft5: the "optional" items.)
   3. **Muskie fall research done** (`reference_only/research/research-muskie-fall.md`, parts in
      `muskie-fall-parts/`). **Decided with the user (2026-10-07) for the post-round-3 batch:**
@@ -319,11 +327,12 @@ simulation over many lakes. Everything: `docs/plans/RATING_CALIBRATION_SIM.md`; 
      reports use both names for the lake; LAGOS-US (id 4394) says "Lake Geneva". Show "Geneva
      Lake" with a note when it is picked, and make a search for "Lake Geneva, WI" find the lake.
      Handed to the UI session: `docs/plans/UI_FIXES.md`, Problem 3 (`data/lake_names.json` aliases).
-  6b. **Faster simulation runs (before the next full run):** a full re-run takes ~2 h (about
-     43 s per lake) because every lake, species and day is re-simulated. Cache each lake's
-     Solunar.computeDay results on disk (they never change) and run 3-4 lakes in parallel (worker
-     threads or child processes); likely 15-20 min. The fit tool (seconds) only covers settings it
-     can recompute from a dump.
+  6b. ~~Faster simulation runs~~ **Done 2026-10-07:** `tools/rating_sim.mjs` runs lakes in worker
+     threads (`--jobs N`, default CPU threads − 2), caches each lake's Solunar.computeDay days in
+     `build/sim/solunar/` (keyed by a hash of solunar.js, timezone.js and Astronomy Engine) and
+     remembers sun height and moonlight per time across species. Output byte-identical to the old
+     tool (6 lakes, with dump). 6 lakes: 4 min 11 s → 33 s (first run), 9 s (cached). A full run
+     (~178 lakes) should take about 15 minutes the first time, about 5 after.
   7. Later: connect the water-temperature estimate in the app (user said wait until calibration
      is done; needs a few months of daily air temperatures, one archive request); weather story
      (fronts, `docs/plans/WEATHER_STORY_PLAN.md`); tooltips/glossary in the app.
@@ -345,10 +354,11 @@ simulation over many lakes. Everything: `docs/plans/RATING_CALIBRATION_SIM.md`; 
    (`docs/plans/UI_FIXES.md` Problem 3).
 1b. **Show the estimated water temperature in the app** (now that calibration is done; needs a
    few months of daily air temperatures, one archive request).
-1c. **Open rating items** (`docs/calibration/draft5-all.md`): smallmouth (few 10s, many low days),
-   pike (few 10s), muskie 1★, dormant-winter species; better with state DNR creel data (the
-   user plans to request it: catch per hour by month or water temperature, with effort).
-1d. **Faster simulation runs** before the next full run (§6, item 6b).
+1c. **Open rating items** (`docs/calibration/draft5-all.md`; the user's calls in §6, item 1):
+   **now:** pike (too few 10s), lake trout and stripers (top days down a little); **later, with
+   more research or state DNR creel data** (the user plans to request it: catch per hour by month
+   or water temperature, with effort): smallmouth low days, muskie 1★, dormant-winter species.
+1d. ~~Faster simulation runs~~ (done, §6 item 6b).
 2. **Weather history and outlook** (fronts, streaks, cold snaps, rain, persistent wind,
    forecast confidence): `docs/plans/WEATHER_STORY_PLAN.md`.
 3. ~~**All lakes**~~ (done in v1.12; `docs/plans/ALL_LAKES_BUILD.md`). Open choices:

@@ -662,8 +662,9 @@ Recorded so they don't get lost; not started unless noted.
     - research applied: phase activity (creel, tournaments, bioenergetics), wind, moon (remaining
       species), muskie pre-spawn and fall values, spawn date gates, phase splits, turnover by
       depth, water-estimate fixes (`js/watertemp.js`, used by the simulation)
-    - tools: `tools/rating_sim.mjs` (labeled runs, baselines, dump), `tools/rating_fit.mjs`
-      (re-rate from a dump, `--calibrate`)
+    - tools: `tools/rating_sim.mjs` (labeled runs, baselines, dump; after the release: lakes in
+      parallel worker threads with `--jobs` and a sun/moon cache, ~8x faster, same output),
+      `tools/rating_fit.mjs` (re-rate from a dump, `--calibrate`)
   - **UI:** setup bar (location, mission date, species, water temp), rating hero with the bite
     chart and reasons, tabs (Where to Look, Timing, Weather, Lake, My Log); location picker
     dialog; Atkinson Hyperlegible Next font; your-weather override; About and References pages
