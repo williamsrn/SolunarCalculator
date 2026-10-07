@@ -189,12 +189,33 @@ simulation over many lakes. Everything: `docs/plans/RATING_CALIBRATION_SIM.md`; 
   under the session web-search cap. Every research chat also adds its sources and datasets to
   `reference_only/research/source-inventory/RESOURCE_COUNTS.md` (marketing counts; 1,084
   unique sources as of 2026-10-05) by running `inventory.py` there.
-- **Next:** the separate chat runs round 3 (Job B, label `draft3-all`, baseline
-  `draft2-fit`, all lakes plus ~20 for thin species); research briefs
-  `docs/plans/RESEARCH_PHASE_ACTIVITY.md`, `docs/plans/RESEARCH_WIND.md` and
-  `docs/plans/RESEARCH_MOON_REMAINING.md` run in other
-  chats. Then re-fit, update `docs/HOW_THE_RATING_WORKS.md` (out of date until then) and
-  release as v1.13.
+- **draft4 (research applied, 2026-10-06; tested on the draft2-fit dump with `rating_fit.mjs`):**
+  - **Phase activity** from `research-phase-activity-{warm,cool}.md` (creel, tournaments,
+    bioenergetics): early fall down for most species (bass, panfish, walleye, pike ~0.9-1.05);
+    spring reordered for bass and panfish (spawn/post-spawn up, cold pre-spawn down); perch,
+    sauger, burbot fall/winter and muskie late fall kept; **muskie early fall 1.25 -> 0.9**
+    (Escanaba 0.72, Ohio 0.78, Cave Run 0.63 vs summer; guides disagree; the user's call).
+  - **Bands:** smallmouth "Deep winter" 32-40°F (0.5) + Winter 40-45 (0.8); muskie pre-spawn
+    39-50, spawn 49-56, post-spawn 56-65, early fall 58-72, late fall 45-58 (1.3), new "Cold
+    water" 39-45 cooling (1.05); striper and white bass post-spawn to 80°F; rainbow and brook
+    trout summer from 62 / 64°F.
+  - **Wind** (`research-wind.md`): in-range bonus ×1.05 (was ×1.15, on nearly every hour), calm
+    neutral except `wind.calmPenalty` (pike, rainbow and brown trout, rock bass), no cliff above
+    the range, no wind effect under the ice, new per-species ranges (muskie 5-20 mph).
+  - **Moon** (`research-moon-remaining.md`): stripers and hybrids sensitivity 0.6, moonlit nights
+    off for stripers, hybrids and white bass; burbot new 1.0 / full 0.7, moonlight -0.2.
+  - **Spawn gates:** 29-37°N no spawn phase before Feb 15 (pike Feb 20, muskie Mar 15:
+    `spawnNotBefore`); Florida (below 29°N) turns "warming" on Dec 1.
+  - **Curve refitted with the anchor free:** perfect timing in ordinary weather ≈ 9.1 (the
+    user's call), since honest ordinary conditions make perfect timing itself rare. Best fit
+    by far (distance 0.19 vs 0.42).
+  - Redear added to 14 more southern sim lakes (21 total).
+  - Not applied (optional in the reports): largemouth/catfish/bluegill pre-spawn splits, early
+    winter vs late ice split, perch pre-spawn from 33°F, walleye southern spawn band, burbot
+    staging, lake-size wind cap (needs a refit), light-gated wind bonus.
+- **Next:** the simulation chat runs round 3 (Job B, label `draft4-all`, baseline
+  `draft2-fit`, all lakes plus ~20 for thin species, with the dump) to confirm and refit; then
+  update `docs/HOW_THE_RATING_WORKS.md` (out of date until then) and release as v1.13.
 - **User decisions made:** the moon always matters (minors slightly above majors,
   especially muskie); cold open-water days raised a bit; thunderstorms are a bold warning
   only ("Don't become a Darwinian statistic!"), no score drop; per-species pressure effect

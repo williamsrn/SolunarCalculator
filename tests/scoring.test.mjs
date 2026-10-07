@@ -268,3 +268,18 @@ test('a thunderstorm is a warning, not a lower score', () => {
     input.weather = Weather.withOverride(clearWeather(input.day), { rain: 'heavy' }, input.day);
     assert.ok(Scoring.scoreHours(input).hours[12].factors.some(f => f.type === 'rain'));
 });
+
+test('wind: calm is neutral unless the species has calmPenalty; nothing under the ice', () => {
+    const input = makeDay('2026-07-15');
+    input.weather = clearWeather(input.day); // 8 mph
+    const wind = (sp, phase) => {
+        const i = { ...input, species: sp, waterTempF: phase ? 34 : null, seasonPhase: phase || null };
+        return Scoring.scoreHours(i).hours[12].factors.find(f => f.type === 'wind');
+    };
+    const calmNeutral = { ...general, wind: { idealMinMph: 10, idealMaxMph: 20, maxMph: 30, calmPenalty: false } };
+    const calmPenalty = { ...general, wind: { idealMinMph: 10, idealMaxMph: 20, maxMph: 30, calmPenalty: true } };
+    assert.equal(wind(calmNeutral).mult, 1);
+    assert.equal(wind(calmPenalty).mult, 0.95);
+    assert.equal(wind(general).mult, 1.05); // 8 mph is in the default 3-15 range
+    assert.equal(wind(general, { name: 'Under ice / winter', activity: 0.7 }), undefined);
+});

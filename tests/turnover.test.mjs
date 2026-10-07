@@ -93,3 +93,9 @@ test('turnover factor is harsher in fertile lakes and positive for trout', () =>
     assert.ok(Turnover.factor(a, { turnover: { effect: 'positive' } }, Lake.trophicInfo(38)).mult > 1);
     assert.equal(Turnover.factor(a, { turnover: { effect: 'none' } }, Lake.trophicInfo(38)).mult, 1);
 });
+
+test('Florida turns to warming in December', () => {
+    const noon = d => new Date(`${d}T18:00:00Z`);
+    assert.equal(Turnover.seasonFromDate(noon('2026-12-10'), 27), 'warming');
+    assert.equal(Turnover.seasonFromDate(noon('2026-12-10'), 33), 'cooling');
+});

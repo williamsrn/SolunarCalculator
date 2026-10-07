@@ -5,13 +5,17 @@ const Species = (() => {
     const DIRECTIONS = ['warming', 'cooling', 'any'];
     const TURNOVER_EFFECTS = ['full', 'twoThirds', 'half', 'none', 'positive', 'scatterThenBreakout'];
     const PASSED_MARGIN_F = 1;  // water this far above a spring phase's band this season: that phase is over
+    // South of SPAWN_GATE_LAT a winter warm spell can put the water in the spawn band weeks early;
+    // no spawn phase before SPAWN_NOT_BEFORE (or the species' spawnNotBefore, 'MM-DD'). Below
+    // FLORIDA_LAT there's no gate (Florida bass hatch from December).
+    const SPAWN_GATE_LAT = 37, FLORIDA_LAT = 29, SPAWN_NOT_BEFORE = '02-15';
 
     // Used when species.json can't be loaded, and to fill any setting the file's
     // defaults leave out
     const BUILT_IN_DEFAULTS = {
         lunar: { sensitivity: 0.7, newMoonWeight: 1.0, fullMoonWeight: 0.75, majorWeight: 0.9, minorWeight: 1.0, fullMoonNightFeeding: 0.3, riseSetOffsetMin: 0 },
         pressure: { sensitivity: 0.6 },
-        wind: { idealMinMph: 3, idealMaxMph: 15, maxMph: 25 },
+        wind: { idealMinMph: 3, idealMaxMph: 15, maxMph: 25, calmPenalty: false },
         light: { lowLightPreference: 0.4, night: 1.0 },
         waterTempF: { optimalMin: 60, optimalMax: 78, lethalMax: 90 },
         oxygen: { minMgL: 4.0 },
@@ -127,8 +131,9 @@ const Species = (() => {
      * seasonPeakF (optional, the warmest the water has been this spring/summer): spring
      * phases only move forward, so a warming phase whose band the water has already
      * passed is over (a cool July day at 70°F is not the spawn again).
+     * where (optional, { date, lat }): the southern spawn date gate (SPAWN_GATE_LAT).
      */
-    function phaseFor(profile, tempF, season, turningOver = false, seasonPeakF = null) {
+    function phaseFor(profile, tempF, season, turningOver = false, seasonPeakF = null, where = null) {
         const phases = profile.phases || [];
         if (!phases.length || tempF == null) return null;
         if (turningOver) {
@@ -136,6 +141,14 @@ const Species = (() => {
             if (turnover) return turnover;
         }
         let candidates = phases.filter(p => !p.turnover && (p.direction === 'any' || p.direction === season));
+        if (season === 'warming' && where && where.date && where.lat != null) {
+            const lat = Math.abs(where.lat);
+            const md = where.date.toISOString().slice(5, 10); // month-day (UTC noon is the same day)
+            if (lat < SPAWN_GATE_LAT && lat >= FLORIDA_LAT && md < (profile.spawnNotBefore || SPAWN_NOT_BEFORE)) {
+                const early = candidates.filter(p => !/^spawn/i.test(p.name));
+                if (early.length) candidates = early;
+            }
+        }
         if (season === 'warming' && seasonPeakF != null) {
             const peak = Math.max(seasonPeakF, tempF);
             const current = candidates.filter(p => p.direction !== 'warming' || peak <= p.tempMaxF + PASSED_MARGIN_F);

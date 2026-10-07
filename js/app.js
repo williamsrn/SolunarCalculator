@@ -534,7 +534,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const surfaceF = temp ? temp.value : layers && layers.surfaceF != null ? layers.surfaceF : null;
         const season = layers ? layers.season : Turnover.seasonFromDate(state.day.noon, state.lat);
-        const seasonPhase = Species.phaseFor(species, surfaceF, season, !!layers && layers.phase === 'turnover');
+        const seasonPhase = Species.phaseFor(species, surfaceF, season, !!layers && layers.phase === 'turnover', null,
+            { date: state.day.noon, lat: state.lat });
         const turnover = layers ? Turnover.factor(layers, species, effectiveTrophic()) : null;
         const input = {
             species,

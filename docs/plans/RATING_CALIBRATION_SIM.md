@@ -76,9 +76,12 @@ node tools/rating_fit.mjs <label> --calibrate > build/sim/runs/<label>/calibrate
 - The third line takes a few minutes. Report the first block of `calibrate.txt` (the
   `redistribute` one): its knots and table.
 
-### Round 3 (current): Job B with label `draft3-all`, baseline `draft2-fit`
+### Round 3 (current): Job B with label `draft4-all`, baseline `draft2-fit`
 
-Before running it, **add about 20 lakes for the thin species** to the end of
+(Renamed from `draft3-all`: draft4 adds the research values, wind changes and spawn gates.
+Redear was added to 14 more southern lakes already in the list, so it needs no new lakes.)
+
+Before running it, **add about 20 lakes for the other thin species** to the end of
 `tools/rating_sim_lakes_all.json` (this once, for this round; keep the file's one-lake-per-line
 layout). Give each one an explicit `species` list. The species with no or almost no lakes so far:
 

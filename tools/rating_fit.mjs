@@ -35,7 +35,8 @@ const CODE = {
     timingMode: 'redistribute', phaseNeutral: 0.35,
     boostWeights: [1, 0.9, 0.8, 0.7], seasonBoostShare: 0.2, seasonLowShare: 0.6,
     envMin: 0.4, envMax: 1.6,
-    curve: { knots: [[3.226, 1], [3.772, 1.5], [4.374, 2.5], [10, 7.75], [10.05, 8], [10.779, 9], [11.552, 9.5], [12.32, 9.95], [12.62, 10]] },
+    curve: { knots: [[3.344, 1], [3.802, 1.5], [4.315, 2.5], [9.001, 8], [9.81, 9], [10.471, 9.5], [11.196, 9.95], [11.496, 10]] },
+    freeAnchor: true, // --calibrate: perfect timing in ordinary weather goes where the targets put it (~9.1)
 };
 
 const [label, second] = process.argv.slice(2);
@@ -52,7 +53,8 @@ for (const line of gunzipSync(readFileSync(dumpPath)).toString('utf8').split('\n
     const s = JSON.parse(line);
     series.push({
         lake: s.lake, species: s.species, sens: s.lunarSensitivity, years: s.years.length,
-        days: s.days.map(([, , , ice, cands]) => ({
+        days: s.days.map(([date, , phase, ice, cands]) => ({
+            month: Number(date.slice(5, 7)), phase,
             ice: !!ice,
             cands: cands.map(([tw, pe, ph, f]) => ({
                 tw, pe, ph, veto: f.some(x => x[0].endsWith('!')),
@@ -82,12 +84,27 @@ function sharesFor(sens, shares) {
     return { twilight: shares.twilight + spare * shares.twilight / rest, period: shares.period + spare * shares.period / rest, phase };
 }
 
-function env(c, cfg) {
+// Optional what-ifs on top of the dumped factors (settings.json):
+//   activity: { species: { phase name: value } }   replaces that phase's activity
+//   wind: { ideal: 1.05, calmPenalty: [species] }   in-range bonus, calm neutral except listed,
+//                                                   the ramp above the range starts at the bonus
+//   noMoonlight: [species]                          moonlight factor off (fullMoonNightFeeding 0)
+const WIND = () => TYPES.indexOf('wind'), MOONLIGHT = () => TYPES.indexOf('moonlight');
+function env(c, cfg, species, phase) {
     let mult = 1;
     const boosts = [];
-    for (const [t, m, a] of c.f) {
+    const actOverride = cfg.activity && cfg.activity[species] && phase != null ? cfg.activity[species][phase] : undefined;
+    for (const [t, m, a0] of c.f) {
         let v = m;
+        const a = t === SEASON && a0 != null && actOverride != null ? actOverride : a0;
         if (t === SEASON && a != null) v = a > 1 ? 1 + (a - 1) * cfg.seasonBoostShare : 1 - (1 - a) * cfg.seasonLowShare;
+        if (cfg.wind && t === WIND()) {
+            const ideal = cfg.wind.ideal, calmPenalty = (cfg.wind.calmPenalty || []).includes(species);
+            if (Math.abs(m - 1.15) < 0.001) v = ideal;                     // in the ideal range
+            else if (Math.abs(m - 0.95) < 0.001) v = calmPenalty ? 0.95 : 1; // calmer than ideal
+            else if (m >= 0.8 && m < 1) v = ideal - (1 - m) / 0.2 * (ideal - 0.8); // the ramp, no cliff
+        }
+        if (cfg.noMoonlight && t === MOONLIGHT() && cfg.noMoonlight.includes(species)) v = 1;
         if (v > 1) boosts.push(Math.log(v)); else mult *= v;
     }
     boosts.sort((x, y) => y - x);
@@ -119,15 +136,17 @@ function evaluate(cfg) {
             let score = d.cands.length ? -1 : 1;
             for (const c of d.cands) {
                 const timing = timingOf(c, s.sens, cfg, s.species);
-                score = Math.max(score, c.veto ? 0 : finalScore(timing * env(c, cfg), cfg.curve));
+                score = Math.max(score, c.veto ? 0 : finalScore(timing * env(c, cfg, s.species, d.phase), cfg.curve));
             }
             for (const [k, test] of BANDS) if (test(score)) counts[k]++;
+            if (score >= 8 && d.month === 10) counts.oct8 = (counts.oct8 || 0) + 1;
         }
-        const row = (bySpecies[s.species] ??= { lakes: 0, ...Object.fromEntries(BANDS.map(([k]) => [k, 0])) });
+        const row = (bySpecies[s.species] ??= { lakes: 0, oct8: 0, ...Object.fromEntries(BANDS.map(([k]) => [k, 0])) });
         row.lakes++;
+        row.oct8 += (counts.oct8 || 0) / s.years;
         for (const [k] of BANDS) row[k] += counts[k] / s.years;
     }
-    for (const row of Object.values(bySpecies)) for (const [k] of BANDS) row[k] /= row.lakes;
+    for (const row of Object.values(bySpecies)) { for (const [k] of BANDS) row[k] /= row.lakes; row.oct8 /= row.lakes; }
     return bySpecies;
 }
 
@@ -166,9 +185,11 @@ const anchors = cfg => {
 
 function table(bySpecies) {
     const f = v => v.toFixed(1).padStart(6);
-    let out = `${'species'.padEnd(18)}${'lakes'.padStart(6)}${['10', '9.5', '9', '8', '8+', '½★', '1★', '0★'].map(h => h.padStart(6)).join('')}\n`;
+    let out = `${'species'.padEnd(18)}${'lakes'.padStart(6)}${['10', '9.5', '9', '8', '8+', '½★', '1★', '0★', 'Oct%'].map(h => h.padStart(6)).join('')}\n`;
     for (const [id, r] of Object.entries(bySpecies).sort((a, b) => b[1].lakes - a[1].lakes)) {
-        out += `${id.padEnd(18)}${String(r.lakes).padStart(6)}${f(r.d10)}${f(r.d95)}${f(r.d9)}${f(r.d8)}${f(r.d10 + r.d95 + r.d9 + r.d8)}${f(r.half)}${f(r.one)}${f(r.zero)}\n`;
+        const eight = r.d10 + r.d95 + r.d9 + r.d8;
+        out += `${id.padEnd(18)}${String(r.lakes).padStart(6)}${f(r.d10)}${f(r.d95)}${f(r.d9)}${f(r.d8)}${f(eight)}${f(r.half)}${f(r.one)}${f(r.zero)}`
+            + `${String(Math.round(100 * r.oct8 / Math.max(eight, 0.01))).padStart(6)}\n`; // share of the 8+ days in October
     }
     return out + 'targets: 10 1-3, 9.5 3-6, 9 8-12, 8 15-25, 1★ 5-10\n';
 }
@@ -193,7 +214,7 @@ function pooledRaws(cfg) {
         for (const d of s.days) {
             if (d.ice || !d.cands.length) continue;
             let best = -1;
-            for (const c of d.cands) if (!c.veto) best = Math.max(best, timingOf(c, s.sens, cfg, s.species) * env(c, cfg));
+            for (const c of d.cands) if (!c.veto) best = Math.max(best, timingOf(c, s.sens, cfg, s.species) * env(c, cfg, s.species, d.phase));
             raws.push(best);
         }
     }
@@ -207,8 +228,16 @@ function calibrate(cfg) {
     const { raws, lakeYears } = pooledRaws(cfg);
     const top = d => raws[Math.max(0, raws.length - Math.round(d * lakeYears))];
     const bottom = d => raws[Math.min(raws.length - 1, Math.round(d * lakeYears))];
-    const r10 = top(2), r95 = top(6.5), r9 = top(16.5), r8 = Math.max(top(36.5), PERFECT_TIMING + 0.05);
-    const knots = [[bottom(0.5), 1], [bottom(3), 1.5], [bottom(10.5), 2.5], [PERFECT_TIMING, PERFECT_SCORE], [r8, 8], [r9, 9], [r95, 9.5], [r10, 9.95], [r10 + 0.3, 10]];
+    const r10 = top(2), r95 = top(6.5), r9 = top(16.5);
+    // freeAnchor: let the 8+ threshold fall below perfect timing (the 7.75 anchor then moves)
+    const r8 = cfg.freeAnchor ? top(36.5) : Math.max(top(36.5), PERFECT_TIMING + 0.05);
+    const anchor = cfg.freeAnchor ? [] : [[PERFECT_TIMING, PERFECT_SCORE]];
+    let knots = [[bottom(0.5), 1], [bottom(3), 1.5], [bottom(10.5), 2.5], ...anchor, [r8, 8], [r9, 9], [r95, 9.5], [r10, 9.95], [r10 + 0.3, 10]];
+    if (cfg.anchorScore > 8 && cfg.anchorScore < 9) { // a middle anchor: perfect timing in ordinary weather -> anchorScore
+        const a8 = Math.min(top(36.5), PERFECT_TIMING - 0.1);
+        const a9 = Math.max(r9, PERFECT_TIMING + 0.3), a95 = Math.max(r95, a9 + 0.3), a10 = Math.max(r10, a95 + 0.3);
+        knots = [[bottom(0.5), 1], [bottom(3), 1.5], [bottom(10.5), 2.5], [a8, 8], [PERFECT_TIMING, cfg.anchorScore], [a9, 9], [a95, 9.5], [a10, 9.95], [a10 + 0.3, 10]];
+    }
     for (let i = 1; i < knots.length; i++) if (knots[i][0] <= knots[i - 1][0]) knots[i][0] = knots[i - 1][0] + 0.01;
     return knots.map(([r, v]) => [+r.toFixed(3), v]);
 }

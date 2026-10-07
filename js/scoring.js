@@ -46,18 +46,22 @@ const Scoring = (() => {
     const REFUGE_MULT = 0.75;       // lethal surface water, but the lake has cool deep water: fish hold deep
     // Rating curve: solunar × conditions (raw) -> score, straight lines between these
     // [raw, score] points (1 below the first, 10 above the last). Fitted with
-    // tools/rating_fit.mjs --calibrate (draft2-fit: 71 lakes, 2022-2024) so that, over all
-    // lakes and species, the bands come up about as often as the targets. Anchors kept:
-    // perfect timing (10) in ordinary conditions -> 7.75; with the best season about 8.6.
-    const CURVE_KNOTS = [[3.226, 1], [3.772, 1.5], [4.374, 2.5], [10, 7.75], [10.05, 8], [10.779, 9],
-        [11.552, 9.5], [12.32, 9.95], [12.62, 10]];
+    // tools/rating_fit.mjs --calibrate (draft2-fit dump, 71 lakes, 2022-2024, with the
+    // research values) so that, over all lakes and species, the bands come up about as often
+    // as the targets. With honest "ordinary" conditions (no near-constant wind bonus), perfect
+    // timing in ordinary weather comes out about 9.1, as the targets imply (the user's call).
+    const CURVE_KNOTS = [[3.344, 1], [3.802, 1.5], [4.315, 2.5], [9.001, 8], [9.81, 9],
+        [10.471, 9.5], [11.196, 9.95], [11.496, 10]];
     const PRESSURE_STEADY = 0.02;   // inHg change in 3 hrs below this counts as steady
     const PRESSURE_FULL = 0.06;     // inHg change in 3 hrs that gives the full effect
     const PRESSURE_FALL_BONUS = 0.25;
     const PRESSURE_RISE_PENALTY = 0.3;
     const PRESSURE_HIGH_INHG = 30.2; // high, steady pressure (bluebird post-front days)
     const PRESSURE_HIGH_PENALTY = 0.15;
-    const WIND_IDEAL = 1.15, WIND_CALM = 0.95, WIND_STRONG_MIN = 0.8, WIND_TOO_ROUGH = 0.7;
+    // Wind (research-wind.md): a small in-range bonus (no study supports more; a typical hour is
+    // in range), calm neutral unless the species has wind.calmPenalty, a ramp down from the
+    // bonus above the range (no cliff), and no effect under the ice
+    const WIND_IDEAL = 1.05, WIND_CALM = 0.95, WIND_STRONG_MIN = 0.8, WIND_TOO_ROUGH = 0.7;
     const LIGHT_EFFECT = 0.2;       // overcast vs bright, scaled by lowLightPreference
     const SUN_FULL_ALT = 50;        // sun this high (degrees) or higher counts as full midday glare
     const SUN_LOW_ALT = 20, SUN_HIGH_ALT = 40; // wording: "low sun" / "high sun"
@@ -169,14 +173,18 @@ const Scoring = (() => {
         return factor(1, `Pressure steady (${fmt(trend.pressure)} inHg)`);
     }
 
-    function windFactor(species, hour) {
-        const { idealMinMph: lo, idealMaxMph: hi, maxMph: max } = species.wind;
+    function windFactor(species, hour, seasonPhase) {
+        const { idealMinMph: lo, idealMaxMph: hi, maxMph: max, calmPenalty } = species.wind;
         if (hour.wind == null) return null; // no wind for this hour (e.g. the angler's weather on a day with no forecast)
+        if (seasonPhase && /under ice/i.test(seasonPhase.name)) return null; // wind can't reach fish under the ice
         const mph = Math.round(hour.wind);
-        if (mph < lo) return factor(WIND_CALM, `Wind ${mph} mph: calmer than ideal (${lo}–${hi} mph)`);
+        if (mph < lo) {
+            return calmPenalty ? factor(WIND_CALM, `Wind ${mph} mph: calmer than ideal (${lo}–${hi} mph)`)
+                : factor(1, `Wind ${mph} mph: calm (fine for ${species.name})`);
+        }
         if (mph <= hi) return factor(WIND_IDEAL, `Wind ${mph} mph: in the ideal ${lo}–${hi} mph range`);
         if (mph <= max) {
-            const mult = 1 - (1 - WIND_STRONG_MIN) * (mph - hi) / Math.max(max - hi, 1);
+            const mult = WIND_IDEAL - (WIND_IDEAL - WIND_STRONG_MIN) * (mph - hi) / Math.max(max - hi, 1);
             return factor(mult, `Wind ${mph} mph: stronger than ideal (${lo}–${hi} mph)`);
         }
         return factor(WIND_TOO_ROUGH, `Wind ${mph} mph: too rough (over ${max} mph)`);
@@ -448,7 +456,7 @@ const Scoring = (() => {
         const hour = ctx.weather ? Weather.hourAt(ctx.weather, time) : null;
         if (hour) {
             add(pressureFactor(species, ctx.weather, time), 'pressure');
-            add(windFactor(species, hour), 'wind');
+            add(windFactor(species, hour, ctx.seasonPhase), 'wind');
             if (isDay) add(lightFactor(species, hour, ctx.sunAltitude ? ctx.sunAltitude(time) : null), 'light');
             add(rainFactor(hour), 'rain');
         }

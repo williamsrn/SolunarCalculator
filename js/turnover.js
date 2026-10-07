@@ -65,10 +65,13 @@ const Turnover = (() => {
     // 'cooling' from about Aug 1 (Aug 15 in the south) through January (through December
     // below DEEP_SOUTH_LAT, where the spring warm-up and bass pre-spawn start in January)
     const DEEP_SOUTH_LAT = 32;
+    const FLORIDA_LAT = 29, FLORIDA_WARMING_DOY = 335; // Dec 1
     function seasonFromDate(date, lat) {
         const doy = seasonalDay(date, lat);
         const coolingStart = Math.abs(lat) < 36 ? 227 : 213;
         const coolingThroughJanuary = Math.abs(lat) >= DEEP_SOUTH_LAT;
+        // Florida (below FLORIDA_LAT): warming from December, when the bass spawn starts
+        if (Math.abs(lat) < FLORIDA_LAT && doy >= FLORIDA_WARMING_DOY) return 'warming';
         return doy >= coolingStart || (coolingThroughJanuary && doy <= 31) ? 'cooling' : 'warming';
     }
 

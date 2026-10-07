@@ -80,8 +80,9 @@ JSON mistake.
 
 | Field | Unit | Meaning |
 |---|---|---|
-| `idealMinMph`, `idealMaxMph` | mph | Wind in this range raises the rating. Calmer than the minimum is slightly negative. |
-| `maxMph` | mph | Above the ideal range the rating drops gradually, and drops more past this speed. |
+| `idealMinMph`, `idealMaxMph` | mph | Wind in this range raises the rating a little (×1.05). No wind effect in "under ice" phases. |
+| `maxMph` | mph | Above the ideal range the rating drops gradually from the in-range value, and drops more past this speed. |
+| `calmPenalty` | true / false (default false) | Calmer than the minimum lowers the rating slightly (×0.95) only when true (pike, rainbow and brown trout, rock bass); otherwise calm is neutral. |
 
 ### `light`: cloud cover, sun height and night
 
@@ -129,6 +130,7 @@ species without `phases` uses the generic list in `defaults`.
 |---|---|
 | `conditions` | Text tips shown under "Where to Look" when they apply today: `sun`, `wind`, `front`, `rain`, `night`, `lowOxygen`, `clarity`. |
 | `turnover.effect` | How turnover affects the species: `full` (default), `twoThirds`, `half`, `none`, `positive` (trout that spawn during turnover) or `scatterThenBreakout` (stripers: scattered, then a strong bite after). |
+| `spawnNotBefore` | `"03-15"` (optional, month-day) | Between 29 and 37°N, no spawn phase before this date (default Feb 15; pike Feb 20, muskie Mar 15), so a winter warm spell doesn't read as the spawn. |
 | `spawnMoonBonus` | `{ "phase": "Spawn", "daysBefore": 4, "daysAfter": 3, "bonus": 1.15, "newMoonBonus": 1.075 }`: rating bonus around the full moon while in that phase (bluegill, redear, largemouth); optional `newMoonBonus` for a second window around the new moon (redear). |
 | `releaseWarningF` | Shows a catch-and-release mortality warning at or above this water temperature (muskie, stripers). |
 | `forage` | Tips for lakes that hold a forage fish, keyed by `cisco`, `gizzard_shad`, `rainbow_smelt` or `alewife`: `{ "cisco": "In cisco lakes the biggest muskies…" }`. A phase can carry its own `forage` object for that season; the phase tip is used first. Shown when the lake's fish surveys (data/fish) list that forage. |

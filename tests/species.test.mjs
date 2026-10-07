@@ -52,3 +52,13 @@ test('spring phases only move forward: a cool July day is not the spawn again', 
     // a June cold snap below the spawn band after the spawn: nearest phase still ahead, not pre-spawn
     assert.notEqual(Species.phaseFor(bass, 58, 'warming', false, 76).name, 'Pre-spawn');
 });
+
+test('southern spawn date gate: no spawn phase in an early warm spell', () => {
+    const bass = Species.get('largemouth-bass');
+    const at = (iso, lat) => ({ date: new Date(`${iso}T18:00:00Z`), lat });
+    assert.notEqual(Species.phaseFor(bass, 64, 'warming', false, null, at('2026-02-05', 33)).name, 'Spawn'); // too early at 33°N
+    assert.equal(Species.phaseFor(bass, 64, 'warming', false, null, at('2026-03-20', 33)).name, 'Spawn');
+    assert.equal(Species.phaseFor(bass, 64, 'warming', false, null, at('2026-02-05', 27)).name, 'Spawn');   // Florida: no gate
+    const musky = Species.get('muskellunge');
+    assert.notEqual(Species.phaseFor(musky, 52, 'warming', false, null, at('2026-03-01', 36)).name, 'Spawn'); // muskie: from Mar 15
+});

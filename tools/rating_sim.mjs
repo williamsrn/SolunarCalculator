@@ -236,7 +236,8 @@ for (const spec of lakes) {
                 const layers = app.Turnover.assess({ lat: spec.lat, date: d.day.noon, surfaceF, trend: null,
                     maxDepthFt, areaHa: lake.areaHa, lengthM: lake.lengthM, trophic, profile: null,
                     turnoverOverrideF: null, thermoclineOverrideFt: null });
-                const seasonPhase = app.Species.phaseFor(sp, surfaceF, layers.season, layers.phase === 'turnover', d.est && d.est.seasonPeakF);
+                const seasonPhase = app.Species.phaseFor(sp, surfaceF, layers.season, layers.phase === 'turnover', d.est && d.est.seasonPeakF,
+                    { date: d.day.noon, lat: spec.lat });
                 const r = app.Scoring.scoreDay({ species: sp, solunar: d.solunar, day: d.day, tz, weather: d.weather,
                     waterTempF: surfaceF, oxygen: null, seasonPhase, turnover: app.Turnover.factor(layers, sp, trophic),
                     sunAltitude: x => app.Solunar.sunHeight(spec.lat, spec.lon, x),
