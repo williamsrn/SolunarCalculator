@@ -32,6 +32,13 @@ TYPE_OF = {
     "Forums, blogs and app/marketing pages": "web",
 }
 
+# The page lists published research and data only. Sources that just informed the algorithm
+# (magazines and news, expert and reference sites, videos, forums, blogs, app pages) are
+# skipped here; they still count in RESOURCE_COUNTS.md and on the About page.
+EXCLUDE_CATEGORIES = {"Videos", "Forums, blogs and app/marketing pages",
+                      "Magazines, news, guides and expert articles",
+                      "University, extension, nonprofit and reference sites"}
+
 # Topic ids, names and order are kept from the page's original sample file.
 TOPICS = [
     {"id": "moon", "name": "Moon and sun", "about": "Moon phase, solunar periods, moonlight at night, sunrise and sunset."},
@@ -46,11 +53,7 @@ TYPES = [
     {"id": "thesis", "name": "Thesis"},
     {"id": "agency", "name": "Agency report"},
     {"id": "dataset", "name": "Dataset"},
-    {"id": "edu", "name": "University / extension"},
     {"id": "book", "name": "Book / archive"},
-    {"id": "media", "name": "Magazine / expert"},
-    {"id": "video", "name": "Video"},
-    {"id": "web", "name": "Forum / blog"},
 ]
 
 
@@ -238,6 +241,9 @@ def norm_key(url):
 
 def main():
     rows = list(csv.DictReader(open(INV / "sources.csv", encoding="utf-8", newline="")))
+    total_rows = len(rows)
+    rows = [r for r in rows if r["category"] not in EXCLUDE_CATEGORIES]
+    print(f"skipped {total_rows - len(rows)} of {total_rows} sources (magazines, expert/reference sites, videos, forums, blogs, app pages)")
     wanted = {r["key"] for r in rows}
 
     # key -> list of (file, raw line); scan every report file the inventory knows plus any in sources.csv
