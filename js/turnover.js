@@ -18,6 +18,10 @@ const Turnover = (() => {
     const TURNOVER_BASE_LAT = 43;
     const WINDOW_F = 3;                   // "turnover likely" = turnover temp ± this
     const PRE_TURNOVER_F = 12;            // cooling and within this above: pre-turnover feed
+    // Striper "breakout" after turnover: full until the surface is this far below the
+    // turnover temperature, gone by the second (a few weeks of fall cooling), so it doesn't
+    // last all winter in southern lakes that never get cold
+    const BREAKOUT_FULL_F = 6, BREAKOUT_END_F = 12;
     const MIXED_PROFILE_F = 3;            // surface and bottom within this = mixed
     const SPRING_TURNOVER_MAX_F = 46;
     const ICE_LAT = 40;                   // lakes this far north usually freeze
@@ -230,8 +234,16 @@ const Turnover = (() => {
             mult = Math.abs(assessment.lat) >= 40 ? 1.08 : 1;
             text = mult > 1 ? 'Cooling toward turnover: fall feeding' : 'Cooling toward turnover';
         } else if (phase === 'post') {
-            if (effect === 'scatterThenBreakout') { mult = 1.15; text = 'After turnover: breakout bite'; }
-            else if (surfaceF != null && surfaceF >= turnF - 2 * WINDOW_F) { mult = 0.95; text = 'Just turned over: fish still settling'; }
+            if (effect === 'scatterThenBreakout') {
+                const below = surfaceF != null && turnF != null ? turnF - surfaceF : 0;
+                const share = Math.min(1, Math.max(0, (BREAKOUT_END_F - below) / (BREAKOUT_END_F - BREAKOUT_FULL_F)));
+                mult = 1 + 0.15 * share;
+                text = share > 0 ? 'After turnover: breakout bite' : null;
+            } else if (effect === 'positive') {
+                // Trout already got their fall boost spawning at turnover; post-spawn feeding is
+                // in the species' post-spawn phase
+                mult = 1; text = null;
+            } else if (surfaceF != null && surfaceF >= turnF - 2 * WINDOW_F) { mult = 0.95; text = 'Just turned over: fish still settling'; }
             else {
                 mult = surfaceF != null && surfaceF < 43 ? 1.03 : 1.10;
                 text = 'After turnover: fish settled into the fall pattern';

@@ -78,10 +78,13 @@ const Scoring = (() => {
     const NIGHT_CLARITY_UNKNOWN = 0.75;
     const NIGHT_DAY_CLOUD = [[30, 1], [80, 0.5]];         // daytime cloud % -> share (after a sunny day: all)
     const NIGHT_DAY_UNKNOWN = 0.85;
-    // "Night" for the night rule means full darkness: the sun more than 6° below the horizon
-    // (after civil twilight). Dawn and dusk have their own boost (period alignment, twilight).
-    const NIGHT_SUN_ALT = -6;
-    const NIGHT_FALLBACK_MIN = 45;  // without sun heights: this long after sunset / before sunrise
+    // How dark it is (0-1) by the sun's height: civil twilight (to -6°) up to 5%, nautical
+    // (to -12°) 50%, astronomical (to -18°) 100%. Most of the darkening happens in nautical
+    // twilight; by its end the sky is darker than a quarter moon. Scales the night factor
+    // and moonlight; the night factor also hands off with the dawn/dusk timing credit.
+    const DARKNESS_BY_SUN_ALT = [[-18, 1], [-12, 0.5], [-6, 0.05], [0, 0]];
+    const NIGHT_PRIME_FULL = 0.5;   // night value 1 + this: the night bite counts as much as dusk
+    const NIGHT_FALLBACK_MIN = 45;  // without sun heights: dark this long after sunset / before sunrise
     const TEMP_OPTIMAL = 1.1, TEMP_AT_LETHAL = 0.4, TEMP_COLD_FLOOR = 0.5, TEMP_COLD_SPAN_F = 25;
     const OXYGEN_MARGIN = 1.5;      // mg/L above the species minimum before oxygen is no concern
     const OXYGEN_NEAR_MIN = 0.85, OXYGEN_BELOW_MIN = 0.6, OXYGEN_VETO_FRACTION = 0.75;
@@ -232,12 +235,12 @@ const Scoring = (() => {
         return factor(mult, `${sky} (${hour.cloud}% cloud)${sun}`);
     }
 
-    // Full darkness at this instant (see NIGHT_SUN_ALT)
-    function isDark(ctx, time) {
-        if (ctx.sunAltitude) return ctx.sunAltitude(time) < NIGHT_SUN_ALT;
-        if (!ctx.sunrise || !ctx.sunset) return false;
+    // Darkness at this instant, 0-1 (see DARKNESS_BY_SUN_ALT)
+    function darkness(ctx, time) {
+        if (ctx.sunAltitude) return lerp(DARKNESS_BY_SUN_ALT, ctx.sunAltitude(time));
+        if (!ctx.sunrise || !ctx.sunset) return 0;
         const margin = NIGHT_FALLBACK_MIN * 60000;
-        return time < ctx.sunrise.getTime() - margin || time > ctx.sunset.getTime() + margin;
+        return time < ctx.sunrise.getTime() - margin || time > ctx.sunset.getTime() + margin ? 1 : 0;
     }
 
     // Linear interpolation in [[x, y], ...], clamped at the ends
@@ -264,21 +267,29 @@ const Scoring = (() => {
 
     // After dark: species and seasons with a better (or weaker) night bite. The phase's
     // "night" value wins over the species' light.night; 1 = no difference.
-    // A night BONUS (value above 1) is scaled down in stained water and after an overcast
-    // day: the strong night bites anglers describe are on clear lakes after bright days,
-    // when fish held back in daylight. A night PENALTY (daytime feeders) is not scaled.
-    function nightFactor(ctx, time) {
-        const { species, seasonPhase } = ctx;
-        const n = seasonPhase && seasonPhase.night != null ? seasonPhase.night : species.light.night;
-        if (n == null || Math.abs(n - 1) < 0.005) return null;
-        const when = seasonPhase && seasonPhase.night != null ? ` (${seasonPhase.name.toLowerCase()})` : '';
-        if (n < 1) return factor(n, `Night: ${species.name} feed little after dark${when}`);
+    const nightValue = ctx => (ctx.seasonPhase && ctx.seasonPhase.night != null ? ctx.seasonPhase.night : ctx.species.light.night);
 
-        const clarityFt = ctx.clarityFt;
-        const clarity = clarityFt != null ? lerp(NIGHT_CLARITY, clarityFt) : NIGHT_CLARITY_UNKNOWN;
+    // A night BITE (value above 1) is prime time, like dawn and dusk: it counts in the
+    // timing's dawn/dusk part (whichever is higher, so the two hand off and never add up),
+    // with strength (n - 1) / NIGHT_PRIME_FULL (1.25: half a dusk; 1.5+: a full one) x the
+    // darkness. It's scaled down in stained water and after an overcast day: the strong
+    // night bites anglers describe are on clear lakes after bright days, when fish held
+    // back in daylight. 0 for daytime feeders.
+    function nightPrime(ctx, time, dark) {
+        const n = nightValue(ctx);
+        if (n == null || n <= 1 || dark <= 0) return 0;
+        const { clarity, day } = nightConditions(ctx, time);
+        return dark * Math.min(1, (n - 1) / NIGHT_PRIME_FULL) * clarity * day;
+    }
+
+    function nightConditions(ctx, time) {
+        // Species that feed by smell and touch (catfish, bullheads, burbot) set
+        // light.nightNeedsClearWater: false: stained water doesn't weaken their night bite
+        const clarityFt = ctx.species.light.nightNeedsClearWater === false ? null : ctx.clarityFt;
+        const clarity = ctx.species.light.nightNeedsClearWater === false ? 1
+            : clarityFt != null ? lerp(NIGHT_CLARITY, clarityFt) : NIGHT_CLARITY_UNKNOWN;
         const cloud = daylightCloud(ctx, time);
         const day = cloud != null ? lerp(NIGHT_DAY_CLOUD, cloud) : NIGHT_DAY_UNKNOWN;
-        const mult = 1 + (n - 1) * clarity * day;
         const why = [];
         if (clarityFt != null) {
             const ft = Math.round(clarityFt);
@@ -287,7 +298,29 @@ const Scoring = (() => {
         if (cloud != null) {
             why.push(cloud <= 30 ? 'after a sunny day' : cloud >= 80 ? 'after an overcast day: weaker night bite' : 'after a partly cloudy day');
         }
-        return factor(mult, `Night: ${species.name} feed well after dark${when}${why.length ? `; ${why.join(', ')}` : ''}`);
+        return { clarity, day, why };
+    }
+
+    // The night line under the rating. A night PENALTY (daytime feeders, value below 1) is a
+    // multiplier counted by `share` = darkness x (1 - the dawn/dusk credit), so it phases in
+    // as the dusk credit fades and out as the dawn credit builds. A night BITE is in the
+    // timing (nightPrime): shown as information (x1) when it's what the timing credits.
+    // nearDawn: within the dawn credit's reach before sunrise (for the wording).
+    function nightFactor(ctx, time, share, nearDawn, prime) {
+        const { species, seasonPhase } = ctx;
+        const n = nightValue(ctx);
+        if (n == null || Math.abs(n - 1) < 0.005) return null;
+        const when = seasonPhase && seasonPhase.night != null ? ` (${seasonPhase.name.toLowerCase()})` : '';
+        const beforeDawn = nearDawn && ctx.sunrise && time < ctx.sunrise;
+        const lead = beforeDawn ? 'Before first light' : 'Night';
+        const dark = beforeDawn ? 'in the dark' : 'after dark';
+        if (n < 1) {
+            const mult = 1 + (n - 1) * share;
+            return Math.abs(mult - 1) < 0.005 ? null : factor(mult, `${lead}: ${species.name} feed little ${dark}${when}`);
+        }
+        if (!prime) return null;
+        const { why } = nightConditions(ctx, time);
+        return factor(1, `${lead}: ${species.name} feed well ${dark}${when}${why.length ? `; ${why.join(', ')}` : ''} (prime time, counted in the timing)`);
     }
 
     // Heavy rain slows the bite. Thunderstorms don't count against it (the bite before and
@@ -302,14 +335,15 @@ const Scoring = (() => {
     // size come from lunar.fullMoonNightFeeding: positive for night hunters that see well by
     // moonlight (muskie, walleye, bass), negative where bright nights put fish off (trout,
     // catfish), 0 for daytime feeders. No next-day penalty: catch data don't support one.
-    function moonlightFactor(ctx, time, hour) {
+    function moonlightFactor(ctx, time, hour, dark) {
         const { species, phase } = ctx;
         const feeding = species.lunar.fullMoonNightFeeding;
         if (!feeding) return null;
         const light = ctx.moonLight ? ctx.moonLight(time) : phaseCurve(phase.daysFromFull);
         const clearness = hour && hour.cloud != null ? 1 - hour.cloud / 100 : 0.7;
         const clarity = ctx.clarityFt != null ? lerp(NIGHT_CLARITY, ctx.clarityFt) : NIGHT_CLARITY_UNKNOWN;
-        const effect = MOONLIGHT_EFFECT * feeding * light * clearness * clarity;
+        // dark: the moon only shows once the sky is darker than it (nautical twilight on)
+        const effect = MOONLIGHT_EFFECT * feeding * light * clearness * clarity * dark;
         if (Math.abs(effect) < 0.02) return null;
         return effect > 0
             ? factor(1 + effect, `Bright moonlight (moon up, ${phase.illumination}% lit): good night bite`)
@@ -427,7 +461,10 @@ const Scoring = (() => {
     // Solunar timing score (1-10) and conditions at one instant, and the resulting score.
     // parts: the three timing parts, 0-1 (kept for the calibration tools)
     function scoreAt(ctx, time) {
-        const twilight = twilightAt(ctx, time);
+        // The dawn/dusk part: sunrise or sunset, or the night bite for night feeders
+        const sun = twilightAt(ctx, time);
+        const prime = nightPrime(ctx, time, darkness(ctx, time));
+        const twilight = prime > sun.value ? { value: prime, label: 'night' } : sun;
         const period = periodAt(ctx, time);
         const parts = { twilight: twilight.value, period: period.value, phase: ctx.phaseValue };
         const w = ctx.shares;
@@ -441,7 +478,8 @@ const Scoring = (() => {
         const center = period.window.center;
         const s = scoreAt(ctx, center);
         const notes = [];
-        if (s.twilight.value >= 0.89) notes.push({ text: `${period.name} lines up with ${s.twilight.label}`, kind: 'up' });
+        if (s.twilight.label === 'night') notes.push({ text: `${period.name} falls in the night bite`, kind: 'up' });
+        else if (s.twilight.value >= 0.89) notes.push({ text: `${period.name} lines up with ${s.twilight.label}`, kind: 'up' });
         else if (s.twilight.value > 0) notes.push({ text: `${period.name} is near ${s.twilight.label}`, kind: 'up' });
         const offset = ctx.species.lunar.riseSetOffsetMin;
         if (offset && (key === 'moonrise' || key === 'moonset')) {
@@ -475,9 +513,13 @@ const Scoring = (() => {
             if (isDay) add(lightFactor(species, hour, ctx.sunAltitude ? ctx.sunAltitude(time) : null), 'light');
             add(rainFactor(hour), 'rain');
         }
-        if (isDark(ctx, time)) {
-            add(nightFactor(ctx, time), 'night');
-            add(moonlightFactor(ctx, time, hour), 'moonlight');
+        const dark = darkness(ctx, time);
+        if (dark > 0) {
+            const tw = twilightAt(ctx, time);
+            const credit = tw.label === 'sunrise' ? tw.value / DAWN_WEIGHT : tw.value;
+            const prime = nightPrime(ctx, time, dark);
+            add(nightFactor(ctx, time, dark * (1 - credit), tw.label === 'sunrise' && credit > 0, prime >= 0.05 && prime > tw.value), 'night');
+            add(moonlightFactor(ctx, time, hour, dark), 'moonlight');
         }
 
         if (ctx.waterTempF != null && ctx.seasonPhase) {
@@ -515,8 +557,13 @@ const Scoring = (() => {
         let source = null;
         if (s.period.period && w.period * s.period.value >= w.twilight * s.twilight.value) {
             source = s.period.reach === 1 ? `${s.period.period.name} period` : `Near ${s.period.period.name.toLowerCase()} period`;
+        } else if (s.twilight.label === 'night') {
+            source = 'Night bite';
+        } else if (s.twilight.label === 'sunrise') {
+            const end = start.getTime() + MS_PER_HOUR;
+            source = ctx.sunrise && end <= ctx.sunrise.getTime() ? 'Before dawn' : 'Dawn';
         } else if (s.twilight.label) {
-            source = s.twilight.label === 'sunrise' ? 'Dawn' : 'Dusk';
+            source = ctx.sunset && start.getTime() >= ctx.sunset.getTime() ? 'After dusk' : 'Dusk';
         }
         return {
             start, end: new Date(start.getTime() + MS_PER_HOUR), time, isDay,

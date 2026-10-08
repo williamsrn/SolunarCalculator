@@ -58,7 +58,7 @@ Three parts, each from 0 to 1, weighted by `TIMING_SHARES`:
 | Part | Share | What it measures |
 |---|---|---|
 | **Sunrise / sunset** | 40% | Full within 30 minutes of sunset, fading to none at 2 hours. Dawn counts 0.9 of dusk. The strongest timing effect in catch data, for every species |
-| **Solunar period** | 25% | Inside a major (moon overhead or underfoot, about 2 h) or minor (moonrise or moonset, about 1 h) window, times the species' weight. Minors are 1.0 for every species; majors 0.9 (muskie 0.8). The pull fades over the hour past a window |
+| **Solunar period** | 25% | Inside a major (moon overhead or underfoot, about 2 h) or minor (moonrise or moonset, about 1 h) window, times the species' weight. Minors are 1.0 for every species; majors 0.7–0.9 by species (0.9 for bass, white bass, perch, white crappie, walleye, muskie, catfish and bullheads; most others 0.8). The pull fades over the hour past a window |
 | **Moon phase** | 35% × the species' moon sensitivity | Closeness to the new or full moon (fading to none 5 days away), times the species' new- and full-moon weights |
 
 `timing = 1 + 9 × (0.40 × sunrise/sunset + 0.25 × period + 0.35 × sensitivity × phase)`
@@ -83,12 +83,12 @@ first.
 | **Pressure trend** (3 h) | Falling: up to +25% × the species' pressure sensitivity. Rising: up to −30%. High and steady (30.20+ inHg): −15% |
 | **Wind** | In the species' ideal range: ×1.05, in daylight only and not during the spawn. Calm: neutral, except ×0.95 for pike, rainbow and brown trout, and rock bass. Above the range: falls toward ×0.8 at the species' max, ×0.7 past it. The max is capped by lake size (about 29 mph under 250 acres down to 18 mph over 60,000 acres; 5 mph lower in water under 60°F). No wind effect under the ice |
 | **Light** (daytime) | Overcast helps and bright sun hurts low-light species, in proportion to the sun's height (×1 ± 0.2 × the species' low-light preference at full midday sun). A low sun is neutral (dawn and dusk already count in timing) |
-| **Night bite** (full darkness, sun 6°+ below the horizon) | The species' or phase's night value. A night bonus is scaled down in stained water (full at 10+ ft clarity, 60% at 6 ft, 25% at 3 ft) and after an overcast day |
-| **Moonlight** (full darkness, moon up) | Moon brightness × height × clear sky × water clarity × the species' setting: helps muskie, walleye and bass; hurts trout and catfish; nothing for pike, perch and sunfish. No next-day penalty |
+| **Night bite** (after dark) | **Night feeders (night value above 1):** the night is prime time, counted in the timing's sunrise/sunset part rather than as a multiplier: (night − 1) / 0.5 of a dusk (1.25 = half, 1.4 = 80%, 1.5 = a full dusk) × how dark it is (sun height: civil twilight up to 5%, nautical 50%, astronomical 100%). The higher of that and the dawn/dusk credit counts, never both, so dusk hands off to the night and the night to dawn. Scaled down in stained water (full at 10+ ft clarity, 60% at 6 ft, 25% at 3 ft; not for catfish, bullheads and burbot, which feed by smell and touch) and after an overcast day. **Daytime feeders (below 1):** a multiplier on dark hours, phased in the same way. A moonrise or moonset window in the dark keeps its period credit |
+| **Moonlight** (after dark, moon up) | Moon brightness × height × darkness (as above, without the hand-off) × clear sky × water clarity × the species' setting: helps muskie, walleye and bass; hurts trout and catfish; nothing for pike, perch and sunfish. No next-day penalty |
 | **Heavy rain** (0.25+ in/hr) | ×0.85. Thunderstorms don't lower the score; they show a bold safety warning |
 | **Season** | The seasonal phase's activity (§6): only 20% of a boost above 1 counts; 60% of a drop below 1 |
 | **Spawn moon** | Bluegill, redear and largemouth beds peak around the full moon in the spawn phase (redear also new moon) |
-| **Turnover** | From the lake model (§5): a dip while the lake turns over (worse in fertile lakes), a small boost just before and after |
+| **Turnover** | From the lake model (§5): a dip while the lake turns over (worse in fertile lakes), a small boost just before and after (×1.10 after turnover while the water is above 43°F). Exceptions: trout (lake, brown, brook) get their boost at turnover itself, when they spawn shallow, and none after; stripers dip while it turns over, then get a "breakout" ×1.15 that fades out as the water cools 6–12°F below the turnover temperature |
 | **Oxygen** | Near the species' minimum ×0.85, below it ×0.6, far below it a hard stop |
 | **Too-warm water** | At or above the species' lethal limit: a hard stop, unless the lake has cool deep water (stratified and not too fertile, or 150+ ft deep), when it's ×0.75 ("holding deep") |
 

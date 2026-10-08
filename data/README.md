@@ -89,7 +89,8 @@ JSON mistake.
 | Field | Range | Meaning |
 |---|---|---|
 | `lowLightPreference` | -1 to 1 | 1 = loves low light (overcast raises, bright sun lowers). 0 = indifferent. Negative values favor bright days. Applies to daytime hours only. Brightness is clear sky times the sun's height, so bright sun high overhead at 1 PM counts more than bright sun low in the sky at 8 AM. |
-| `night` | 0.4 to 1.5 | How the night bite compares with daytime in full darkness (sun more than 6° below the horizon; dawn and dusk don't count): 1 = no difference, 1.2 = night somewhat better, 1.4 = night is the main bite (summer walleye, flatheads, burbot), 0.5 = feeds very little after dark (perch, most sunfish). Multiplies night hours and night solunar periods. A phase can override it (see `phases`). Dawn and dusk are handled separately, and the full-moon night effect is `lunar.fullMoonNightFeeding`. |
+| `night` | 0.4 to 1.5 | The night bite compared with daytime. Above 1, the night counts as prime time in the timing, like dawn and dusk: (night − 1) / 0.5 of a dusk (1.25 = half, 1.5 = a full dusk), times how dark it is (by the sun's height: civil twilight up to 5%, nautical 50%, astronomical 100%), handing off with the dawn/dusk credit (the higher counts, never both). Scaled down in stained water and after an overcast day. Below 1, a multiplier on dark hours (daytime feeders). A phase's own `night` wins over this one. |
+| `nightNeedsClearWater` | true / false (default true) | false for species that feed by smell and touch (catfish, bullheads, burbot): stained water doesn't weaken their night bite. The overcast-day scaling still applies (a sunny day warms even dark water more). |
 
 ### `waterTempF`: surface water temperature (from the Water Body card)
 

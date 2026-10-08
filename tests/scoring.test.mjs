@@ -169,52 +169,60 @@ test('bright high sun hurts a low-light species more than bright low sun', () =>
     assert.equal(flat[13].factors.find(f => f.text.startsWith('Bright')).mult, flat[7].factors.find(f => f.text.startsWith('Bright')).mult);
 });
 
-test('night feeders score higher after dark; daytime feeders lower', () => {
+test('night feeders score higher after dark (night bite in the timing); daytime feeders lower', () => {
     const base = makeDay('2026-07-15');
     const night = h => Scoring.scoreHours(base).hours[h];
     const withNight = n => ({ ...base, species: { ...general, light: { ...general.light, night: n } } });
-    // Compared on the conditions (env): low night hours sit at the curve's floor score of 1
-    const plain = night(2).env;
-    assert.ok(Scoring.scoreHours(withNight(1.4)).hours[2].env > plain);
-    assert.ok(Scoring.scoreHours(withNight(0.5)).hours[2].env < plain);
+    // A night bite raises the timing; a night penalty lowers the conditions (env)
+    assert.ok(Scoring.scoreHours(withNight(1.4)).hours[2].solunar > night(2).solunar);
+    assert.equal(Scoring.scoreHours(withNight(1.4)).hours[2].env, night(2).env, 'not also a multiplier');
+    assert.ok(Scoring.scoreHours(withNight(0.5)).hours[2].env < night(2).env);
     assert.equal(Scoring.scoreHours(withNight(1.4)).hours[12].score, night(12).score, 'daytime unchanged');
     // A phase value wins over the species value
     const phased = { ...withNight(1.4), waterTempF: 70, seasonPhase: { name: 'Summer', activity: 1, night: 0.6 } };
     assert.ok(Scoring.scoreHours(phased).hours[2].factors.some(f => /little after dark \(summer\)/.test(f.text)));
 });
-
-test('night bonus is full on clear lakes after a sunny day, smaller in stained water or after an overcast day', () => {
-    const nightFeeder = { ...general, name: 'Test fish', light: { ...general.light, night: 1.4 } };
-    const run = (clarityFt, cloud) => {
+test('the night bite is full on clear lakes after a sunny day, smaller in stained water or after an overcast day', () => {
+    const run = (clarityFt, cloud, n = 1.5) => {
         const input = makeDay('2026-07-15');
-        input.species = nightFeeder;
+        input.species = { ...general, name: 'Test fish', light: { ...general.light, night: n } };
         input.clarityFt = clarityFt;
         if (cloud != null) {
             input.weather = clearWeather(input.day);
             input.weather.hours.forEach(h => { h.cloud = cloud; });
         }
-        return Scoring.scoreHours(input).hours[22].factors.find(f => f.text.startsWith('Night'));
+        return Scoring.scoreHours(input).hours[22];
     };
     const full = run(16, 10);
-    assert.ok(Math.abs(full.mult - 1.4) < 1e-9, `clear + sunny = full bonus (${full.mult})`);
-    assert.match(full.text, /clear water \(16 ft\), after a sunny day/);
-    assert.ok(run(4, 10).mult < full.mult, 'stained water: smaller bonus');
-    assert.ok(run(16, 95).mult < full.mult, 'after an overcast day: smaller bonus');
-    assert.ok(run(4, 95).mult > 1, 'still a bonus, just smaller');
-    // Unknown clarity and weather: a moderate share of the bonus
-    const unknown = run(null, null);
-    assert.ok(unknown.mult > 1 && unknown.mult < full.mult);
+    assert.ok(full.factors.some(f => /^Night: Test fish feed well after dark; clear water \(16 ft\), after a sunny day \(prime time/.test(f.text)));
+    assert.ok(run(4, 10).solunar < full.solunar, 'stained water: weaker');
+    assert.ok(run(16, 95).solunar < full.solunar, 'after an overcast day: weaker');
+    assert.ok(run(16, 10, 1.25).solunar < full.solunar, '1.25 counts half as much as 1.5');
+    // Smell and touch feeders: stained water doesn't weaken it
+    const catfish = clarityFt => {
+        const input = makeDay('2026-07-15');
+        input.species = { ...general, light: { ...general.light, night: 1.5, nightNeedsClearWater: false } };
+        input.clarityFt = clarityFt;
+        return Scoring.scoreHours(input).hours[22].solunar;
+    };
+    assert.equal(catfish(3), catfish(16));
+    // Night value 1.5 on a clear lake after a sunny day, in full darkness = a full dusk credit
+    const dusk = makeDay('2026-07-15');
+    dusk.species = { ...general, light: { ...general.light, night: 1.5 } };
+    dusk.clarityFt = 16; dusk.weather = clearWeather(dusk.day); dusk.weather.hours.forEach(h => { h.cloud = 10; });
+    const plain = { ...dusk, species: { ...general, light: { ...general.light, night: 1 } } };
+    const gain = Scoring.scoreHours(dusk).hours[22].solunar - Scoring.scoreHours(plain).hours[22].solunar;
+    assert.ok(gain >= 9 * 0.4 - 1e-9, `the night bite counts like a full dusk (+${gain.toFixed(2)})`);
     // Daytime feeders are not scaled
     const input = makeDay('2026-07-15');
     input.species = { ...general, light: { ...general.light, night: 0.5 } };
     input.clarityFt = 4;
     assert.equal(Scoring.scoreHours(input).hours[22].factors.find(f => f.text.startsWith('Night')).mult, 0.5);
 });
-
-test('the night rule applies only in full darkness, not at dawn or dusk', () => {
+test('the night rule phases in with darkness: not in civil twilight', () => {
     const input = makeDay('2026-07-15');
     input.species = { ...general, light: { ...general.light, night: 0.5 } };
-    const night = h => Scoring.scoreHours(input).hours[h].factors.some(f => f.text.startsWith('Night'));
+    const night = h => Scoring.scoreHours(input).hours[h].factors.some(f => /^(Night|Before first light)/.test(f.text));
     // Sunrise 06:15, sunset 19:45 in makeDay; hours are sampled at :30
     assert.equal(night(5), false, '05:30 is 45 min before sunrise: dawn');
     assert.equal(night(20), false, '20:30 is 45 min after sunset: dusk');
@@ -226,6 +234,20 @@ test('the night rule applies only in full darkness, not at dawn or dusk', () => 
     assert.equal(night(5), true);
 });
 
+test('the night bite hands off with the dawn and dusk credit; pre-dawn hours say so', () => {
+    const input = makeDay('2026-07-15');
+    input.species = { ...general, name: 'Test fish', light: { ...general.light, night: 1.4 } };
+    input.sunAltitude = () => -20; // full darkness through the night
+    const hours = Scoring.scoreHours(input).hours;
+    // Sunrise 06:15: 02:30 is the night bite; 05:30 (45 min before) is dawn: the higher one
+    // counts, never both
+    assert.ok(hours[2].factors.some(f => /prime time/.test(f.text)));
+    assert.equal(hours[5].source, 'Before dawn');
+    assert.ok(!hours[5].factors.some(f => f.type === 'night'), 'dawn credit wins, no night line');
+    assert.ok(hours[4].factors.some(f => /^Before first light: Test fish feed well in the dark/.test(f.text)));
+    assert.equal(hours[6].source, 'Dawn', 'the hour with sunrise in it');
+    assert.equal(Scoring.scoreHours(input).hours[20].source, 'After dusk');
+});
 test('lethal surface water is not a hard stop when the lake has cool deep water', () => {
     const input = makeDay('2026-07-15');
     input.waterTempF = 95;

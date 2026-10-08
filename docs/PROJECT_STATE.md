@@ -282,11 +282,41 @@ simulation over many lakes. Everything: `docs/plans/RATING_CALIBRATION_SIM.md`; 
      **The user's calls on these (2026-10-07):**
      - **Smallmouth:** fine for now; the low days may depend on the lake. Revisit with the DNR
        creel data.
-     - **Pike:** too few 10s; **fix next** (this chat): find what pike's best days lack, propose a
-       change, test it with the fit tool and a quick run.
+     - **Pike: done (draft6).** Its new/full moon weights were 0.8 on top of sensitivity 0.8,
+       capping its timing at 9.5; now 1.0/1.0 (Kuparinen: both phases alike). Pike now 1.2 / 5.6 /
+       11.3 / 22.3, all in target.
      - **Muskie 1★:** about right for now (depends on the water).
      - **Dormant-winter species:** fine for now; more research later.
-     - **Lake trout and stripers:** tone their top days down a little now; more research later.
+     - **Lake trout and stripers: toned down a little (draft6), the rest left for research.**
+       Trout (lake, brown, brook) no longer get the general ×1.10 after turnover (their boost is
+       the spawn at turnover); the striper breakout ×1.15 fades out 6-12°F below the turnover
+       temperature instead of lasting all winter. Lake trout 9.5s 10.2 → 9.1; stripers barely
+       moved. Their extra top days come from year-round open water in the south (more days per
+       year) and the 0.6 moon-sensitivity floor (timing near its top on more days); same for
+       white bass and hybrids. Ideas not taken: per-species curves; southern targets per 230
+       open days.
+     - **Night vs dawn/dusk (draft6-draft7, the user's call):** the dark just before sunrise and
+       after sunset is part of the dawn/dusk bite, so it isn't counted again as night. The night
+       factor now counts by darkness × (1 − dawn/dusk credit); darkness by sun height (civil to
+       5%, nautical 50%, astronomical 100%); moonlight scales by darkness. Hourly labels "Before
+       dawn" / "After dusk". Side effect: channel and flathead catfish lost their 10s (they came
+       from dusk credit + full night bonus stacking); still 9.5 2.5, 9 10-12, 8 19 (channel).
+     - **Night as prime time (draft8-draft9, the user's call; no new factor, the night value
+       moved):** for night feeders (night value above 1) the night counts in the timing's
+       sunrise/sunset part, (night − 1) / 0.5 of a dusk × darkness, the higher of that and the
+       dawn/dusk credit (never both); the night multiplier is gone for them (penalties for
+       daytime feeders stay multipliers). `light.nightNeedsClearWater: false` (catfish,
+       bullheads, burbot) skips the clarity scaling; the overcast-day scaling stays (the user: a
+       sunny day warms even dark water). Majors +0.1 (0.8 → 0.9) for muskie (Bucher; back to 0.8
+       if it looks high), walleye, channel and flathead catfish, bullheads: lifts quiet days
+       (muskie 1★ 13.9 → 12.2, flathead 1★ 28 → 22). Channel catfish still have no 10s: their
+       nights now reach about 8, and at dusk their conditions top out around ×1.12 (pressure
+       sensitivity 0.15, little else responds) where a 10 needs about ×1.2. Ideas for later:
+       rain/rising water as a catfish trigger (not modeled), creel data.
+     - **Runs:** `draft6-all` (pike, trout/striper, first night fade), `draft7-all` (night ramp),
+       `draft8-all` (night in the timing, majors), `draft9-all` (nightNeedsClearWater): distance
+       from targets 0.223 → 0.195, no refit needed (`docs/calibration/draft7-all.md`). Full run
+       ~3 min with the cache.
   2. (Done in draft5: the "optional" items.)
   3. **Muskie fall research done** (`reference_only/research/research-muskie-fall.md`, parts in
      `muskie-fall-parts/`). **Decided with the user (2026-10-07) for the post-round-3 batch:**
@@ -359,9 +389,10 @@ simulation over many lakes. Everything: `docs/plans/RATING_CALIBRATION_SIM.md`; 
 1b. **Show the estimated water temperature in the app** (now that calibration is done; needs a
    few months of daily air temperatures, one archive request).
 1c. **Open rating items** (`docs/calibration/draft5-all.md`; the user's calls in §6, item 1):
-   **now:** pike (too few 10s), lake trout and stripers (top days down a little); **later, with
-   more research or state DNR creel data** (the user plans to request it: catch per hour by month
-   or water temperature, with effort): smallmouth low days, muskie 1★, dormant-winter species.
+   pike fixed and lake trout/stripers toned down (draft6); **later, with more research or state
+   DNR creel data** (the user plans to request it: catch per hour by month or water temperature,
+   with effort): smallmouth low days, muskie 1★, dormant-winter species, lake trout and striper
+   top days, catfish 10s (lost with the night/dawn hand-off, draft7).
 1d. ~~Faster simulation runs~~ (done, §6 item 6b).
 2. **Weather history and outlook** (fronts, streaks, cold snaps, rain, persistent wind,
    forecast confidence): `docs/plans/WEATHER_STORY_PLAN.md`.
