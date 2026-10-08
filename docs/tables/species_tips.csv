@@ -169,16 +169,6 @@ lake-trout,Lake Trout,condition,clarity,,Lake trout lakes are usually clear; in 
 lake-trout,Lake Trout,forage,cisco,(any season),Where ciscoes live they dominate big lake trout diets; suspended cisco schools over deep water hold lakers summer and winter.
 lake-trout,Lake Trout,forage,rainbow_smelt,(any season),Smelt are the main lake trout food in many smelt lakes; in summer they are often the only forage sharing the cold water below the thermocline.
 lake-trout,Lake Trout,forage,alewife,(any season),"In the Great Lakes and Finger Lakes, lake trout feed on alewives along the thermocline and over deep structure."
-burbot,Burbot (Eelpout),forage,cisco,Under ice / spawn,"Fish cisco cutbait, or a glow jig tipped with cisco, on the bottom along rock-to-mud edges near the spawning shoals after dark."
-burbot,Burbot (Eelpout),condition,sun,,"Under ice, snow cover and darkness matter more than clouds; daytime fish stay in the deep basin."
-burbot,Burbot (Eelpout),condition,wind,,Little effect on deep or under-ice fish.
-burbot,Burbot (Eelpout),condition,front,,Little documented effect; deep fish are buffered from weather.
-burbot,Burbot (Eelpout),condition,rain,,Little direct effect.
-burbot,Burbot (Eelpout),condition,night,,"The core bite is sunset to about 2 am, moving from the basin up the break onto flats after dark. On bright moonlit nights over clear ice it can start later."
-burbot,Burbot (Eelpout),condition,lowOxygen,,"Need cold, oxygenated deep water all summer; lakes that lose deep oxygen hold few burbot."
-burbot,Burbot (Eelpout),condition,clarity,,"Hunt by smell, touch and the lateral line: smelly baits (cisco cutbait, minnow heads) and glow jigs work in any clarity."
-burbot,Burbot (Eelpout),forage,cisco,(any season),"Ciscoes are the top burbot food where they occur, and ciscoes raid burbot spawning areas to eat the eggs, so cisco cutbait is a top bait."
-burbot,Burbot (Eelpout),forage,rainbow_smelt,(any season),In smelt lakes (including Lake Superior) smelt are a major burbot food; fish basin edges where smelt suspend.
 channel-catfish,Channel Catfish,forage,gizzard_shad,Winter,"When shad die below about 40°F, channel cats scavenge them in tailraces, around riprap and on downwind banks."
 channel-catfish,Channel Catfish,forage,gizzard_shad,Early fall,Young shad on flats and wind-blown points pull channel cats shallow.
 channel-catfish,Channel Catfish,condition,sun,,In cold water bright sun helps (sun-warmed pockets); in summer it pushes fish to shade and 10–20 ft ledges.
@@ -292,3 +282,13 @@ freshwater-drum,Freshwater Drum (Sheepshead),condition,rain,,"Rising, muddy wate
 freshwater-drum,Freshwater Drum (Sheepshead),condition,night,,Feed heavily at night; bottom baits after dark are productive.
 freshwater-drum,Freshwater Drum (Sheepshead),condition,lowOxygen,,"Moderately tolerant, but in fertile lakes they stay above the oxygen-poor bottom water."
 freshwater-drum,Freshwater Drum (Sheepshead),condition,clarity,,Do well in turbid water; in clear lakes they hold deeper by day.
+burbot,Burbot (Eelpout),forage,cisco,Under ice / spawn,"Fish cisco cutbait, or a glow jig tipped with cisco, on the bottom along rock-to-mud edges near the spawning shoals after dark."
+burbot,Burbot (Eelpout),condition,sun,,"Under ice, snow cover and darkness matter more than clouds; daytime fish stay in the deep basin."
+burbot,Burbot (Eelpout),condition,wind,,Little effect on deep or under-ice fish.
+burbot,Burbot (Eelpout),condition,front,,Little documented effect; deep fish are buffered from weather.
+burbot,Burbot (Eelpout),condition,rain,,Little direct effect.
+burbot,Burbot (Eelpout),condition,night,,"The core bite is sunset to about 2 am, moving from the basin up the break onto flats after dark. On bright moonlit nights over clear ice it can start later."
+burbot,Burbot (Eelpout),condition,lowOxygen,,"Need cold, oxygenated deep water all summer; lakes that lose deep oxygen hold few burbot."
+burbot,Burbot (Eelpout),condition,clarity,,"Hunt by smell, touch and the lateral line: smelly baits (cisco cutbait, minnow heads) and glow jigs work in any clarity."
+burbot,Burbot (Eelpout),forage,cisco,(any season),"Ciscoes are the top burbot food where they occur, and ciscoes raid burbot spawning areas to eat the eggs, so cisco cutbait is a top bait."
+burbot,Burbot (Eelpout),forage,rainbow_smelt,(any season),In smelt lakes (including Lake Superior) smelt are a major burbot food; fish basin edges where smelt suspend.

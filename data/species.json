@@ -550,44 +550,6 @@
       ]
     },
     {
-      "id": "burbot",
-      "name": "Burbot (Eelpout)",
-      "group": "Game fish",
-      "bladder": "closed",
-      "deepWater": true,
-      "notes": "Freshwater cod of cold, deep northern lakes. Lives near the bottom below the thermocline in summer (prefers about 50–58°F), spawns in big groups under the ice in mid to late winter, and feeds mostly from sunset to about 2 am. Winter is the season.",
-      "lunar": { "sensitivity": 0.6, "newMoonWeight": 1.0, "fullMoonWeight": 0.7, "majorWeight": 0.8, "minorWeight": 1.0, "fullMoonNightFeeding": -0.2 },
-      "pressure": { "sensitivity": 0.3 },
-      "wind": { "idealMinMph": 0, "idealMaxMph": 20, "maxMph": 30, "calmPenalty": false },
-      "light": { "lowLightPreference": 0.5, "night": 1.4, "nightNeedsClearWater": false },
-      "waterTempF": { "optimalMin": 50, "optimalMax": 58, "lethalMax": 73 },
-      "oxygen": { "minMgL": 5.0 },
-      "turnover": { "effect": "half" },
-      "conditions": {
-        "sun": "Under ice, snow cover and darkness matter more than clouds; daytime fish stay in the deep basin.",
-        "wind": "Little effect on deep or under-ice fish.",
-        "front": "Little documented effect; deep fish are buffered from weather.",
-        "rain": "Little direct effect.",
-        "night": "The core bite is sunset to about 2 am, moving from the basin up the break onto flats after dark. On bright moonlit nights over clear ice it can start later.",
-        "lowOxygen": "Need cold, oxygenated deep water all summer; lakes that lose deep oxygen hold few burbot.",
-        "clarity": "Hunt by smell, touch and the lateral line: smelly baits (cisco cutbait, minnow heads) and glow jigs work in any clarity."
-      },
-      "forage": {
-        "cisco": "Ciscoes are the top burbot food where they occur, and ciscoes raid burbot spawning areas to eat the eggs, so cisco cutbait is a top bait.",
-        "rainbow_smelt": "In smelt lakes (including Lake Superior) smelt are a major burbot food; fish basin edges where smelt suspend."
-      },
-      "phases": [
-        { "name": "Under ice / spawn", "tempMinF": 32, "tempMaxF": 39, "direction": "any", "activity": 1.25, "night": 1.4, "depthFt": "First ice 10–30 on flats and bars, or 40–60 in the basin by day; spawn on shoals topping out about 8–30 (often in the dark)", "where": "Rock-to-mud transitions, the base of breaks next to the deep basin, gravel and sand shoals and points within about 100 yards of deep water; mud flats on big lakes like Mille Lacs", "when": "Sunset to about 2 am; peak spawning mid-January to February (to March farther north)", "mood": "The best season: big pre-spawn and spawning groups feed between bouts, and non-spawners aggressively guard the spawning grounds", "bigFish": "The largest burbot gather on and near the spawning shoals in mid to late winter.", "notes": "Burbot have a closed swim bladder; fish pulled up from deeper than about 30 ft often can't get back down, so plan to keep deep fish.", "forage": { "cisco": "Fish cisco cutbait, or a glow jig tipped with cisco, on the bottom along rock-to-mud edges near the spawning shoals after dark." } },
-        { "name": "Ice-out / spring", "tempMinF": 39, "tempMaxF": 50, "direction": "warming", "activity": 1.05, "depthFt": "5–25 at night; deeper by day", "where": "Rocky shorelines, river mouths and shallow flats near deep water; tributaries and harbors on big lakes", "when": "Night", "mood": "Post-spawn feeding; often caught by night walleye anglers in spring" },
-        { "name": "Late spring", "tempMinF": 50, "tempMaxF": 60, "direction": "warming", "activity": 0.8, "depthFt": "20–50, moving deeper", "where": "Steep breaks and reef bases dropping into the basin", "when": "Night", "mood": "Leaving the shallows as the surface warms past the mid-50s" },
-        { "name": "Summer (deep)", "tempMinF": 60, "tempMaxF": 90, "direction": "any", "activity": 0.6, "night": 1.3, "depthFt": "Below the thermocline, on the bottom (often 40–100+)", "where": "Deep basin edges, deep reefs, rocky deep structure; on bottom by day, moving shallower along the bottom at night", "when": "Night", "mood": "Rarely targeted; cold-water bottom dwellers", "thermocline": { "aboveFt": 0, "belowFt": 20 } },
-        { "name": "Early fall", "tempMinF": 55, "tempMaxF": 65, "direction": "cooling", "activity": 0.85, "depthFt": "30–60", "where": "Deep breaks and basin edges", "when": "Night", "mood": "Stirring as the surface cools" },
-        { "name": "Fall turnover", "turnover": true, "activity": 1.0, "depthFt": "20–60, spreading out", "where": "Breaks and basin edges; free to roam as cold, oxygenated water mixes down", "when": "Night", "mood": "Becoming more active and moving shallower" },
-        { "name": "Late fall / first ice", "tempMinF": 45, "tempMaxF": 55, "direction": "cooling", "activity": 1.05, "night": 1.45, "depthFt": "15–40", "where": "Shallow flats and bars next to deep water, rock-to-mud edges, the base of main-lake breaks", "when": "Dusk into dark", "mood": "Feeding up ahead of the winter spawn; first-ice bite on flats and bars can be strong" },
-        { "name": "Pre-spawn staging", "tempMinF": 39, "tempMaxF": 45, "direction": "cooling", "activity": 1.2, "night": 1.45, "depthFt": "15–40", "where": "Shallow flats and bars next to deep water, rock-to-mud edges, the base of main-lake breaks", "when": "Dusk into dark", "mood": "Gathering before the midwinter spawn; moving below about 41°F" }
-      ]
-    },
-    {
       "id": "channel-catfish",
       "name": "Channel Catfish",
       "group": "Game fish",
@@ -1058,6 +1020,44 @@
         { "name": "Early fall", "tempMinF": 60, "tempMaxF": 74, "direction": "cooling", "activity": 1.05, "depthFt": "8–25", "where": "Rock and current breaks, flats with young shad and crayfish", "when": "Day and night", "mood": "Still feeding well" },
         { "name": "Fall turnover", "turnover": true, "activity": 1.0, "night": 1.05, "depthFt": "Scattered", "where": "Bottom structure; river fish are unaffected", "when": "Afternoon", "mood": "Lake fish scatter for 1–2 weeks" },
         { "name": "Late fall", "tempMinF": 42, "tempMaxF": 60, "direction": "cooling", "activity": 0.8, "night": 0.9, "depthFt": "20–40", "where": "Moving to deep holes and basins", "when": "Midday to afternoon", "mood": "Schooling up and slowing down" }
+      ]
+    },
+    {
+      "id": "burbot",
+      "name": "Burbot (Eelpout)",
+      "group": "Rough fish",
+      "bladder": "closed",
+      "deepWater": true,
+      "notes": "Freshwater cod of cold, deep northern lakes. Lives near the bottom below the thermocline in summer (prefers about 50–58°F), spawns in big groups under the ice in mid to late winter, and feeds mostly from sunset to about 2 am. Winter is the season.",
+      "lunar": { "sensitivity": 0.6, "newMoonWeight": 1.0, "fullMoonWeight": 0.7, "majorWeight": 0.8, "minorWeight": 1.0, "fullMoonNightFeeding": -0.2 },
+      "pressure": { "sensitivity": 0.3 },
+      "wind": { "idealMinMph": 0, "idealMaxMph": 20, "maxMph": 30, "calmPenalty": false },
+      "light": { "lowLightPreference": 0.5, "night": 1.4, "nightNeedsClearWater": false },
+      "waterTempF": { "optimalMin": 50, "optimalMax": 58, "lethalMax": 73 },
+      "oxygen": { "minMgL": 5.0 },
+      "turnover": { "effect": "half" },
+      "conditions": {
+        "sun": "Under ice, snow cover and darkness matter more than clouds; daytime fish stay in the deep basin.",
+        "wind": "Little effect on deep or under-ice fish.",
+        "front": "Little documented effect; deep fish are buffered from weather.",
+        "rain": "Little direct effect.",
+        "night": "The core bite is sunset to about 2 am, moving from the basin up the break onto flats after dark. On bright moonlit nights over clear ice it can start later.",
+        "lowOxygen": "Need cold, oxygenated deep water all summer; lakes that lose deep oxygen hold few burbot.",
+        "clarity": "Hunt by smell, touch and the lateral line: smelly baits (cisco cutbait, minnow heads) and glow jigs work in any clarity."
+      },
+      "forage": {
+        "cisco": "Ciscoes are the top burbot food where they occur, and ciscoes raid burbot spawning areas to eat the eggs, so cisco cutbait is a top bait.",
+        "rainbow_smelt": "In smelt lakes (including Lake Superior) smelt are a major burbot food; fish basin edges where smelt suspend."
+      },
+      "phases": [
+        { "name": "Under ice / spawn", "tempMinF": 32, "tempMaxF": 39, "direction": "any", "activity": 1.25, "night": 1.4, "depthFt": "First ice 10–30 on flats and bars, or 40–60 in the basin by day; spawn on shoals topping out about 8–30 (often in the dark)", "where": "Rock-to-mud transitions, the base of breaks next to the deep basin, gravel and sand shoals and points within about 100 yards of deep water; mud flats on big lakes like Mille Lacs", "when": "Sunset to about 2 am; peak spawning mid-January to February (to March farther north)", "mood": "The best season: big pre-spawn and spawning groups feed between bouts, and non-spawners aggressively guard the spawning grounds", "bigFish": "The largest burbot gather on and near the spawning shoals in mid to late winter.", "notes": "Burbot have a closed swim bladder; fish pulled up from deeper than about 30 ft often can't get back down, so plan to keep deep fish.", "forage": { "cisco": "Fish cisco cutbait, or a glow jig tipped with cisco, on the bottom along rock-to-mud edges near the spawning shoals after dark." } },
+        { "name": "Ice-out / spring", "tempMinF": 39, "tempMaxF": 50, "direction": "warming", "activity": 1.05, "depthFt": "5–25 at night; deeper by day", "where": "Rocky shorelines, river mouths and shallow flats near deep water; tributaries and harbors on big lakes", "when": "Night", "mood": "Post-spawn feeding; often caught by night walleye anglers in spring" },
+        { "name": "Late spring", "tempMinF": 50, "tempMaxF": 60, "direction": "warming", "activity": 0.8, "depthFt": "20–50, moving deeper", "where": "Steep breaks and reef bases dropping into the basin", "when": "Night", "mood": "Leaving the shallows as the surface warms past the mid-50s" },
+        { "name": "Summer (deep)", "tempMinF": 60, "tempMaxF": 90, "direction": "any", "activity": 0.6, "night": 1.3, "depthFt": "Below the thermocline, on the bottom (often 40–100+)", "where": "Deep basin edges, deep reefs, rocky deep structure; on bottom by day, moving shallower along the bottom at night", "when": "Night", "mood": "Rarely targeted; cold-water bottom dwellers", "thermocline": { "aboveFt": 0, "belowFt": 20 } },
+        { "name": "Early fall", "tempMinF": 55, "tempMaxF": 65, "direction": "cooling", "activity": 0.85, "depthFt": "30–60", "where": "Deep breaks and basin edges", "when": "Night", "mood": "Stirring as the surface cools" },
+        { "name": "Fall turnover", "turnover": true, "activity": 1.0, "depthFt": "20–60, spreading out", "where": "Breaks and basin edges; free to roam as cold, oxygenated water mixes down", "when": "Night", "mood": "Becoming more active and moving shallower" },
+        { "name": "Late fall / first ice", "tempMinF": 45, "tempMaxF": 55, "direction": "cooling", "activity": 1.05, "night": 1.45, "depthFt": "15–40", "where": "Shallow flats and bars next to deep water, rock-to-mud edges, the base of main-lake breaks", "when": "Dusk into dark", "mood": "Feeding up ahead of the winter spawn; first-ice bite on flats and bars can be strong" },
+        { "name": "Pre-spawn staging", "tempMinF": 39, "tempMaxF": 45, "direction": "cooling", "activity": 1.2, "night": 1.45, "depthFt": "15–40", "where": "Shallow flats and bars next to deep water, rock-to-mud edges, the base of main-lake breaks", "when": "Dusk into dark", "mood": "Gathering before the midwinter spawn; moving below about 41°F" }
       ]
     }
   ]
