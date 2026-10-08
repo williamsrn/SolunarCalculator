@@ -408,6 +408,14 @@ simulation over many lakes. Everything: `docs/plans/RATING_CALIBRATION_SIM.md`; 
    days at the lake and around it means running inflows (a catfish trigger; muddy water slows
    sight feeders). Notes, approach and research questions: `docs/plans/RAIN_INFLOW.md`.
    Research first, then build.
+2c. **Add gar to the species list** (the user, 2026-10-07): the gar family as separate
+   species where they differ: longnose, shortnose, spotted, alligator and Florida gar (check
+   which ones the lake fish surveys in `data/fish/` record, and their app ids). Research first
+   (a brief per `docs/plans/RESEARCH_METHODS.md`, like `research-new-species.md`): ranges,
+   seasonal phases and water temperatures, spawn timing, day/night and low-light behavior,
+   moon, pressure, wind, oxygen (gar gulp air, so low oxygen barely limits them), where to
+   look, and bowfishing vs. rod-and-reel notes. Then add them to `data/species.json` (group:
+   Rough fish, after burbot) and run the simulation.
 3. ~~**All lakes**~~ (done in v1.12; `docs/plans/ALL_LAKES_BUILD.md`). Open choices:
    unnamed lakes ≥ 10 acres (`--include all10`). Decided: keep tailings/waste ponds; no
    Git LFS (repo ~35 MB; GitHub recommends under 1 GB, and Pages can't serve LFS files).
