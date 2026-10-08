@@ -118,19 +118,14 @@ const Trip = (() => {
     }
 
     /**
-     * Evaluates a single calendar day with full Solunar, lake layers, species seasonal phase, and weather rating.
-     * Shared by both the main page updateRating() and the Trip Planner.
+     * One planner day: its sun and moon, its weather (the forecast, the angler's override, or
+     * none on an outlook day) and water temp (its own, else the setup bar's), rated by the main
+     * page's rating (app.js rateDay, passed to init) so a day rates the same in both places.
      */
     function evaluateDay(params) {
-        const {
-            lat, lon, tz, dateStr, species,
-            baseWaterTempF, weather, weatherSource,
-            lake, spot, trophic, measuredDo,
-            maxDepthFt, turnoverOverrideF, thermoclineOverrideFt,
-            profile, clarityFt, elevationM,
-        } = params;
+        const { lat, lon, tz, dateStr, species, baseWaterTempF, weather, weatherSource } = params;
 
-        if (lat == null || lon == null || !dateStr || !species) return null;
+        if (lat == null || lon == null || !dateStr || !species || !rateDayCallback) return null;
 
         // Check for date-specific water temperature override
         const overrideTempF = loadWaterOverride(lat, lon, dateStr);
@@ -156,63 +151,9 @@ const Trip = (() => {
             dayWeather = weather;
         }
 
-        const loggedThermocline = spot ? Spots.latestReading(spot, dateStr, 10, r => Number.isFinite(r.thermoclineFt)) : null;
-        const loggedTurnover = spot && spot.turnoverTempF ? spot.turnoverTempF : null;
-
-        const layers = Turnover.assess({
-            lat,
-            date: day.noon,
-            surfaceF,
-            trend: spot ? Spots.trend(spot, dateStr) : null,
-            maxDepthFt,
-            areaHa: lake ? lake.areaHa : null,
-            lengthM: lake ? lake.lengthM : null,
-            trophic: trophic || 'mesotrophic',
-            turnoverOverrideF: turnoverOverrideF != null ? turnoverOverrideF : loggedTurnover,
-            thermoclineOverrideFt: thermoclineOverrideFt != null ? thermoclineOverrideFt : (loggedThermocline ? loggedThermocline.thermoclineFt : null),
-            profileSummary: profile && profile.summary ? profile.summary : null,
-        });
-
-        const effectiveSurfaceF = surfaceF != null ? surfaceF : (layers && layers.surfaceF != null ? layers.surfaceF : null);
-        const season = layers ? layers.season : Turnover.seasonFromDate(day.noon, lat);
-        const seasonPhase = Species.phaseFor(
-            species,
-            effectiveSurfaceF,
-            season,
-            !!layers && layers.phase === 'turnover',
-            null,
-            { date: day.noon, lat }
-        );
-        const turnover = layers ? Turnover.factor(layers, species, trophic || 'mesotrophic') : null;
-
-        let oxygen = null;
-        if (Number.isFinite(measuredDo) && measuredDo >= 0) {
-            oxygen = { measured: measuredDo };
-        } else if (effectiveSurfaceF != null && trophic) {
-            oxygen = { estimate: Lake.estimateOxygen(effectiveSurfaceF, elevationM || 0, trophic) };
-        }
-
-        const input = {
-            species,
-            solunar,
-            day,
-            tz,
-            weather: dayWeather,
-            waterTempF: effectiveSurfaceF,
-            oxygen,
-            seasonPhase,
-            turnover,
-            sunAltitude: d => Solunar.sunHeight(lat, lon, d),
-            moonLight: d => Solunar.moonLight(lat, lon, d),
-            clarityFt: clarityFt || 6,
-            coolRefuge: Turnover.coolRefuge(layers, trophic || 'mesotrophic'),
-            lakeAreaHa: lake ? lake.areaHa : null,
-        };
-
-        let rating, hourly;
+        let rated;
         try {
-            rating = Scoring.scoreDay(input);
-            hourly = Scoring.scoreHours(input);
+            rated = rateDayCallback(dateStr, { day, solunar, weather: dayWeather, waterF: surfaceF });
         } catch (e) {
             console.error('Error scoring day ' + dateStr, e);
             return null;
@@ -222,15 +163,14 @@ const Trip = (() => {
             dateStr,
             day,
             solunar,
-            layers,
-            surfaceF: effectiveSurfaceF,
+            layers: rated.layers,
+            surfaceF: rated.surfaceF,
             hasWaterOverride,
             hasWeatherOverride,
-            season,
-            seasonPhase,
-            turnover,
-            rating,
-            hourly,
+            season: rated.season,
+            seasonPhase: rated.seasonPhase,
+            rating: rated.rating,
+            hourly: rated.hourly,
             dayWeather,
         };
     }
@@ -309,12 +249,14 @@ const Trip = (() => {
     };
 
     let dom = {};
+    let rateDayCallback = null;
     let onViewDayCallback = null;
     let onSyncSetupCallback = null;
     let onLoadTripCallback = null;
 
     function init(elements, callbacks) {
         dom = elements;
+        rateDayCallback = callbacks.rateDay;
         onViewDayCallback = callbacks.onViewDay;
         onSyncSetupCallback = callbacks.onSyncSetup;
         onLoadTripCallback = callbacks.onLoadTrip;
@@ -861,35 +803,35 @@ const Trip = (() => {
         // Water temp text
         const tempText = surfaceF != null ? `Water ~${Math.round(surfaceF)}°F` : 'Water: entering temp adds seasonal depth';
 
-        // Best bite window
-        let bestWindowStr = 'No distinct peak';
+        // Best bite: the day's best stretch of hours (as in "Bite by hour"; scoreHours().best
+        // lists up to 3 stretches { start, end, peak } in time order) and the best time
+        let bestWindowStr = 'No standout hours';
         let subPeriodsStr = '';
-        if (hourly && hourly.best && hourly.best.length) {
-            const topHour = hourly.best[0];
-            const startTime = new Date(topHour.time);
-            const endTime = new Date(startTime.getTime() + 2 * 60 * 60 * 1000);
-            bestWindowStr = `${formatTime(startTime, state.tz)} – ${formatTime(endTime, state.tz)}`;
-            
-            // Major/minor context
-            const alignedMajor = Object.values(solunar.periods).find(p => p.major && p.window);
-            if (alignedMajor && Math.abs(alignedMajor.window.center - startTime) < 90 * 60 * 1000) {
-                subPeriodsStr = `${alignedMajor.name} transit`;
-            }
+        const stretches = hourly && hourly.best ? hourly.best : [];
+        if (stretches.length) {
+            const top = stretches.reduce((a, b) => (b.peak > a.peak ? b : a));
+            bestWindowStr = `${formatTime(top.start, state.tz)} – ${formatTime(top.end, state.tz)}`;
         }
+        const bestTime = rating.best && !rating.best.vetoed ? rating.best : null;
+        if (bestTime) subPeriodsStr = `best time: ${bestTime.name} ${formatTime(bestTime.center, state.tz)}`;
 
-        // Conditions line
+        // Conditions line: high/low, wind, sky or rain, pressure trend (Weather.summarizeDay
+        // gives high, low, windMax, windDir, cloudAvg, precipTotal)
         let conditionsStr = '';
         if (status === 'outlook' && !hasWeatherOverride) {
-            conditionsStr = 'Outlook: Astronomical model (no forecast beyond 15 days)';
+            conditionsStr = 'Outlook: no forecast yet (moon, sun and season only)';
         } else if (data.dayWeather) {
             const summary = Weather.summarizeDay(data.dayWeather, data.day);
             if (summary) {
-                const sky = summary.rainDesc || summary.cloudDesc || 'Partly cloudy';
-                const wind = summary.windSpeed != null ? `💨 ${Math.round(summary.windSpeed)} mph ${summary.windDir || ''}` : '';
-                const temps = summary.tempMin != null ? `${Math.round(summary.tempMax)}° / ${Math.round(summary.tempMin)}°` : '';
-                conditionsStr = `${temps} · ${wind} · ${sky}`;
+                const parts = [];
+                if (summary.high != null && summary.low != null) parts.push(`${Math.round(summary.high)}°/${Math.round(summary.low)}°`);
+                if (summary.windMax != null) parts.push(`${summary.windDir ? `${summary.windDir} ` : ''}${Math.round(summary.windMax)} mph`);
+                parts.push(skyText(summary));
+                const trend = Weather.pressureTrend(data.dayWeather, data.day.noon);
+                if (trend) parts.push(`${trend.arrow} ${trend.label.toLowerCase()}`);
+                conditionsStr = parts.filter(Boolean).join(' · ');
             } else {
-                conditionsStr = 'Forecast available';
+                conditionsStr = 'No weather for this day';
             }
         } else {
             conditionsStr = 'No forecast data';
@@ -1006,6 +948,14 @@ const Trip = (() => {
         `;
 
         return article;
+    }
+
+    // Rain if there's a real amount, else the sky (same cloud bands as the Weather tab)
+    function skyText(summary) {
+        if (summary.precipTotal >= 0.1) return `Rain ${summary.precipTotal.toFixed(2)} in`;
+        const c = summary.cloudAvg;
+        if (c == null) return '';
+        return c < 20 ? 'Clear' : c < 50 ? 'Partly cloudy' : c < 80 ? 'Mostly cloudy' : 'Overcast';
     }
 
     function formatTime(d, tz) {

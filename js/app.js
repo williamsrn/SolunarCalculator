@@ -650,22 +650,27 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Surface temperature: typed in, else a trip planner override, else a reading logged for this spot within a couple of days
-    function currentSurfaceTemp() {
+    function currentSurfaceTemp(date = inputDate.value) {
         const typed = fieldNum(inputWaterTemp);
         if (Number.isFinite(typed)) return { value: typed, source: 'entered' };
         if (typeof Trip !== 'undefined' && Trip.loadWaterOverride && state.lat != null) {
-            const override = Trip.loadWaterOverride(state.lat, state.lon, inputDate.value);
+            const override = Trip.loadWaterOverride(state.lat, state.lon, date);
             if (override != null) return { value: override, source: 'planner' };
         }
-        const logged = Spots.latestReading(savedSpot(), inputDate.value, LOG_TEMP_DAYS, r => Number.isFinite(r.surfaceF));
+        return loggedSurfaceTemp(date);
+    }
+
+    // A surface temperature logged for this spot within a couple of days of the date
+    function loggedSurfaceTemp(date) {
+        const logged = Spots.latestReading(savedSpot(), date, LOG_TEMP_DAYS, r => Number.isFinite(r.surfaceF));
         return logged ? { value: logged.surfaceF, source: 'log', date: logged.date } : null;
     }
 
     // Temperatures at depth: the rows being entered, else the spot's latest logged reading
-    function currentProfile() {
+    function currentProfile(date = inputDate.value) {
         const rows = readProfileRows();
         if (rows.length >= 2) return { summary: Turnover.profileSummary(rows), source: 'entered' };
-        const logged = Spots.latestReading(savedSpot(), inputDate.value, LOG_PROFILE_DAYS, r => (r.profile || []).length >= 2);
+        const logged = Spots.latestReading(savedSpot(), date, LOG_PROFILE_DAYS, r => (r.profile || []).length >= 2);
         return logged ? { summary: Turnover.profileSummary(logged.profile), source: 'log', date: logged.date } : null;
     }
 
@@ -675,28 +680,30 @@ document.addEventListener('DOMContentLoaded', () => {
         return lake && lake.elevationM != null ? lake.elevationM : null;
     }
 
-    function oxygenInput() {
+    // temp: the surface temperature to estimate from ({ value } or null)
+    function oxygenInput(temp = currentSurfaceTemp()) {
         const measured = fieldNum(inputMeasuredDo);
         if (Number.isFinite(measured) && measured >= 0) return { measured };
-        const temp = currentSurfaceTemp();
         const trophic = effectiveTrophic();
         if (!temp || !trophic) return null;
         return { estimate: Lake.estimateOxygen(temp.value, lakeElevationM() || 0, trophic) };
     }
 
-    // ownTurnover false: what the model estimates without the angler's turnover temperature
-    function assessLayers(ownTurnover = true) {
-        if (state.lat === null || !state.day) return null;
+    // ownTurnover false: what the model estimates without the angler's turnover temperature.
+    // date / noon / temp: the day to assess (the page's date unless given) and its surface temp.
+    function assessLayers(ownTurnover = true, {
+        date = inputDate.value, noon = state.day ? state.day.noon : null, temp = currentSurfaceTemp(date),
+    } = {}) {
+        if (state.lat === null || !noon) return null;
         const lake = state.lagos && state.lagos.lake;
         const depth = maxDepthFt();
-        const temp = currentSurfaceTemp();
-        const profile = currentProfile();
-        const loggedThermocline = Spots.latestReading(savedSpot(), inputDate.value, LOG_PROFILE_DAYS, r => Number.isFinite(r.thermoclineFt));
+        const profile = currentProfile(date);
+        const loggedThermocline = Spots.latestReading(savedSpot(), date, LOG_PROFILE_DAYS, r => Number.isFinite(r.thermoclineFt));
         return Turnover.assess({
             lat: state.lat,
-            date: state.day.noon,
+            date: noon,
             surfaceF: temp ? temp.value : null,
-            trend: Spots.trend(savedSpot(), inputDate.value),
+            trend: Spots.trend(savedSpot(), date),
             maxDepthFt: depth ? depth.ft : null,
             areaHa: lake ? lake.areaHa : null,
             lengthM: lake ? lake.lengthM : null,
@@ -707,49 +714,54 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    function updateRating() {
-        if (!state.solunar) return;
+    // One day's rating for this lake, species and the angler's readings. The main page rates its
+    // date with it and the Trip Planner every day of its range (Trip.init's rateDay), so the two
+    // rate a day the same way. temp: the day's surface temperature ({ value, source }) or null
+    // (the layers model then estimates one). Throws if scoring fails.
+    function rateDay({ date, day, solunar, weather, temp }) {
         const species = currentSpecies();
-        const temp = currentSurfaceTemp();
-        const layers = assessLayers();
-        state.layers = layers;
-        renderLayers(layers);
-        renderLogNotes(layers);
-
+        const trophic = effectiveTrophic();
+        const layers = assessLayers(true, { date, noon: day.noon, temp });
         const surfaceF = temp ? temp.value : layers && layers.surfaceF != null ? layers.surfaceF : null;
-        const season = layers ? layers.season : Turnover.seasonFromDate(state.day.noon, state.lat);
+        const season = layers ? layers.season : Turnover.seasonFromDate(day.noon, state.lat);
         const seasonPhase = Species.phaseFor(species, surfaceF, season, !!layers && layers.phase === 'turnover', null,
-            { date: state.day.noon, lat: state.lat });
-        const turnover = layers ? Turnover.factor(layers, species, effectiveTrophic()) : null;
+            { date: day.noon, lat: state.lat });
         const input = {
             species,
-            solunar: state.solunar,
-            day: state.day,
+            solunar,
+            day,
             tz: state.tz,
-            weather: state.weather,
+            weather,
             waterTempF: surfaceF,
-            oxygen: oxygenInput(),
+            oxygen: oxygenInput(temp),
             seasonPhase,
-            turnover,
-            sunAltitude: date => Solunar.sunHeight(state.lat, state.lon, date),
-            moonLight: date => Solunar.moonLight(state.lat, state.lon, date),
+            turnover: layers ? Turnover.factor(layers, species, trophic) : null,
+            sunAltitude: d => Solunar.sunHeight(state.lat, state.lon, d),
+            moonLight: d => Solunar.moonLight(state.lat, state.lon, d),
             clarityFt: lakeClarityFt(),
-            coolRefuge: Turnover.coolRefuge(layers, effectiveTrophic()),
+            coolRefuge: Turnover.coolRefuge(layers, trophic),
             lakeAreaHa: state.lagos && state.lagos.lake ? state.lagos.lake.areaHa : null,
         };
-        let rating, hourly;
+        return { species, layers, surfaceF, season, seasonPhase, rating: Scoring.scoreDay(input), hourly: Scoring.scoreHours(input) };
+    }
+
+    function updateRating() {
+        if (!state.solunar) return;
+        let day;
         try {
-            rating = Scoring.scoreDay(input);
-            hourly = Scoring.scoreHours(input);
+            day = rateDay({ date: inputDate.value, day: state.day, solunar: state.solunar, weather: state.weather, temp: currentSurfaceTemp() });
         } catch (e) {
             console.error(e);
             showError('Failed to calculate the rating. Check console for details.');
             return;
         }
-        state.rating = rating;
-        renderRating(rating, species);
-        renderBiteChart(hourly);
-        renderWhereToLook(species, seasonPhase, surfaceF, season, layers, rating);
+        state.layers = day.layers;
+        renderLayers(day.layers);
+        renderLogNotes(day.layers);
+        state.rating = day.rating;
+        renderRating(day.rating, day.species);
+        renderBiteChart(day.hourly);
+        renderWhereToLook(day.species, day.seasonPhase, day.surfaceF, day.season, day.layers, day.rating);
         renderFish(); // the target species leads the fish list
         scheduleTripSync();
     }
@@ -2228,6 +2240,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 maxDepthFt: depth ? depth.ft : null,
                 measuredDo: fieldNum(inputMeasuredDo),
                 elevationM: lakeElevationM(),
+                // The rest of what rateDay uses, so changing a reading re-rates the planner
+                readings: JSON.stringify({
+                    turnover: fieldNum(inputTurnoverTemp), thermocline: fieldNum(inputThermocline),
+                    profile: readProfileRows(), clarity: lakeClarityFt(),
+                }),
             });
         }
     }
@@ -2255,6 +2272,12 @@ document.addEventListener('DOMContentLoaded', () => {
             status: $('trip-status'),
             list: $('trip-day-list'),
         }, {
+            // Each planner day is rated by the page's own rating; waterF: the day's planner temp or
+            // the setup bar's, else a reading logged near that date
+            rateDay: (dateStr, { day, solunar, weather, waterF }) => rateDay({
+                date: dateStr, day, solunar, weather,
+                temp: waterF != null ? { value: waterF, source: 'planner' } : loggedSurfaceTemp(dateStr),
+            }),
             onViewDay: (dateStr) => {
                 inputDate.value = dateStr;
                 state.dateTouched = true;
