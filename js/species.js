@@ -78,6 +78,9 @@ const Species = (() => {
             if (!TURNOVER_EFFECTS.includes(p.turnover.effect)) {
                 problems.push(`${label}: turnover.effect must be one of ${TURNOVER_EFFECTS.join(', ')}`);
             }
+            if (p.ratingStretch != null && (typeof p.ratingStretch !== 'number' || p.ratingStretch < 0.8 || p.ratingStretch > 1.3)) {
+                problems.push(`${label}: ratingStretch must be a number from 0.8 to 1.3`);
+            }
             (p.phases || []).forEach((ph, j) => {
                 const at = `${label}: phase ${j + 1}${ph.name ? ` (${ph.name})` : ''}`;
                 if (!ph.name) problems.push(`${at}: missing "name"`);

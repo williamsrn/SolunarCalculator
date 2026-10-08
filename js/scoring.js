@@ -83,6 +83,7 @@ const Scoring = (() => {
     // twilight; by its end the sky is darker than a quarter moon. Scales the night factor
     // and moonlight; the night factor also hands off with the dawn/dusk timing credit.
     const DARKNESS_BY_SUN_ALT = [[-18, 1], [-12, 0.5], [-6, 0.05], [0, 0]];
+    const STRETCH_FROM = 7;         // raw: species.ratingStretch spreads the scale above this (a "good" day)
     const NIGHT_PRIME_FULL = 0.5;   // night value 1 + this: the night bite counts as much as dusk
     const NIGHT_FALLBACK_MIN = 45;  // without sun heights: dark this long after sunset / before sunrise
     const TEMP_OPTIMAL = 1.1, TEMP_AT_LETHAL = 0.4, TEMP_COLD_FLOOR = 0.5, TEMP_COLD_SPAN_F = 25;
@@ -111,7 +112,11 @@ const Scoring = (() => {
     }
 
     // Solunar score × conditions -> the 1-10 score along CURVE_KNOTS
-    function finalScore(raw) {
+    // stretch (species.ratingStretch, default 1): spreads raw values above STRETCH_FROM, so a
+    // species that responds weakly to the weather the app models can still reach a 10 on its
+    // best days; days below STRETCH_FROM are unchanged
+    function finalScore(raw, stretch = 1) {
+        if (stretch !== 1 && raw > STRETCH_FROM) raw = STRETCH_FROM + (raw - STRETCH_FROM) * stretch;
         const k = CURVE_KNOTS;
         if (raw <= k[0][0]) return 1;
         for (let i = 1; i < k.length; i++) {
@@ -470,7 +475,7 @@ const Scoring = (() => {
         const w = ctx.shares;
         const solunar = 1 + 9 * (w.twilight * parts.twilight + w.period * parts.period + w.phase * parts.phase);
         const { factors, env, vetoed } = conditionsAt(ctx, time);
-        const score = vetoed ? 0 : finalScore(solunar * env);
+        const score = vetoed ? 0 : finalScore(solunar * env, ctx.species.ratingStretch ?? 1);
         return { twilight, period, parts, solunar, factors, env, vetoed, score };
     }
 

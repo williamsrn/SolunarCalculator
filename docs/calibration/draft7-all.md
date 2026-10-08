@@ -1,4 +1,4 @@
-# Calibration runs: draft6-all to draft9-all
+# Calibration runs: draft6-all to draft11-all
 
 - **Run:** 2026-10-07, in the main chat, with the faster simulation (7 min first run, 3 min cached).
   Lakes: `tools/rating_sim_lakes_all.json` (178). Years 2022-2024. With dumps; fit check ok (0.06
@@ -105,3 +105,13 @@ buffalo                2   0.0   1.3   5.2  18.0  24.5   9.7  20.7   0.0    20
   Top bands unchanged (the best days are still minors at dusk).
 - Flathead 8-9 days 4.4 → 7.7. Channel catfish unchanged: nights reach about 8; at dusk their
   conditions top out around ×1.12 (a 10 needs about ×1.2).
+
+## draft10-all and draft11-all (catfish)
+
+- **draft10:** pressure sensitivity 0.4 for channel, blue and flathead catfish. Blue in target
+  (1.7 / 5.0 / 10.6 / 22.2, lows unchanged); channel 0.4 / 2.7 / 8.9 / 18.3 with more low days
+  (1★ 10.5 → 11.7); flathead 1★ 21.9 → 28.4.
+- **draft11:** blue kept at 0.4; channel and flathead back to 0.15; channel `ratingStretch` 1.06
+  (fitted on the draft9 dump: 1.04 0.1/4.1, 1.06 0.2/4.8, 1.08 0.4/6.2, 1.10 0.6/7.2, 1.12 0.8/8.2
+  for 10 / 9.5-9.9). Channel 0.2 / 4.8 / 11.4 / 19.7, lows unchanged. Fit check ok (0.04).
+  Distance from targets 0.185.

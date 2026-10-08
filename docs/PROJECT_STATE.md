@@ -312,10 +312,18 @@ simulation over many lakes. Everything: `docs/plans/RATING_CALIBRATION_SIM.md`; 
        (muskie 1★ 13.9 → 12.2, flathead 1★ 28 → 22). Channel catfish still have no 10s: their
        nights now reach about 8, and at dusk their conditions top out around ×1.12 (pressure
        sensitivity 0.15, little else responds) where a 10 needs about ×1.2. Ideas for later:
-       rain/rising water as a catfish trigger (not modeled), creel data.
+       rain/rising water as a catfish trigger (`docs/plans/RAIN_INFLOW.md`), creel data.
+     - **Catfish (draft10-draft11):** pressure sensitivity 0.4 tried for channel, blue and
+       flathead (the research: pre-front falling barometer is a classic catfish window,
+       post-front tough). Kept for blue (now 1.7 / 5.0 / 10.6 / 22.2, lows unchanged); back to
+       0.15 for channel and flathead (more low days, few more 10s). New species field
+       `ratingStretch` (spreads raw above 7, lower days unchanged; the user didn't want low
+       days lowered): channel catfish 1.06 → 0.2 / 4.8 / 11.4 / 19.7. Its best days are many
+       similar dusks, so more stretch fills 9.5-9.9 long before 10s (1.12: 0.8 / 8.2). Flathead
+       left (7 lakes; dormant winter). Distance from targets 0.185.
      - **Runs:** `draft6-all` (pike, trout/striper, first night fade), `draft7-all` (night ramp),
-       `draft8-all` (night in the timing, majors), `draft9-all` (nightNeedsClearWater): distance
-       from targets 0.223 → 0.195, no refit needed (`docs/calibration/draft7-all.md`). Full run
+       `draft8-all` (night in the timing, majors), `draft9-all` (nightNeedsClearWater), `draft11-all` (catfish): distance
+       from targets 0.223 → 0.185, no refit needed (`docs/calibration/draft7-all.md`). Full run
        ~3 min with the cache.
   2. (Done in draft5: the "optional" items.)
   3. **Muskie fall research done** (`reference_only/research/research-muskie-fall.md`, parts in
@@ -396,6 +404,10 @@ simulation over many lakes. Everything: `docs/plans/RATING_CALIBRATION_SIM.md`; 
 1d. ~~Faster simulation runs~~ (done, §6 item 6b).
 2. **Weather history and outlook** (fronts, streaks, cold snaps, rain, persistent wind,
    forecast confidence): `docs/plans/WEATHER_STORY_PLAN.md`.
+2b. **Rain, rising water and inflows** (the user's idea, 2026-10-07): rain over the past few
+   days at the lake and around it means running inflows (a catfish trigger; muddy water slows
+   sight feeders). Notes, approach and research questions: `docs/plans/RAIN_INFLOW.md`.
+   Research first, then build.
 3. ~~**All lakes**~~ (done in v1.12; `docs/plans/ALL_LAKES_BUILD.md`). Open choices:
    unnamed lakes ≥ 10 acres (`--include all10`). Decided: keep tailings/waste ponds; no
    Git LFS (repo ~35 MB; GitHub recommends under 1 GB, and Pages can't serve LFS files).

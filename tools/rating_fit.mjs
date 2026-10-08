@@ -28,6 +28,14 @@ const BANDS = [['d10', s => s >= 9.95], ['d95', s => s >= 9.5 && s < 9.95], ['d9
 const PERFECT_TIMING = 10, PERFECT_SCORE = 7.75; // the user's anchor: perfect timing, ordinary weather
 const BEST_SEASON_ACTIVITY = 1.25, BEST_SEASON_TARGET = 8.4; // ...with the best season too: about 8.4
 
+// species.ratingStretch from data/species.json; a settings file can override it with
+// { "stretch": { "<species id>": k } }
+const STRETCH_FROM = 7;
+const speciesJson = JSON.parse(readFileSync(join(ROOT, 'data', 'species.json'), 'utf8'));
+const SPECIES_STRETCH = Object.fromEntries((Array.isArray(speciesJson) ? speciesJson : speciesJson.species || Object.values(speciesJson))
+    .filter(x => x && x.id && x.ratingStretch != null).map(x => [x.id, x.ratingStretch]));
+const stretchOf = (cfg, id) => (cfg.stretch && cfg.stretch[id] != null ? cfg.stretch[id] : SPECIES_STRETCH[id] ?? 1);
+
 // The settings in js/scoring.js today (update with the code)
 const CODE = {
     shares: { twilight: 0.40, period: 0.25, phase: 0.35 },
@@ -115,7 +123,8 @@ function env(c, cfg, species, phase) {
     return Math.min(Math.max(mult, cfg.envMin), cfg.envMax);
 }
 
-function finalScore(raw, c) {
+function finalScore(raw, c, stretch = 1) {
+    if (stretch !== 1 && raw > STRETCH_FROM) raw = STRETCH_FROM + (raw - STRETCH_FROM) * stretch; // as js/scoring.js
     if (c.knots) { // piecewise linear through [raw, score] points; identity below the first
         const k = c.knots;
         if (raw <= k[0][0]) return 1;
@@ -138,7 +147,7 @@ function evaluate(cfg) {
             let score = d.cands.length ? -1 : 1;
             for (const c of d.cands) {
                 const timing = timingOf(c, s.sens, cfg, s.species);
-                score = Math.max(score, c.veto ? 0 : finalScore(timing * env(c, cfg, s.species, d.phase), cfg.curve));
+                score = Math.max(score, c.veto ? 0 : finalScore(timing * env(c, cfg, s.species, d.phase), cfg.curve, stretchOf(cfg, s.species)));
             }
             for (const [k, test] of BANDS) if (test(score)) counts[k]++;
             if (score >= 8 && d.month === 10) counts.oct8 = (counts.oct8 || 0) + 1;

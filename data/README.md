@@ -134,6 +134,7 @@ species without `phases` uses the generic list in `defaults`.
 | phase `tempMaxFSouth` | °F (optional) | The phase's top temperature south of 37°N (walleye spawn: 55°F in the south vs 50°F in the north). |
 | `spawnNotBefore` | `"03-15"` (optional, month-day) | Between 29 and 37°N, no spawn phase before this date (default Feb 15; pike Feb 20, muskie Mar 15), so a winter warm spell doesn't read as the spawn. |
 | `spawnMoonBonus` | `{ "phase": "Spawn", "daysBefore": 4, "daysAfter": 3, "bonus": 1.15, "newMoonBonus": 1.075 }`: rating bonus around the full moon while in that phase (bluegill, redear, largemouth); optional `newMoonBonus` for a second window around the new moon (redear). |
+| `ratingStretch` | 0.8 to 1.3 (optional, default 1). Spreads the scale above a "good" day (raw 7): raw' = 7 + (raw − 7) × stretch; days below are unchanged. For species that respond weakly to the weather the app models, so their best days can still rate near 10 (channel catfish 1.06, fitted with `tools/rating_fit.mjs` using `{ "stretch": { "<id>": k } }`). |
 | `releaseWarningF` | Shows a catch-and-release mortality warning at or above this water temperature (muskie, stripers). |
 | `forage` | Tips for lakes that hold a forage fish, keyed by `cisco`, `gizzard_shad`, `rainbow_smelt` or `alewife`: `{ "cisco": "In cisco lakes the biggest muskies…" }`. A phase can carry its own `forage` object for that season; the phase tip is used first. Shown when the lake's fish surveys (data/fish) list that forage. |
 

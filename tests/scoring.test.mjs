@@ -317,3 +317,17 @@ test('wind: big lakes get rough sooner; no in-range bonus at night or during the
     assert.equal(at({ mph: 8 }).mult, 1.05);
     assert.equal(at({ mph: 8, extra: { waterTempF: 64, seasonPhase: { name: 'Spawn', activity: 1 } } }).mult, 1);
 });
+
+test('ratingStretch lifts only the good days', () => {
+    const plain = makeDay('2026-07-15');
+    const stretched = { ...plain, species: { ...plain.species, ratingStretch: 1.1 } };
+    const a = Scoring.scoreHours(plain).hours, b = Scoring.scoreHours(stretched).hours;
+    let lifted = 0;
+    for (let h = 0; h < 24; h++) {
+        const raw = a[h].solunar * a[h].env;
+        if (raw > 7.01) lifted++;
+        if (raw > 7.01) assert.ok(b[h].score > a[h].score, `hour ${h} (raw ${raw.toFixed(2)}) goes up`);
+        else assert.equal(b[h].score, a[h].score, `hour ${h} (raw ${raw.toFixed(2)}) unchanged`);
+    }
+    assert.ok(lifted > 0, 'some hours are above a good day');
+});
