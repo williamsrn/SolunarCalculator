@@ -567,8 +567,14 @@ button {
 
 .rating-stars {
     font-size: 1.8rem;
-    letter-spacing: 6px;
     line-height: 1.2;
+}
+
+/* Space with margins, not letter-spacing: letter-spacing widens each star's box on the right,
+   which pushed a partial star's fill line past the star's middle */
+.star {
+    display: inline-block;
+    margin: 0 3px;
 }
 
 .star.full {
@@ -580,9 +586,9 @@ button {
     color: var(--border-color);
 }
 
-/* Left half lit, right half unlit */
-.star.half {
-    background: linear-gradient(90deg, var(--accent-primary) 50%, var(--border-color) 50%);
+/* Quarter, half or three-quarter star: lit from the left up to --fill (set by app.js) */
+.star.part {
+    background: linear-gradient(90deg, var(--accent-primary) var(--fill), var(--border-color) var(--fill));
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;

@@ -990,10 +990,22 @@ document.addEventListener('DOMContentLoaded', () => {
         }));
     }
 
-    function renderStars(el, stars) {
+    // Where to cut a ★ (as a share of its box, left to right) so the lit part is ¼, ½ or ¾ of
+    // the star's AREA: a cut at 25% of the width lights only the left point, and one at 75%
+    // looks nearly full. A star's area is 25% / 75% left of 36% / 64% of its width, and the
+    // glyph's ink fills the middle ~90% of its box.
+    const STAR_CUT = { 0.25: '38%', 0.5: '50%', 0.75: '62%' };
+
+    // Five stars for a 1-10 score (2 points a star), filled to the nearest quarter star (the
+    // user's call: easier to read than exact fills, finer than half stars). Display only; the
+    // rating's own half-star count (Scoring.starsFor) is unchanged.
+    function renderStars(el, score) {
+        const stars = Math.round(score / 2 * 4) / 4;
         el.replaceChildren(...[1, 2, 3, 4, 5].map(i => {
             const star = document.createElement('span');
-            star.className = 'star ' + (stars >= i ? 'full' : stars >= i - 0.5 ? 'half' : 'empty');
+            const fill = Math.max(0, Math.min(1, stars - (i - 1)));
+            star.className = 'star ' + (fill === 1 ? 'full' : fill === 0 ? 'empty' : 'part');
+            if (STAR_CUT[fill]) star.style.setProperty('--fill', STAR_CUT[fill]);
             star.textContent = '★';
             return star;
         }));
@@ -1013,7 +1025,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const time = date => TimeZone.formatTime(date, state.tz);
         valText('val-rating-title', selectSpecies.value ? `DAY RATING · ${species.name.toUpperCase()}` : 'DAY RATING');
         valText('val-rating-score', rating.score.toFixed(1));
-        renderStars($('val-rating'), rating.stars);
+        renderStars($('val-rating'), rating.score);
         valText('val-rating-label', rating.label);
 
         // When every period hits a hard stop there's no meaningful "best"
