@@ -50,7 +50,11 @@
             </div>
             <div class="input-group setup-date">
                 <label for="input-date">MISSION DATE</label>
-                <input type="date" id="input-date">
+                <div class="mission-date-wrap">
+                    <button type="button" class="btn-mission-step" id="btn-mission-prev" title="Previous day (-1d)" aria-label="Previous day">−</button>
+                    <input type="date" id="input-date">
+                    <button type="button" class="btn-mission-step" id="btn-mission-next" title="Next day (+1d)" aria-label="Next day">+</button>
+                </div>
             </div>
             <div class="input-group setup-species">
                 <label for="select-species">SPECIES</label>
@@ -184,7 +188,7 @@
                     <div class="bite-detail" id="bite-detail" aria-live="polite"></div>
                 </div>
 
-                <h3 class="group-title">WHY</h3>
+                <h3 class="group-title reasons-title">WHY</h3>
                 <ul class="rating-factors" id="val-rating-factors"></ul>
                 <button type="button" class="link-btn" id="btn-more-reasons" hidden></button>
                 <p class="tz-note" id="val-tz">Times shown in your local time zone</p>

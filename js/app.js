@@ -17,6 +17,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnSaveSpot = $('btn-save-spot');
     const btnDeleteSpot = $('btn-delete-spot');
     const inputDate = $('input-date');
+    const btnMissionPrev = $('btn-mission-prev');
+    const btnMissionNext = $('btn-mission-next');
     const errorMsg = $('error-message');
     const selectTrophic = $('select-trophic');
     const linkTrophicSearch = $('link-trophic-search');
@@ -64,7 +66,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const OLD_SPECIES_KEY = 'solunar.species'; // the species was remembered here before v1.13
     const TAB_STORAGE_KEY = 'solunar.tab';
     const WX_STORAGE_PREFIX = 'solunar.wx.'; // + lat,lon (3 decimals) + '.' + date: the angler's weather
-    const REASONS_SHOWN = 5;   // reasons under the rating before "Show all"
+    const REASONS_SHOWN = 3;   // reasons under the rating before "Show all"
     const FT_PER_M = 3.28084;
     const ACRES_PER_HA = 2.47105;
     // LAGOS-US classes: RSVR_A = human-made or a lake heavily altered by a large dam;
@@ -1056,26 +1058,21 @@ document.addEventListener('DOMContentLoaded', () => {
             .sort((a, b) => weight(b.item) - weight(a.item) || a.i - b.i)
             .map(x => x.item);
         const icons = { up: '▲', down: '▼', veto: '✖', info: '•' };
-        $('val-rating-factors').replaceChildren(...items.map((item, i) => {
+        const ownWeather = weatherOverrideText();
+        const allItems = [
+            ...(ownWeather ? [{ kind: 'info', iconText: '✎', text: `Your weather: ${ownWeather}` }] : []),
+            ...items,
+        ];
+        $('val-rating-factors').replaceChildren(...allItems.map((item, i) => {
             const li = document.createElement('li');
             li.className = `factor factor-${item.kind}${i >= REASONS_SHOWN ? ' factor-extra' : ''}`;
             const icon = document.createElement('span');
             icon.className = 'factor-icon';
-            icon.textContent = icons[item.kind];
+            icon.textContent = item.iconText || icons[item.kind] || '•';
             li.append(icon, document.createTextNode(item.text));
             return li;
         }));
-        const ownWeather = weatherOverrideText();
-        if (ownWeather) {
-            const li = document.createElement('li');
-            li.className = 'factor factor-info';
-            const icon = document.createElement('span');
-            icon.className = 'factor-icon';
-            icon.textContent = '✎';
-            li.append(icon, document.createTextNode(`Your weather: ${ownWeather}`));
-            $('val-rating-factors').prepend(li);
-        }
-        state.reasonsCount = items.length;
+        state.reasonsCount = allItems.length;
         renderReasonsToggle();
 
         for (const key of Object.keys(Solunar.PERIODS)) {
@@ -1893,6 +1890,20 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     btnSaveSpot.addEventListener('click', saveSpot);
     btnDeleteSpot.addEventListener('click', deleteSpot);
+
+    function shiftMissionDate(deltaDays) {
+        const cur = inputDate.value || TimeZone.todayIn(state.tz);
+        const [y, m, d] = cur.split('-').map(Number);
+        const nextDate = new Date(Date.UTC(y, m - 1, d + deltaDays)).toISOString().slice(0, 10);
+        inputDate.value = nextDate;
+        state.dateTouched = true;
+        updateSolunar();
+        loadWeather();
+        renderOxygen();
+    }
+
+    if (btnMissionPrev) btnMissionPrev.addEventListener('click', () => shiftMissionDate(-1));
+    if (btnMissionNext) btnMissionNext.addEventListener('click', () => shiftMissionDate(1));
 
     inputDate.addEventListener('change', () => {
         state.dateTouched = true;

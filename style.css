@@ -956,6 +956,10 @@ details.fish-group summary {
     border: 1px solid var(--border-color);
     border-radius: var(--radius);
     padding: 12px 12px 10px;
+    margin-bottom: 22px;
+}
+.reasons-title {
+    margin-top: 18px;
 }
 
 .bite-best {
@@ -1230,6 +1234,39 @@ footer .footer-sub {
 .loc-summary-region { color: var(--text-muted); font-size: 0.88rem; }
 .loc-change { color: var(--accent-secondary); font-weight: 700; font-size: 0.88rem; white-space: nowrap; }
 .setup-water input { border-color: var(--accent-secondary-line); }
+.mission-date-wrap {
+    display: flex;
+    align-items: stretch;
+    gap: 4px;
+    width: 100%;
+}
+.mission-date-wrap input[type="date"] {
+    flex: 1;
+    min-width: 0;
+}
+.btn-mission-step {
+    background: var(--bg-input);
+    border: 1px solid var(--border-color);
+    color: var(--accent-primary);
+    padding: 0 9px;
+    border-radius: var(--radius);
+    font-size: 1.15rem;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: var(--transition);
+    user-select: none;
+    flex-shrink: 0;
+}
+.btn-mission-step:hover {
+    border-color: var(--accent-primary);
+    background: rgba(255, 123, 0, 0.15);
+    box-shadow: 0 0 8px var(--accent-glow);
+}
 .setup-bar .error-msg { grid-column: 1 / -1; }
 
 /* Notes under fields: estimate or "your value", and short confirmations */
