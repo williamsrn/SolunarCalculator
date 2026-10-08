@@ -191,8 +191,9 @@ const LakeDB = (() => {
     /**
      * The lake under the pin: { lake, onShore } where onShore means the pin is just off
      * the outline (e.g. standing on the bank), or null when no LAGOS lake is there.
+     * toleranceM: how far off the outline still counts (the app's naming looks wider).
      */
-    async function lakeAt(lat, lon) {
+    async function lakeAt(lat, lon, toleranceM = SHORE_TOLERANCE_M) {
         const index = await loadIndex();
         const lakes = await loadTile(tileKey(lat, lon, index.tileDegrees), index);
 
@@ -202,12 +203,12 @@ const LakeDB = (() => {
             return { lake: containing.reduce((a, b) => (a.areaHa <= b.areaHa ? a : b)), onShore: false };
         }
 
-        const padDeg = SHORE_TOLERANCE_M / 111320 * 2;
+        const padDeg = toleranceM / 111320 * 2;
         let nearest = null;
         for (const l of lakes) {
             if (!inBbox(lat, lon, l.bbox, padDeg)) continue;
             const d = distanceToRings(lat, lon, l.rings);
-            if (d <= SHORE_TOLERANCE_M && (!nearest || d < nearest.distanceM)) nearest = { lake: l, distanceM: d };
+            if (d <= toleranceM && (!nearest || d < nearest.distanceM)) nearest = { lake: l, distanceM: d };
         }
         return nearest ? { lake: nearest.lake, onShore: true, distanceM: nearest.distanceM } : null;
     }

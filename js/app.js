@@ -91,6 +91,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const locDialog = $('loc-dialog');
     const picker = { open: false, draft: null };
     const SAME_PLACE_MI = 0.25; // with no lake match, pins this close count as the same water
+    const NAME_LAKE_M = 300;    // a pin this close to a lake is named after it, unless a creek is closer
     const waterTempNote = $('water-temp-note');
     const WATER_NOTE = 'Surface reading';
     // Shown when there's no GPS on the first load (mid-lake, on the LAGOS outline). The lake is
@@ -284,25 +285,46 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    async function nameLocation(token, lagosPromise) {
-        // A pin on a LAGOS lake is named from the lake data; no network lookup needed
-        const match = await lagosPromise;
-        if (token !== locationToken) return;
-        if (match && match.label.name) {
-            setStatus('');
-            if (!state.nameEdited) setPlaceName(match.label.name, match.lake.stateName || '');
-            return;
+    // Names a pin; onName(name, region) can be called twice (a nearby lake first, then a
+    // closer creek). Returns whether a name was found.
+    // - In a lake of the lake data (match): that lake, with no network lookup.
+    // - Within NAME_LAKE_M of one: that lake at once, then the online lookup; a creek or other
+    //   water it finds closer to the pin than the lake replaces it (the user's rule).
+    // - Otherwise: whatever the online lookup finds (water first, else the town).
+    async function namePin(lat, lon, match, onName) {
+        if (match && !match.onShore && match.label.name) {
+            onName(match.label.name, match.lake.stateName || '');
+            return true;
         }
+        let near = null;
         try {
-            const place = await Geocode.reverse(state.lat, state.lon);
-            if (token !== locationToken) return;
-            setStatus('');
-            // Don't overwrite a name the user typed while the lookup was running
-            if (place && !state.nameEdited) setPlaceName(place.name, place.region);
+            near = await LakeDB.lakeAt(lat, lon, NAME_LAKE_M);
+            if (near) near.label = await Geocode.lakeLabel(near.lake);
+        } catch (e) {
+            console.warn('Lake data unavailable', e);
+        }
+        const lakeName = near && near.label.name ? near.label.name : null;
+        if (lakeName) onName(lakeName, near.lake.stateName || '');
+        let place = null;
+        try {
+            place = await Geocode.reverse(lat, lon);
         } catch (e) {
             console.warn('Reverse geocoding failed', e);
-            if (token === locationToken) setStatus('');
         }
+        if (!place) return !!lakeName;
+        if (!lakeName) onName(place.name, place.region);
+        else if (place.isWater && place.distanceM != null && place.distanceM < (near.distanceM || 0)) onName(place.name, place.region || near.lake.stateName || '');
+        return true;
+    }
+
+    // The page's location, named after setLocation (unless the user typed a name meanwhile)
+    async function nameLocation(token, lagosPromise) {
+        const match = await lagosPromise;
+        if (token !== locationToken) return;
+        await namePin(state.lat, state.lon, match, (name, region) => {
+            if (token === locationToken && !state.nameEdited) setPlaceName(name, region);
+        });
+        if (token === locationToken) setStatus('');
     }
 
     function geolocate() {
@@ -729,7 +751,18 @@ document.addEventListener('DOMContentLoaded', () => {
         renderBiteChart(hourly);
         renderWhereToLook(species, seasonPhase, surfaceF, season, layers, rating);
         renderFish(); // the target species leads the fish list
-        syncTripContext();
+        scheduleTripSync();
+    }
+
+    // The Trip Planner follows the page's lake, species and readings, but only while its tab is
+    // open (it re-rates every day of its range and downloads weather for it), and once per burst:
+    // a location change updates the rating several times as its data arrives. Opening the tab
+    // syncs it (showTab).
+    let tripSyncTimer = null;
+    function scheduleTripSync() {
+        if ($('tab-trip').hidden) return;
+        clearTimeout(tripSyncTimer);
+        tripSyncTimer = setTimeout(syncTripContext, 300);
     }
 
     function renderBiteChart(hourly) {
@@ -1969,19 +2002,23 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         hideError();
+        if (picker.draft) picker.draft.dropped = true; // replaced: its lookups are ignored
+        // dropped: replaced or cancelled. committed: the locationToken it was applied with
+        // (Done before its name came: the name still goes to the page when it comes).
         const draft = picker.draft = {
             lat, lon,
             name: opts.name || 'Custom Location', region: opts.region || '',
             source: opts.source || '', spot: opts.spot || null,
-            reverse: !!opts.reverse, named: !opts.reverse, nameEdited: false,
-            lake: null, current: false,
+            reverse: !!opts.reverse, named: !opts.reverse, nameEdited: false, naming: !!opts.reverse,
+            lake: null, current: false, dropped: false, committed: null,
         };
         renderDraft();
         renderDoneHint();
         if (draft.source !== 'map') MapPicker.show(lat, lon);
         MapPicker.showLakeOutline(null);
         setStatus(draft.reverse ? 'Looking up the place name...' : '');
-        draft.lakePromise = lookUpDraft(draft);
+        draft.lakePromise = findDraftLake(draft); // the lake (also awaited by Save spot)
+        draft.lakePromise.then(match => nameDraft(draft, match));
     }
 
     // After a pick: point to Done (a line above it and a pulse), so the next step is clear
@@ -2008,8 +2045,8 @@ document.addEventListener('DOMContentLoaded', () => {
         return picker.draft;
     }
 
-    // The picked lake (its outline on the map) and, for a dropped pin, a name
-    async function lookUpDraft(draft) {
+    // The picked lake (its outline on the map)
+    async function findDraftLake(draft) {
         let match = null;
         try {
             match = await LakeDB.lakeAt(draft.lat, draft.lon);
@@ -2017,29 +2054,31 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (e) {
             console.warn('Lake data unavailable', e);
         }
-        if (picker.draft !== draft) return match;
+        if (draft.dropped || draft.committed) return match;
         draft.lake = match;
         MapPicker.showLakeOutline(match ? match.lake.rings : null);
         renderDraft(); // the lake's note, if it has one
-        if (!draft.reverse || draft.nameEdited) return match;
-        if (match && match.label.name) {
-            setDraftName(draft, match.label.name, match.lake.stateName || '');
-            return match;
-        }
-        try {
-            const place = await Geocode.reverse(draft.lat, draft.lon);
-            if (picker.draft === draft && place && !draft.nameEdited) setDraftName(draft, place.name, place.region);
-        } catch (e) {
-            console.warn('Reverse geocoding failed', e);
-        }
-        if (picker.draft === draft) setStatus('');
         return match;
     }
 
+    // A dropped pin's name. It keeps going after Done, so a name found then still reaches the
+    // page; it stops counting once the pin is replaced or cancelled.
+    async function nameDraft(draft, match) {
+        if (!draft.reverse || draft.dropped) return;
+        await namePin(draft.lat, draft.lon, match, (name, region) => setDraftName(draft, name, region));
+        draft.naming = false;
+        if (!draft.dropped && !draft.committed) setStatus('');
+    }
+
     function setDraftName(draft, name, region) {
+        if (draft.dropped || draft.nameEdited) return;
         draft.name = name;
         draft.region = region;
         draft.named = true;
+        if (draft.committed) { // Done came first: name the page's location, if it's still this pin
+            if (draft.committed === locationToken && !state.nameEdited) setPlaceName(name, region);
+            return;
+        }
         setStatus('');
         renderDraft();
     }
@@ -2102,14 +2141,17 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         setLocation(draft.lat, draft.lon, {
             name: draft.name, region: draft.region, source: draft.source, spot: draft.spot,
-            reverse: draft.reverse && !draft.named && !draft.nameEdited, picked: true,
+            // The pin's own lookup keeps naming it; look again only if that one ended without a name
+            reverse: draft.reverse && !draft.named && !draft.nameEdited && !draft.naming, picked: true,
         });
+        draft.committed = locationToken;
         if (draft.nameEdited) renameLocation(draft.name);
     }
 
     // Cancel (also ✕ and Escape): back to the page's location
     function cancelPicker() {
         const changed = !!picker.draft;
+        if (picker.draft) picker.draft.dropped = true;
         closePicker();
         if (changed) {
             if (state.lat !== null) {

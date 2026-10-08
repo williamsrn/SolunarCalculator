@@ -303,6 +303,8 @@ const Trip = (() => {
         customEnd: null,
         expandedAdjustDate: null,
         weatherCache: null,
+        weatherKey: null,     // lake and range the weather was downloaded for
+        weatherPromise: null, // that download
         loading: false,
     };
 
@@ -599,10 +601,19 @@ const Trip = (() => {
         return `${MONTH_NAMES[m - 1].slice(0, 3)} ${d}`;
     }
 
+    // The app rebuilds the trophic and spot objects on every call: compare their contents (the
+    // lake and species by id), or every rating update looks like a change
+    function sameValue(key, a, b) {
+        if (a === b) return true;
+        if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+        if (key === 'lake' || key === 'species') return a.id === b.id;
+        return JSON.stringify(a) === JSON.stringify(b);
+    }
+
     function setContext(newCtx) {
         let changed = false;
         for (const [k, v] of Object.entries(newCtx)) {
-            if (state[k] !== v) {
+            if (!sameValue(k, state[k], v)) {
                 state[k] = v;
                 changed = true;
             }
@@ -688,16 +699,24 @@ const Trip = (() => {
 
         const todayStr = TimeZone.todayIn ? TimeZone.todayIn(state.tz) : new Date().toISOString().slice(0, 10);
 
-        if (dom.list) {
-            dom.list.innerHTML = '<div class="trip-loading">Calculating solunar and weather conditions…</div>';
+        // Weather is downloaded again only for a new lake or range (other changes just re-rate),
+        // and a download that a newer one replaced is ignored
+        const weatherKey = `${state.lat},${state.lon},${fetchStart},${fetchEnd},${todayStr}`;
+        if (weatherKey !== state.weatherKey) {
+            state.weatherKey = weatherKey;
+            state.weatherCache = null;
+            state.weatherPromise = Weather.fetchRange(state.lat, state.lon, fetchStart, fetchEnd, todayStr)
+                .catch(e => {
+                    console.warn('Weather range fetch error:', e);
+                    return { hours: [], days: {}, elevation: null };
+                });
+            if (dom.list) {
+                dom.list.innerHTML = '<div class="trip-loading">Calculating solunar and weather conditions…</div>';
+            }
         }
-
-        try {
-            state.weatherCache = await Weather.fetchRange(state.lat, state.lon, fetchStart, fetchEnd, todayStr);
-        } catch (e) {
-            console.warn('Weather range fetch error:', e);
-            state.weatherCache = { hours: [], days: {}, elevation: null };
-        }
+        const weather = await state.weatherPromise;
+        if (state.weatherKey !== weatherKey) return; // a newer lake or range took over
+        state.weatherCache = weather;
 
         renderList();
     }

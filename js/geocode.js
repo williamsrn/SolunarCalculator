@@ -6,8 +6,11 @@ const Geocode = (() => {
     const MIN_INTERVAL_MS = 1100;
     const WATER_CATEGORIES = new Set(['water', 'waterway']);
     const OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
-    // Overpass is often overloaded; give up quickly and fall back to Nominatim's guess
-    const OVERPASS_TIMEOUT_MS = 5000;
+    // Overpass is often overloaded (it timed out on every call on 2026-10-08); it runs at the
+    // same time as Nominatim, and its answer is used only if it comes within this time
+    const OVERPASS_TIMEOUT_MS = 2000;
+    const M_PER_DEG_LAT = 110540;
+    const M_PER_DEG_LON = 111320;
 
     let nextSlot = 0;
 
@@ -107,27 +110,69 @@ const Geocode = (() => {
         }
     }
 
-    // Names a coordinate, preferring the water body it is on
+    // Meters from the point to a GeoJSON shape (Point, LineString, Polygon or their Multi
+    // forms); 0 inside a polygon. Flat-earth math around the point: fine at these distances.
+    function distanceToShape(lat, lon, geo) {
+        const kx = M_PER_DEG_LON * Math.cos(lat * Math.PI / 180);
+        const xy = ([x, y]) => [(x - lon) * kx, (y - lat) * M_PER_DEG_LAT]; // GeoJSON is [lon, lat]
+        const toSegment = (a, b) => {
+            const [ax, ay] = xy(a), [bx, by] = xy(b);
+            const dx = bx - ax, dy = by - ay, len = dx * dx + dy * dy;
+            const t = len ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len)) : 0;
+            return Math.hypot(ax + t * dx, ay + t * dy);
+        };
+        const toLine = line => line.length === 1 ? Math.hypot(...xy(line[0]))
+            : Math.min(...line.slice(1).map((p, i) => toSegment(line[i], p)));
+        const inside = ring => { // the point (origin) inside the ring: ray casting
+            let hit = false;
+            for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+                const [xi, yi] = xy(ring[i]), [xj, yj] = xy(ring[j]);
+                if ((yi > 0) !== (yj > 0) && 0 < (xj - xi) * (0 - yi) / (yj - yi) + xi) hit = !hit;
+            }
+            return hit;
+        };
+        const toPolygon = rings => (inside(rings[0]) && !rings.slice(1).some(inside) ? 0 : Math.min(...rings.map(toLine)));
+        switch (geo && geo.type) {
+            case 'Point': return toLine([geo.coordinates]);
+            case 'LineString': return toLine(geo.coordinates);
+            case 'MultiLineString': return Math.min(...geo.coordinates.map(toLine));
+            case 'Polygon': return toPolygon(geo.coordinates);
+            case 'MultiPolygon': return Math.min(...geo.coordinates.map(toPolygon));
+            default: return null;
+        }
+    }
+
+    // Names a coordinate, preferring the water body it is on: { name, region, lat, lon,
+    // isWater, distanceM }, distanceM being how far the named water is from the point (0 in a
+    // lake or pond, null when the name isn't water). Overpass (the lake the point is in) and
+    // Nominatim (the nearest natural feature, with its shape) are asked at the same time.
     async function reverse(lat, lon) {
         const coords = { lat: lat.toFixed(6), lon: lon.toFixed(6), zoom: 14, addressdetails: 1 };
-        let lakeName = null;
-        try {
-            lakeName = await waterBodyAt(lat, lon);
-        } catch (e) {
+        const lakeP = waterBodyAt(lat, lon).catch(e => {
             console.warn('Overpass lookup failed', e);
+            return null;
+        });
+        let natural = null;
+        try {
+            natural = await request('reverse', { ...coords, layer: 'natural', polygon_geojson: 1 });
+        } catch (e) {
+            console.warn('Nominatim lookup failed', e);
         }
+        const water = natural && !natural.error && natural.name && WATER_CATEGORIES.has(natural.category) ? natural : null;
+        let waterM = null;
+        if (water) {
+            const d = distanceToShape(lat, lon, water.geojson);
+            waterM = d != null ? d : distanceToShape(lat, lon, { type: 'Point', coordinates: [Number(water.lon), Number(water.lat)] });
+        }
+        // Already in the water Nominatim found: no need to wait for Overpass
+        const lakeName = waterM === 0 ? null : await lakeP;
+        const region = natural && !natural.error ? regionOf(natural) : '';
 
-        if (!lakeName) {
-            // Not inside a mapped lake: the "natural" layer finds the nearest natural
-            // feature, so only trust it when that is water (e.g. a river).
-            const natural = await request('reverse', { ...coords, layer: 'natural' });
-            if (natural && !natural.error && natural.name && WATER_CATEGORIES.has(natural.category)) {
-                return toPlace(natural);
-            }
-        }
+        if (lakeName) return { name: lakeName, region, lat, lon, isWater: true, distanceM: 0 };
+        if (water) return { ...toPlace(water), distanceM: waterM };
+        // Not on or near named water: the town or road
         const place = await request('reverse', coords);
-        if (!place || place.error) return lakeName ? { name: lakeName, region: '', lat, lon, isWater: true } : null;
-        return lakeName ? { ...toPlace(place), name: lakeName, isWater: true } : toPlace(place);
+        return place && !place.error ? { ...toPlace(place), distanceM: null } : null;
     }
 
     return { search, reverse, lakeLabel };
