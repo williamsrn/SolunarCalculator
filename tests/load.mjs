@@ -46,6 +46,11 @@ export function load(...names) {
         const file = join(ROOT, 'js', `${name}.js`);
         vm.runInContext(readFileSync(file, 'utf8'), context, { filename: file });
     }
-    // Top-level const declarations aren't properties of the context; read them by name
-    return new Proxy({}, { get: (_, key) => vm.runInContext(String(key), context) });
+    // Top-level const declarations aren't properties of the context; read them by name.
+    // Setting a property replaces that global inside the context (e.g. a stub fetch, which
+    // globalThis.fetch would not reach: the scripts see the context's own fetch).
+    return new Proxy({}, {
+        get: (_, key) => vm.runInContext(String(key), context),
+        set: (_, key, value) => { context[key] = value; return true; },
+    });
 }

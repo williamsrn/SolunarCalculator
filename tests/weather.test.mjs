@@ -2,24 +2,21 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './load.mjs';
 
-const { Weather } = load('weather');
+const app = load('weather');
+const { Weather } = app;
 
-test('fetchRange categorizes forecast, outlook and past days', async () => {
-    const today = '2026-10-10';
-    // Range spanning past (-4d), forecast (+5d), and outlook (+20d)
-    const start = '2026-10-06';
-    const end = '2026-10-30';
-
-    // Mock global fetch to return minimal stub
-    const origFetch = globalThis.fetch;
-    globalThis.fetch = async (url) => {
+// A stub fetch inside the scripts' context (they don't see globalThis.fetch); records the URLs
+function stubFetch() {
+    const urls = [];
+    app.fetch = async url => {
+        urls.push(String(url));
         return {
             ok: true,
             status: 200,
             json: async () => ({
                 elevation: 260,
                 hourly: {
-                    time: [1791590400], // timestamp in range
+                    time: [1791590400],
                     temperature_2m: [65],
                     precipitation_probability: [10],
                     precipitation: [0],
@@ -32,39 +29,29 @@ test('fetchRange categorizes forecast, outlook and past days', async () => {
             }),
         };
     };
+    return urls;
+}
 
-    try {
-        const result = await Weather.fetchRange(42.565, -88.505, start, end, today);
-        assert.ok(result.days, 'result should have days mapping');
-        assert.equal(result.days['2026-10-06'], 'past', '4 days ago should be past');
-        assert.equal(result.days['2026-10-10'], 'forecast', 'today should be forecast');
-        assert.equal(result.days['2026-10-15'], 'forecast', '5 days ahead should be forecast');
-        assert.equal(result.days['2026-10-26'], 'outlook', '16 days ahead should be outlook');
-        assert.equal(result.days['2026-10-30'], 'outlook', '20 days ahead should be outlook');
-    } finally {
-        globalThis.fetch = origFetch;
-    }
+test('fetchRange marks past, forecast and outlook days with one archive and one forecast request', async () => {
+    const urls = stubFetch();
+    // Today Oct 10: Oct 6 is past (archive), Oct 8 to Oct 25 forecast, Oct 26 on outlook
+    const result = await Weather.fetchRange(42.565, -88.505, '2026-10-06', '2026-10-30', '2026-10-10');
+    assert.equal(result.days['2026-10-06'], 'past');
+    assert.equal(result.days['2026-10-10'], 'forecast');
+    assert.equal(result.days['2026-10-15'], 'forecast');
+    assert.equal(result.days['2026-10-25'], 'forecast', '15 days ahead is the last forecast day');
+    assert.equal(result.days['2026-10-26'], 'outlook');
+    assert.equal(result.days['2026-10-30'], 'outlook');
+    assert.equal(urls.length, 2, 'one archive request and one forecast request for the whole range');
+    assert.equal(urls.filter(u => u.includes('archive-api')).length, 1);
+    assert.equal(urls.filter(u => u.includes('api.open-meteo.com/v1/forecast')).length, 1);
 });
 
-test('fetchRange makes zero network requests when entire range is in outlook', async () => {
-    const today = '2026-10-10';
-    const start = '2027-06-01';
-    const end = '2027-06-07';
-
-    let fetchCalled = false;
-    const origFetch = globalThis.fetch;
-    globalThis.fetch = async () => {
-        fetchCalled = true;
-        throw new Error('fetch should not be called for outlook dates');
-    };
-
-    try {
-        const result = await Weather.fetchRange(42.565, -88.505, start, end, today);
-        assert.equal(fetchCalled, false, 'no fetch calls made');
-        assert.equal(result.hours.length, 0, 'no hours returned');
-        assert.equal(result.days['2027-06-01'], 'outlook');
-        assert.equal(result.days['2027-06-07'], 'outlook');
-    } finally {
-        globalThis.fetch = origFetch;
-    }
+test('fetchRange makes no requests when the whole range is on outlook', async () => {
+    const urls = stubFetch();
+    const result = await Weather.fetchRange(42.565, -88.505, '2027-06-01', '2027-06-07', '2026-10-10');
+    assert.equal(urls.length, 0);
+    assert.equal(result.hours.length, 0);
+    assert.equal(result.days['2027-06-01'], 'outlook');
+    assert.equal(result.days['2027-06-07'], 'outlook');
 });

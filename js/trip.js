@@ -96,7 +96,9 @@ const Trip = (() => {
             const dateObj = q.time.date;
             if (dateObj >= start && !seenQuarters.has(q.quarter)) {
                 seenQuarters.add(q.quarter);
-                const localStr = TimeZone.formatLocalIso ? TimeZone.formatLocalIso(dateObj, tz).slice(0, 10) : dateObj.toISOString().slice(0, 10);
+                // The lake's calendar date (a full moon at 04:12 UTC is the evening before in Central time)
+                const p = TimeZone.zonedParts(dateObj, tz);
+                const localStr = TimeZone.isoDate(p.year, p.month, p.day);
                 const def = QUARTER_DEFS[q.quarter] || { name: 'Quarter', icon: '🌔', isPeak: false };
                 const illum = Math.round(Astronomy.Illumination('Moon', dateObj).phase_fraction * 100);
                 quarters.push({
@@ -144,7 +146,9 @@ const Trip = (() => {
             hasWeatherOverride = true;
             const [y, m, d] = dateStr.split('-').map(Number);
             const fromMs = TimeZone.zonedTime(y, m, d, overrideWx.fromHour || 0, tz).getTime();
-            dayWeather = Weather.withOverride(weather, { ...overrideWx, fromMs }, day);
+            // An outlook day has no forecast hours: the override builds the day from the angler's
+            // weather alone (as on the main page)
+            dayWeather = Weather.withOverride(weatherSource === 'outlook' ? null : weather, { ...overrideWx, fromMs }, day);
         } else if (weatherSource === 'outlook') {
             dayWeather = null;
         } else {
@@ -543,6 +547,21 @@ const Trip = (() => {
         return `${MONTH_NAMES[m - 1].slice(0, 3)} ${d}`;
     }
 
+    // The range shown (month, filter and dates), so the page can keep it across About and
+    // References visits (app.js session snapshot)
+    function getRange() {
+        const { selectedYear, selectedMonth, activeFilter, customStart, customEnd } = state;
+        return { selectedYear, selectedMonth, activeFilter, customStart, customEnd };
+    }
+
+    function setRange(range) {
+        if (!range) return;
+        for (const k of Object.keys(getRange())) if (k in range) state[k] = range[k];
+        state.initialDateSynced = true; // keep this month, not the mission date's
+        syncSelects();
+        updateFilterButtons();
+    }
+
     // The app rebuilds the trophic and spot objects on every call: compare their contents (the
     // lake and species by id), or every rating update looks like a change
     function sameValue(key, a, b) {
@@ -776,12 +795,16 @@ const Trip = (() => {
         dom.list.appendChild(bottomExtender);
     }
 
+    // Five stars in quarter steps, each cut where that share of its area is lit (as on the
+    // rating box, app.js renderStars). Returns { html, stars }.
+    const STAR_CUT = { 0: '0%', 0.25: '38%', 0.5: '50%', 0.75: '62%', 1: '100%' };
     function formatStars(score) {
-        const full = Math.floor(score / 2);
-        const half = (score % 2) >= 1 ? 1 : 0;
-        let stars = '★'.repeat(full);
-        if (half) stars += '½';
-        return stars || '☆';
+        const stars = Math.round(score / 2 * 4) / 4;
+        const html = [1, 2, 3, 4, 5].map(i => {
+            const fill = Math.max(0, Math.min(1, stars - (i - 1)));
+            return `<span class="tstar" style="--fill:${STAR_CUT[fill]}">★</span>`;
+        }).join('');
+        return { html, stars };
     }
 
     function createDayCard(data, maxScore) {
@@ -793,7 +816,9 @@ const Trip = (() => {
         const isTopPick = rating.score >= maxScore && rating.score >= 7.0;
 
         const article = document.createElement('article');
-        article.className = `trip-day-card ${isTopPick ? 'top-pick' : ''}`;
+        // Outlook day with no weather of the angler's: rated on moon, sun and season only, so quieter
+        const isOutlook = status === 'outlook' && !hasWeatherOverride;
+        article.className = `trip-day-card${isTopPick ? ' top-pick' : ''}${isOutlook ? ' is-outlook' : ''}`;
         article.dataset.date = dateStr;
 
         // Moon phase text
@@ -818,18 +843,24 @@ const Trip = (() => {
         // Conditions line: high/low, wind, sky or rain, pressure trend (Weather.summarizeDay
         // gives high, low, windMax, windDir, cloudAvg, precipTotal)
         let conditionsStr = '';
-        if (status === 'outlook' && !hasWeatherOverride) {
-            conditionsStr = 'Outlook: no forecast yet (moon, sun and season only)';
+        if (isOutlook) {
+            conditionsStr = 'Outlook: no forecast yet, so rated on moon, sun and season only. Adjust to add your own weather.';
         } else if (data.dayWeather) {
             const summary = Weather.summarizeDay(data.dayWeather, data.day);
             if (summary) {
                 const parts = [];
                 if (summary.high != null && summary.low != null) parts.push(`${Math.round(summary.high)}°/${Math.round(summary.low)}°`);
-                if (summary.windMax != null) parts.push(`${summary.windDir ? `${summary.windDir} ` : ''}${Math.round(summary.windMax)} mph`);
+                // A direction only if the day has one (summarizeDay says "N" when none is known)
+                const hasDir = data.dayWeather.hours.some(h => h.windDir != null && h.time >= data.day.start && h.time < data.day.end);
+                if (summary.windMax != null) parts.push(`${hasDir && summary.windDir ? `${summary.windDir} ` : ''}${Math.round(summary.windMax)} mph`);
                 parts.push(skyText(summary));
                 const trend = Weather.pressureTrend(data.dayWeather, data.day.noon);
                 if (trend) parts.push(`${trend.arrow} ${trend.label.toLowerCase()}`);
                 conditionsStr = parts.filter(Boolean).join(' · ');
+                // What the day is rated on: the forecast or recorded weather, or the angler's own
+                if (hasWeatherOverride) {
+                    conditionsStr = `${status === 'outlook' ? 'Your weather (no forecast yet)' : 'Your weather'}: ${conditionsStr}`;
+                }
             } else {
                 conditionsStr = 'No weather for this day';
             }
@@ -866,7 +897,7 @@ const Trip = (() => {
                             <span class="score-num font-orbitron">${rating.score.toFixed(1)}</span>
                             <span class="score-max">/10</span>
                         </div>
-                        <div class="trip-score-stars ${scoreColorClass}">${formatStars(rating.score)}</div>
+                        <div class="trip-score-stars ${scoreColorClass}" role="img" aria-label="${formatStars(rating.score).stars} out of 5 stars">${formatStars(rating.score).html}</div>
                     </div>
                     <button type="button" class="btn-primary btn-small btn-view-day" data-action="view-day" data-date="${dateStr}" title="Open this day in full">
                         View Day ➔
@@ -895,11 +926,15 @@ const Trip = (() => {
 
             <div class="trip-adjust-drawer" id="trip-adjust-${dateStr}" hidden>
                 <form class="trip-adjust-form" data-date="${dateStr}">
-                    <p class="lake-detail">Adjust conditions for this specific day. Saved to this lake and date.</p>
+                    <p class="lake-detail">For this day only, saved for this lake. Blank fields keep the forecast, and a blank water temp uses the setup bar's.</p>
                     <div class="wx-grid">
                         <div class="input-group">
                             <label>WATER TEMP (°F)</label>
-                            <input type="number" step="0.5" min="32" max="105" name="waterTemp" value="${surfaceF != null ? surfaceF : ''}" placeholder="e.g. 62">
+                            <input type="number" step="0.5" min="32" max="105" name="waterTemp" value="${hasWaterOverride ? surfaceF : ''}" placeholder="${!hasWaterOverride && surfaceF != null ? `Now ~${Math.round(surfaceF)}` : 'e.g. 62'}">
+                        </div>
+                        <div class="input-group">
+                            <label>FROM</label>
+                            <select name="fromHour"></select>
                         </div>
                         <div class="input-group">
                             <label>SKY</label>
@@ -999,6 +1034,10 @@ const Trip = (() => {
         const waterOverride = loadWaterOverride(state.lat, state.lon, dateStr);
 
         if (waterOverride != null) form.elements['waterTemp'].value = waterOverride;
+        // From which hour the weather applies (as on the Weather tab), kept when re-saving
+        const hourText = h => (h === 0 ? 'All day (12 AM)' : h < 12 ? `${h} AM` : h === 12 ? '12 PM' : `${h - 12} PM`);
+        form.elements['fromHour'].replaceChildren(...Array.from({ length: 24 }, (_, h) => new Option(hourText(h), h)));
+        form.elements['fromHour'].value = wxOverride && wxOverride.fromHour ? wxOverride.fromHour : 0;
         if (wxOverride) {
             if (wxOverride.sky) form.elements['sky'].value = wxOverride.sky;
             if (wxOverride.rain) form.elements['rain'].value = wxOverride.rain;
@@ -1025,7 +1064,7 @@ const Trip = (() => {
                     windMph: wind ? Number(wind) : null,
                     windDir: windDir !== '' ? Number(windDir) : null,
                     airTempF: air ? Number(air) : null,
-                    fromHour: 0,
+                    fromHour: Number(form.elements['fromHour'].value) || 0,
                 });
             } else {
                 saveWeatherOverride(state.lat, state.lon, dateStr, null);
@@ -1039,6 +1078,8 @@ const Trip = (() => {
     return {
         init,
         setContext,
+        getRange,
+        setRange,
         evaluateDay,
         getMonthQuarters,
         loadWaterOverride,

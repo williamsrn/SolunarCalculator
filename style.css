@@ -2152,9 +2152,19 @@ body.modal-open { overflow: hidden; }
     margin-top: 2px;
     letter-spacing: 0.05em;
 }
-.score-high { color: var(--accent-secondary); }
-.score-mid { color: #ffd166; }
-.score-low { color: var(--text-muted); }
+.score-high { color: var(--accent-secondary); --star-on: var(--accent-secondary); }
+.score-mid { color: #ffd166; --star-on: #ffd166; }
+.score-low { color: var(--text-muted); --star-on: var(--text-muted); }
+/* Planner stars: lit up to --fill (quarter steps, set by trip.js) in the score's color */
+.trip-score-stars .tstar {
+    display: inline-block;
+    letter-spacing: 0; /* spacing inside the box would shift the fill line off center */
+    margin-right: 1px;
+    background: linear-gradient(90deg, var(--star-on) var(--fill), var(--border-color) var(--fill));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
 
 .btn-view-day {
     padding: 6px 12px;
@@ -2177,9 +2187,19 @@ body.modal-open { overflow: hidden; }
     border: 1px solid rgba(109, 201, 147, 0.35);
 }
 .badge-outlook {
-    background: rgba(255, 123, 0, 0.15);
-    color: #ffaa55;
-    border: 1px solid rgba(255, 123, 0, 0.3);
+    background: transparent;
+    color: var(--text-muted);
+    border: 1px dashed rgba(139, 148, 158, 0.6);
+}
+/* Outlook days with no weather of the angler's: rated on moon, sun and season only, so the
+   card is quieter (dashed, no fill) and its conditions line says so */
+.trip-day-card.is-outlook {
+    background: transparent;
+    border-style: dashed;
+}
+.trip-day-card.is-outlook .trip-detail-wx .detail-val {
+    color: var(--text-muted);
+    font-style: italic;
 }
 .badge-past {
     background: rgba(139, 148, 158, 0.15);

@@ -649,14 +649,16 @@ document.addEventListener('DOMContentLoaded', () => {
         return state.spot ? Spots.get(state.spot.id) : null;
     }
 
-    // Surface temperature: typed in, else a trip planner override, else a reading logged for this spot within a couple of days
+    // Surface temperature for a date: the day's own from the Trip Planner (it wins on that day,
+    // on this page and in the planner alike), else the setup bar's, else a reading logged for
+    // this spot within a couple of days
     function currentSurfaceTemp(date = inputDate.value) {
-        const typed = fieldNum(inputWaterTemp);
-        if (Number.isFinite(typed)) return { value: typed, source: 'entered' };
         if (typeof Trip !== 'undefined' && Trip.loadWaterOverride && state.lat != null) {
             const override = Trip.loadWaterOverride(state.lat, state.lon, date);
             if (override != null) return { value: override, source: 'planner' };
         }
+        const typed = fieldNum(inputWaterTemp);
+        if (Number.isFinite(typed)) return { value: typed, source: 'entered' };
         return loggedSurfaceTemp(date);
     }
 
@@ -747,9 +749,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function updateRating() {
         if (!state.solunar) return;
+        const temp = currentSurfaceTemp();
+        // The day's own planner temp is in use: say so under the setup bar's field
+        if (temp && temp.source === 'planner') setNote(waterTempNote, `Plan: ${temp.value}°F this day`);
+        else if ((waterTempNote.dataset.text || '').startsWith('Plan:')) setNote(waterTempNote, WATER_NOTE);
         let day;
         try {
-            day = rateDay({ date: inputDate.value, day: state.day, solunar: state.solunar, weather: state.weather, temp: currentSurfaceTemp() });
+            day = rateDay({ date: inputDate.value, day: state.day, solunar: state.solunar, weather: state.weather, temp });
         } catch (e) {
             console.error(e);
             showError('Failed to calculate the rating. Check console for details.');
@@ -1936,26 +1942,26 @@ document.addEventListener('DOMContentLoaded', () => {
     btnSaveSpot.addEventListener('click', saveSpot);
     btnDeleteSpot.addEventListener('click', deleteSpot);
 
-    function shiftMissionDate(deltaDays) {
-        const cur = inputDate.value || TimeZone.todayIn(state.tz);
-        const [y, m, d] = cur.split('-').map(Number);
-        const nextDate = new Date(Date.UTC(y, m - 1, d + deltaDays)).toISOString().slice(0, 10);
-        inputDate.value = nextDate;
+    // A new mission date (the date box, the −/+ steppers or the planner's View Day): re-rate for
+    // it. The location and its lookups stay as they are.
+    function setMissionDate(dateStr) {
+        inputDate.value = dateStr;
         state.dateTouched = true;
         updateSolunar();
         loadWeather();
         renderOxygen();
     }
 
+    function shiftMissionDate(deltaDays) {
+        const cur = inputDate.value || TimeZone.todayIn(state.tz);
+        const [y, m, d] = cur.split('-').map(Number);
+        setMissionDate(new Date(Date.UTC(y, m - 1, d + deltaDays)).toISOString().slice(0, 10));
+    }
+
     if (btnMissionPrev) btnMissionPrev.addEventListener('click', () => shiftMissionDate(-1));
     if (btnMissionNext) btnMissionNext.addEventListener('click', () => shiftMissionDate(1));
 
-    inputDate.addEventListener('change', () => {
-        state.dateTouched = true;
-        updateSolunar();
-        loadWeather();
-        renderOxygen();
-    });
+    inputDate.addEventListener('change', () => setMissionDate(inputDate.value));
 
     selectTrophic.addEventListener('change', () => {
         if (state.spot) Spots.update(state.spot.id, { trophic: selectTrophic.value });
@@ -2225,7 +2231,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function syncTripContext() {
         if (typeof Trip !== 'undefined' && Trip.setContext) {
-            const temp = currentSurfaceTemp();
+            // Days without their own temp use the setup bar's (only what was typed there: not the
+            // mission date's own planner temp or a logged reading, which belong to their dates)
+            const typed = fieldNum(inputWaterTemp);
             const depth = maxDepthFt();
             Trip.setContext({
                 lat: state.lat,
@@ -2233,7 +2241,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 tz: state.tz,
                 species: currentSpecies(),
                 missionDate: inputDate.value,
-                waterTempF: temp ? temp.value : null,
+                waterTempF: Number.isFinite(typed) ? typed : null,
                 lake: state.lagos && state.lagos.lake,
                 spot: savedSpot(),
                 trophic: effectiveTrophic(),
@@ -2278,16 +2286,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 date: dateStr, day, solunar, weather,
                 temp: waterF != null ? { value: waterF, source: 'planner' } : loggedSurfaceTemp(dateStr),
             }),
+            // The day in full: its periods on the Solunar tab, and up to the rating
             onViewDay: (dateStr) => {
-                inputDate.value = dateStr;
-                state.dateTouched = true;
-                const token = ++locationToken;
-                updateSolunar();
-                loadWeather();
-                updateRating();
+                setMissionDate(dateStr);
                 showTab('solunar');
-                const tabs = $('tabs');
-                if (tabs) tabs.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                // Not smooth: the tab switch changes the page height mid-scroll and it overshot
+                document.querySelector('.hero-card').scrollIntoView({ block: 'start' });
             },
             onSyncSetup: (dateStr) => {
                 if (inputDate.value === dateStr) {
@@ -2377,6 +2381,7 @@ document.addEventListener('DOMContentLoaded', () => {
             turnover: inputTurnoverTemp.value,
             thermocline: inputThermocline.value,
             notes: inputReadingNotes.value,
+            trip: typeof Trip !== 'undefined' && Trip.getRange ? Trip.getRange() : null, // the planner's month and range
             profile: [...profileRows.querySelectorAll('.profile-row')].map(row => ({
                 depthFt: row.querySelector('.p-depth').value,
                 tempF: row.querySelector('.p-temp').value,
@@ -2406,6 +2411,7 @@ document.addEventListener('DOMContentLoaded', () => {
         saved.profile.forEach(row => addProfileRow(row));
         renderSpeciesInfo();
         renderLagos();
+        if (saved.trip && typeof Trip !== 'undefined' && Trip.setRange) Trip.setRange(saved.trip);
         renderOxygen(); // re-rates with everything restored
     }
 

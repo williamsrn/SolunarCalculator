@@ -95,7 +95,7 @@ seasonal patterns of the target species.
     Lake tab's layers and oxygen boxes explain what's estimated.
   - **Short notes:** field notes are kept to one line at phone width (water column ~147 px).
   - **Hero:** the day rating, stars, best time, the hourly bite chart and the reasons
-    (biggest effects first, 5 shown, "Show all").
+    (biggest effects first, 3 shown, "Show all").
   - **Tabs:** Where to Look (with species traits and fish in this lake), Solunar (periods,
     sun, twilight, moon; was "Timing"; an old `#timing` link or saved tab opens it and is rewritten to `#solunar`), Weather, Lake (lake data, samples, trophic state, layers, oxygen),
     My Log (the angler's readings: max depth, oxygen, turnover temp, thermocline, temps at
@@ -114,6 +114,17 @@ seasonal patterns of the target species.
   - **References page** (`references.html`, `js/references.js`): topics, type labels,
     search and filters, from `data/references.json` (built by `tools/build_references.py`).
   - **Trip Planner (tab 6):** multi-day scouting across any month and year; month navigator with New and Full Moon peak window milestone cards (±2 days); quick picks (`🌕 Full Moon (5d)`, `🌑 New Moon (5d)`, `7 Days`, `All Month`) in a clean 4-col / 2x2 grid; custom date range picker (Start Date – End Date) with `[-1d]` / `[+1d]` steppers; list extenders (`+ Add Day Before` / `+ Add Day After`) directly on the day cards list; Saved Trips manager (`💾 SAVE TRIP`, dropdown, delete button stored in `solunar.trips.v1`); bulletproof 2-tier responsive cards (header row + full-width details); Forecast (0–15d), Outlook (16d+ astronomical), and Past badges; amber tactical adjust badge (`.btn-adjust-badge`) for per-day weather (`solunar.wx`) and water temp (`solunar.water`) overrides; "Plan a trip" shortcuts in Hero and Picker; "View Day ➔" drilldown sets Mission Date and opens the Solunar tab (`#solunar`).
+    - **Rating:** each planner day is rated by the main page's own `rateDay()` (app.js, passed to
+      `Trip.init`), so a planner row and the main page show the same rating for the same date.
+    - **Water temp:** a day's own temp (Adjust) wins on that day on both pages (the setup bar notes
+      "Plan: 55°F this day"); other days use the temp typed in the setup bar, else a reading logged
+      near that date. Adjust saves a water temp only if one is typed (blank = the setup bar's).
+    - **Weather:** Adjust has a "From" hour like the Weather tab (kept when re-saved). Outlook days
+      (no forecast) are quieter (dashed, grey) and say they're rated on moon, sun and season only;
+      with the angler's weather they say "Your weather (no forecast yet)".
+    - **Speed:** syncs only while its tab is open, once per burst of rating updates; weather is
+      downloaded again only for a new lake or range. Moon quarters use the lake's local date.
+    - The planner's month and range are kept in the About/References session snapshot.
 - **Target Area:**
   - Pick a location by GPS, map pin, search or coordinates; editable name.
   - Saved spots, each with a reading log. New in v1.11: when you save a pin on a lake that
