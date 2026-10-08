@@ -1039,6 +1039,10 @@ footer .credits {
     margin-top: 4px;
 }
 
+footer .footer-links { font-size: 0.85rem; }
+footer .footer-links a { color: var(--text-muted); font-weight: 700; text-decoration: none; }
+footer .footer-links a:hover { color: var(--accent-secondary); }
+
 footer .footer-copy {
     margin-top: 12px;
     font-weight: 700;

@@ -57,6 +57,12 @@ seasonal patterns of the target species.
     pressed in the picker and failing shows the reason there.
   - **First location on load** (GPS or the default lake) calls out the water temp and
     species, like a pick.
+  - **Going to About or References and back** keeps what was entered: on `pagehide` the page
+    saves a snapshot to sessionStorage (`solunar.page`, this tab only: location, spot, date
+    if picked, species, water temp, trophic state, My Log fields and temps at depth) and
+    restores it when reached by a link or Back (no GPS then). A reload starts fresh.
+  - **Footer:** "About · Data sources, credits and references" only; the data credits are on
+    the References page (with the LAGOS-US "changes made" note CC BY 4.0 asks for).
   - **Coordinates** can be typed or pasted in the picker's "Enter or paste coordinates":
     either box takes both ("42.565, -88.505"); brackets, braces, degree signs and other
     symbols are ignored, and an N/S/E/W after a number sets its sign. A pasted pair moves the

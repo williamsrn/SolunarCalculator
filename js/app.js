@@ -34,6 +34,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const state = {
         lat: null,
         lon: null,
+        source: '',         // where the location came from: gps, map, search, spot, manual, default
         name: '',
         region: '',
         tz: TimeZone.browserTz,
@@ -79,6 +80,8 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     // Bumped on every location change so late responses for an old location are ignored
     let locationToken = 0;
+    // A species restored from the session before the species list has loaded
+    let pendingSpecies = null;
 
     // The location picker dialog. While it's open, picks only move the pin into `draft`
     // ({ lat, lon, name, region, source, spot, reverse, named, nameEdited, lake, current });
@@ -132,8 +135,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Applies a location to the whole page. `picked`: chosen in the picker, or the first
-    // location on load (calls out the water temp and species afterwards).
-    function setLocation(lat, lon, { name = 'Custom Location', region = '', source = '', reverse = false, spot = null, picked = false } = {}) {
+    // location on load (calls out the water temp and species afterwards). `restored`: brought
+    // back from the session snapshot, so the entries restored with it are kept as they are.
+    function setLocation(lat, lon, { name = 'Custom Location', region = '', source = '', reverse = false, spot = null, picked = false, restored = false } = {}) {
         lat = Number(lat);
         lon = Number(lon);
         const invalid = validateCoords(lat, lon);
@@ -152,6 +156,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         state.lat = lat;
         state.lon = lon;
+        state.source = source;
         state.tz = TimeZone.lookup(lat, lon);
         state.spot = spot;
         if (!state.dateTouched) inputDate.value = TimeZone.todayIn(state.tz);
@@ -187,7 +192,7 @@ document.addEventListener('DOMContentLoaded', () => {
         loadWeather();
         const lagos = loadLagos(token);
         lagos.then(match => {
-            if (token === locationToken) settleWaterTemp(prev, match, picked);
+            if (token === locationToken && !restored) settleWaterTemp(prev, match, picked);
         });
         loadLake(token, lagos);
         loadFish(token, lagos);
@@ -591,7 +596,9 @@ document.addEventListener('DOMContentLoaded', () => {
         // No species until one is picked (the rating uses General meanwhile)
         const none = new Option('Pick a species…', '');
         none.disabled = true;
-        const picked = selectSpecies.value; // picked while the list was loading
+        // Restored from the session, or picked while the list was loading
+        const picked = pendingSpecies || selectSpecies.value;
+        pendingSpecies = null;
         selectSpecies.replaceChildren(none, ...options);
         selectSpecies.value = Species.list().some(p => p.id === picked) ? picked : '';
     }
@@ -2175,6 +2182,71 @@ document.addEventListener('DOMContentLoaded', () => {
         renderReasonsToggle();
     });
 
-    // Initial Trigger
-    geolocate();
+    // --- Keep what was entered while visiting About or References (this tab only) ---
+    // A snapshot goes to sessionStorage when the page is left and comes back when the page is
+    // reached again by a link or Back, so nothing has to be entered twice. A reload starts
+    // fresh. Weather adjustments and the open tab are kept in localStorage already.
+    const SESSION_KEY = 'solunar.page';
+
+    function snapshot() {
+        if (state.lat === null) return null;
+        return {
+            lat: state.lat, lon: state.lon, name: state.name, region: state.region,
+            source: state.source, spotId: state.spot ? state.spot.id : null, nameEdited: state.nameEdited,
+            date: state.dateTouched ? inputDate.value : null,
+            species: selectSpecies.value,
+            water: inputWaterTemp.value,
+            trophic: selectTrophic.value,
+            maxDepth: inputMaxDepth.value,
+            oxygen: inputMeasuredDo.value,
+            turnover: inputTurnoverTemp.value,
+            thermocline: inputThermocline.value,
+            notes: inputReadingNotes.value,
+            profile: [...profileRows.querySelectorAll('.profile-row')].map(row => ({
+                depthFt: row.querySelector('.p-depth').value,
+                tempF: row.querySelector('.p-temp').value,
+                doMgL: row.querySelector('.p-do').value,
+            })),
+        };
+    }
+
+    function restore(saved) {
+        if (saved.date) {
+            inputDate.value = saved.date;
+            state.dateTouched = true;
+        }
+        if (selectSpecies.options.length > 1) selectSpecies.value = saved.species; // list already loaded
+        else pendingSpecies = saved.species;
+        const spot = saved.spotId ? Spots.get(saved.spotId) || null : null;
+        setLocation(saved.lat, saved.lon, { name: saved.name, region: saved.region, source: saved.source, spot, restored: true });
+        state.nameEdited = saved.nameEdited;
+        // setLocation resets the lake readings; put back what was entered
+        inputWaterTemp.value = saved.water;
+        selectTrophic.value = saved.trophic;
+        inputMaxDepth.value = saved.maxDepth;
+        inputMeasuredDo.value = saved.oxygen;
+        inputTurnoverTemp.value = saved.turnover;
+        inputThermocline.value = saved.thermocline;
+        inputReadingNotes.value = saved.notes;
+        saved.profile.forEach(row => addProfileRow(row));
+        renderSpeciesInfo();
+        renderLagos();
+        renderOxygen(); // re-rates with everything restored
+    }
+
+    window.addEventListener('pagehide', () => {
+        try {
+            const saved = snapshot();
+            if (saved) sessionStorage.setItem(SESSION_KEY, JSON.stringify(saved));
+        } catch (e) { /* storage blocked: the page starts fresh next time */ }
+    });
+
+    // Start: the session's entries when coming back to the page, else GPS
+    const nav = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+    let lastSession = null;
+    try {
+        if (!nav || nav.type !== 'reload') lastSession = JSON.parse(sessionStorage.getItem(SESSION_KEY));
+    } catch (e) { /* storage blocked or unreadable */ }
+    if (lastSession && lastSession.lat != null) restore(lastSession);
+    else geolocate();
 });
