@@ -1,7 +1,7 @@
 # Project state and handoff (read this first)
 
 Snapshot for picking the work back up in a new chat or after a compaction. Updated
-2026-10-07 at **v1.13**. The detailed running record is `docs/PROJECT_NOTES.md`; the rating
+2026-10-08 at **v1.14**. The detailed running record is `docs/PROJECT_NOTES.md`; the rating
 is explained for people in `docs/HOW_THE_RATING_WORKS.md`.
 
 ## 1. What this is
@@ -113,8 +113,7 @@ seasonal patterns of the target species.
     safe wording), what it does, how the rating works, glossary, safety, credits.
   - **References page** (`references.html`, `js/references.js`): topics, type labels,
     search and filters, from `data/references.json` (built by `tools/build_references.py`).
-  - **Next:** trip planner (a tab; date range; Forecast / Outlook / Past rows; per-day
-    weather and water temperature adjustments; tap a day to open it).
+  - **Trip Planner (tab 6):** multi-day scouting across any month and year; month navigator with New and Full Moon peak window milestone cards (±2 days); quick picks (`🌕 Full Moon (5d)`, `🌑 New Moon (5d)`, `7 Days`, `All Month`) in a clean 4-col / 2x2 grid; custom date range picker (Start Date – End Date) with `[-1d]` / `[+1d]` steppers; list extenders (`+ Add Day Before` / `+ Add Day After`) directly on the day cards list; Saved Trips manager (`💾 SAVE TRIP`, dropdown, delete button stored in `solunar.trips.v1`); bulletproof 2-tier responsive cards (header row + full-width details); Forecast (0–15d), Outlook (16d+ astronomical), and Past badges; amber tactical adjust badge (`.btn-adjust-badge`) for per-day weather (`solunar.wx`) and water temp (`solunar.water`) overrides; "Plan a trip" shortcuts in Hero and Picker; "View Day ➔" drilldown sets Mission Date and opens the Solunar tab (`#solunar`).
 - **Target Area:**
   - Pick a location by GPS, map pin, search or coordinates; editable name.
   - Saved spots, each with a reading log. New in v1.11: when you save a pin on a lake that
@@ -163,6 +162,7 @@ seasonal patterns of the target species.
 | v1.11 | Night rule only in full darkness (sun below −6°; fixes dawn periods counted as night); saved-spot "same lake" prompt; plan docs; this file |
 | v1.12 | All-lakes build: `build_lakes.py --include named10` adds every named lake ≥ 10 acres (23,533 → 62,729 lakes; tiles 15.5 → 24.6 MB); lake tile tests (47). Staged after it: all 7,825 fish-survey lakes included (63,459 lakes, 24.7 MB); calmer "max depth isn't on record" note; sample-count wording; 48 tests |
 | v1.13 | **Rating rework and calibration** (draft1–draft5, §6): timing = sunrise/sunset + periods (minors ahead) + moon phase; tempered boosts; fitted rating curve (`CURVE_KNOTS`); research-based phase activity, wind, moon and muskie fall values; spawn date gates; turnover by depth; cool refuge; hard stops = 0 stars. **New layout** (setup bar with water temp, rating hero, tabs), readable font, location picker dialog, **your weather** override, **About** and **References** pages, deploy script; simulation and fit tools (`tools/rating_sim.mjs`, `tools/rating_fit.mjs`); 71+ tests |
+| v1.14 | **Trip Planner tab** (tab 6, `js/trip.js`): multi-day scouting across any month and year; month navigator with New & Full Moon milestone cards (±2d peak windows); presets synced to Mission Date; 2-tier responsive card layout; `Weather.fetchRange` (batched forecast & archive); shared `Trip.evaluateDay`; per-day water temp & weather overrides; "Plan a trip" shortcuts in Hero and Picker; 77 tests |
 
 ## 5. Key findings worth remembering
 
@@ -398,7 +398,7 @@ simulation over many lakes. Everything: `docs/plans/RATING_CALIBRATION_SIM.md`; 
 
 ## 7. What's next (in rough order)
 
-1. **Trip planner** (UI session, `docs/plans/TRIP_PLANNER.md`) and the lake-name aliases
+1. ~~**Trip planner**~~ (done in v1.14; `docs/plans/TRIP_PLANNER.md`) and the lake-name aliases
    (`docs/plans/UI_FIXES.md` Problem 3).
 1b. **Show the estimated water temperature in the app** (now that calibration is done; needs a
    few months of daily air temperatures, one archive request).

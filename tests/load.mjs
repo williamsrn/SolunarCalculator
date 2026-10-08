@@ -38,7 +38,7 @@ async function fileFetch(url) {
 /** Load js/<name>.js files in order; returns the context, whose globals are the modules. */
 export function load(...names) {
     const context = vm.createContext({
-        console, Intl, Date, Math, JSON, setTimeout, clearTimeout, TextDecoder,
+        console, Intl, Date, Math, JSON, setTimeout, clearTimeout, TextDecoder, URLSearchParams,
         fetch: fileFetch,
         localStorage: memoryStorage(),
     });

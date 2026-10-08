@@ -74,6 +74,118 @@ const Weather = (() => {
         return { source, elevation: data.elevation, hours };
     }
 
+    // Fetches hourly data across a date range covering startDate to endDate.
+    // Makes at most 1 forecast request and 1 archive request to avoid rate-limiting.
+    // Returns { hours, days: { [dateStr]: 'forecast'|'outlook'|'past' }, elevation }
+    async function fetchRange(lat, lon, startDate, endDate, todayStr) {
+        const days = {};
+        let cur = startDate;
+        const pastDates = [];
+        const forecastDates = [];
+
+        while (cur <= endDate) {
+            const diff = daysBetween(todayStr, cur);
+            let status = 'outlook';
+            if (diff <= FORECAST_AHEAD_DAYS) {
+                if (diff >= -FORECAST_PAST_DAYS) {
+                    status = 'forecast';
+                    forecastDates.push(cur);
+                } else {
+                    status = 'past';
+                    pastDates.push(cur);
+                }
+            }
+            days[cur] = status;
+            cur = addDays(cur, 1);
+        }
+
+        let pastPromise = null;
+        let forecastPromise = null;
+
+        if (pastDates.length > 0) {
+            const minPast = pastDates[0];
+            const maxPast = pastDates[pastDates.length - 1];
+            const start = addDays(minPast, -1);
+            const end = addDays(maxPast, 1);
+            const params = new URLSearchParams({
+                latitude: lat.toFixed(4),
+                longitude: lon.toFixed(4),
+                hourly: HOURLY_VARS.join(','),
+                timezone: 'GMT',
+                timeformat: 'unixtime',
+                temperature_unit: 'fahrenheit',
+                wind_speed_unit: 'mph',
+                precipitation_unit: 'inch',
+                start_date: start,
+                end_date: end,
+            });
+            pastPromise = fetch(`${ARCHIVE_URL}?${params}`)
+                .then(r => r.json())
+                .catch(err => ({ error: true, reason: String(err) }));
+        }
+
+        if (forecastDates.length > 0) {
+            const minFc = forecastDates[0];
+            const maxFc = forecastDates[forecastDates.length - 1];
+            let start = addDays(minFc, -1);
+            if (daysBetween(todayStr, start) < -FORECAST_PAST_DAYS) {
+                start = addDays(todayStr, -FORECAST_PAST_DAYS);
+            }
+            let end = addDays(maxFc, 1);
+            if (daysBetween(todayStr, end) > FORECAST_AHEAD_DAYS) {
+                end = addDays(todayStr, FORECAST_AHEAD_DAYS);
+            }
+            const params = new URLSearchParams({
+                latitude: lat.toFixed(4),
+                longitude: lon.toFixed(4),
+                hourly: HOURLY_VARS.join(','),
+                timezone: 'GMT',
+                timeformat: 'unixtime',
+                temperature_unit: 'fahrenheit',
+                wind_speed_unit: 'mph',
+                precipitation_unit: 'inch',
+                start_date: start,
+                end_date: end,
+            });
+            forecastPromise = fetch(`${FORECAST_URL}?${params}`)
+                .then(r => r.json())
+                .catch(err => ({ error: true, reason: String(err) }));
+        }
+
+        const [pastData, forecastData] = await Promise.all([pastPromise, forecastPromise]);
+        let elevation = null;
+        const allHours = [];
+        const seenTimes = new Set();
+
+        function addHourly(data) {
+            if (!data || data.error || !data.hourly) return;
+            if (data.elevation != null && elevation == null) elevation = data.elevation;
+            const h = data.hourly;
+            for (let i = 0; i < h.time.length; i++) {
+                const tSec = h.time[i];
+                if (seenTimes.has(tSec)) continue;
+                seenTimes.add(tSec);
+                allHours.push({
+                    time: new Date(tSec * 1000),
+                    temp: h.temperature_2m[i],
+                    precipProb: h.precipitation_probability ? h.precipitation_probability[i] : null,
+                    precip: h.precipitation[i],
+                    cloud: h.cloud_cover[i],
+                    pressure: h.pressure_msl[i] == null ? null : h.pressure_msl[i] * HPA_TO_INHG,
+                    wind: h.wind_speed_10m[i],
+                    windDir: h.wind_direction_10m[i],
+                    gust: h.wind_gusts_10m[i],
+                });
+            }
+        }
+
+        if (pastData) addHourly(pastData);
+        if (forecastData) addHourly(forecastData);
+
+        allHours.sort((a, b) => a.time - b.time);
+        return { hours: allHours, days, elevation };
+    }
+
     function compass(deg) {
         return deg == null ? '' : COMPASS[Math.round(deg / 22.5) % 16];
     }
@@ -189,5 +301,5 @@ const Weather = (() => {
         return !!(weather && weather.hours && weather.hours.some(h => h.storm && h.time >= day.start && h.time < day.end));
     }
 
-    return { fetchDay, hourAt, pressureTrend, summarizeDay, compass, withOverride, hasStorm, SKY_CLOUD, RAIN_IN_HR };
+    return { fetchDay, fetchRange, hourAt, pressureTrend, summarizeDay, compass, withOverride, hasStorm, SKY_CLOUD, RAIN_IN_HR };
 })();

@@ -625,10 +625,14 @@ document.addEventListener('DOMContentLoaded', () => {
         return state.spot ? Spots.get(state.spot.id) : null;
     }
 
-    // Surface temperature: typed in, else a reading logged for this spot within a couple of days
+    // Surface temperature: typed in, else a trip planner override, else a reading logged for this spot within a couple of days
     function currentSurfaceTemp() {
         const typed = fieldNum(inputWaterTemp);
         if (Number.isFinite(typed)) return { value: typed, source: 'entered' };
+        if (typeof Trip !== 'undefined' && Trip.loadWaterOverride && state.lat != null) {
+            const override = Trip.loadWaterOverride(state.lat, state.lon, inputDate.value);
+            if (override != null) return { value: override, source: 'planner' };
+        }
         const logged = Spots.latestReading(savedSpot(), inputDate.value, LOG_TEMP_DAYS, r => Number.isFinite(r.surfaceF));
         return logged ? { value: logged.surfaceF, source: 'log', date: logged.date } : null;
     }
@@ -723,6 +727,7 @@ document.addEventListener('DOMContentLoaded', () => {
         renderBiteChart(hourly);
         renderWhereToLook(species, seasonPhase, surfaceF, season, layers, rating);
         renderFish(); // the target species leads the fish list
+        syncTripContext();
     }
 
     function renderBiteChart(hourly) {
@@ -2131,7 +2136,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // --- Tabs: the open one is kept in the address (#lake) and on this device ---
-    const TABS = ['where', 'solunar', 'weather', 'lake', 'log'];
+    const TABS = ['where', 'solunar', 'weather', 'lake', 'log', 'trip'];
     function showTab(name, { remember = true } = {}) {
         if (name === 'timing') { // its old name, in a bookmark or saved on the device:
             name = 'solunar';    // open it, and rewrite the address and the saved tab
@@ -2144,10 +2149,104 @@ document.addEventListener('DOMContentLoaded', () => {
             $(`tab-btn-${t}`).tabIndex = on ? 0 : -1;
             $(`tab-${t}`).hidden = !on;
         }
+        if (name === 'trip') {
+            syncTripContext();
+        }
         if (remember) {
             history.replaceState(null, '', `#${name}`);
             try { localStorage.setItem(TAB_STORAGE_KEY, name); } catch (e) { /* storage blocked */ }
         }
+    }
+
+    function syncTripContext() {
+        if (typeof Trip !== 'undefined' && Trip.setContext) {
+            const temp = currentSurfaceTemp();
+            const depth = maxDepthFt();
+            Trip.setContext({
+                lat: state.lat,
+                lon: state.lon,
+                tz: state.tz,
+                species: currentSpecies(),
+                missionDate: inputDate.value,
+                waterTempF: temp ? temp.value : null,
+                lake: state.lagos && state.lagos.lake,
+                spot: savedSpot(),
+                trophic: effectiveTrophic(),
+                maxDepthFt: depth ? depth.ft : null,
+                measuredDo: fieldNum(inputMeasuredDo),
+                elevationM: lakeElevationM(),
+            });
+        }
+    }
+
+    // Initialize Trip Planner
+    if (typeof Trip !== 'undefined' && Trip.init) {
+        Trip.init({
+            monthSelect: $('select-trip-month'),
+            yearSelect: $('select-trip-year'),
+            btnPrevMonth: $('btn-trip-prev'),
+            btnNextMonth: $('btn-trip-next'),
+            btnSyncDate: $('btn-trip-sync'),
+            moonGrid: $('trip-moon-grid'),
+            filters: $('trip-filters'),
+            inputStart: $('input-trip-start'),
+            inputEnd: $('input-trip-end'),
+            btnStartPrev: $('btn-start-prev'),
+            btnStartNext: $('btn-start-next'),
+            btnEndPrev: $('btn-end-prev'),
+            btnEndNext: $('btn-end-next'),
+            rangeCount: $('trip-range-count'),
+            selectSavedTrip: $('select-saved-trip'),
+            btnSaveTrip: $('btn-save-trip'),
+            btnDeleteTrip: $('btn-delete-trip'),
+            status: $('trip-status'),
+            list: $('trip-day-list'),
+        }, {
+            onViewDay: (dateStr) => {
+                inputDate.value = dateStr;
+                state.dateTouched = true;
+                const token = ++locationToken;
+                updateSolunar();
+                loadWeather();
+                updateRating();
+                showTab('solunar');
+                const tabs = $('tabs');
+                if (tabs) tabs.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            },
+            onSyncSetup: (dateStr) => {
+                if (inputDate.value === dateStr) {
+                    updateRating();
+                    loadWeather();
+                }
+            },
+            onLoadTrip: (trip) => {
+                if (Number.isFinite(trip.lat) && Number.isFinite(trip.lon) &&
+                    (Math.abs(trip.lat - state.lat) > 0.0001 || Math.abs(trip.lon - state.lon) > 0.0001)) {
+                    setLocation(trip.lat, trip.lon, { name: trip.lakeName || 'Saved Trip Location', source: 'trip' });
+                }
+                if (trip.speciesId && selectSpecies.value !== trip.speciesId) {
+                    selectSpecies.value = trip.speciesId;
+                    selectSpecies.dispatchEvent(new Event('change'));
+                }
+            },
+        });
+    }
+
+    const btnHeroTrip = $('btn-hero-trip');
+    if (btnHeroTrip) {
+        btnHeroTrip.addEventListener('click', () => {
+            showTab('trip');
+            $('tabs').scrollIntoView({ block: 'start', behavior: 'smooth' });
+        });
+    }
+
+    const btnPickerTrip = $('btn-picker-trip');
+    if (btnPickerTrip) {
+        btnPickerTrip.addEventListener('click', () => {
+            commitPicker();
+            showTab('trip');
+            $('tabs').scrollIntoView({ block: 'start', behavior: 'smooth' });
+        });
     }
     $('tabs').addEventListener('click', e => {
         const tab = e.target.closest('[data-tab]');

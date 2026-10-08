@@ -113,6 +113,7 @@
                                title="Tap to edit. Names are looked up automatically via OpenStreetMap and can sometimes be wrong.">
                         <span class="location-region" id="val-loc-region"></span>
                         <button type="button" id="btn-save-spot" class="btn-primary btn-small" title="Save this location as a spot">SAVE SPOT</button>
+                        <button type="button" id="btn-picker-trip" class="btn-primary btn-small btn-quiet" title="Plan a trip at this location">PLAN A TRIP</button>
                     </div>
                     <div class="coords">
                         <span><span class="coord-label">LAT</span> <span id="val-lat">--.----</span></span>
@@ -161,7 +162,10 @@
                             <div class="data-sub" id="val-rating-label">--</div>
                         </div>
                     </div>
-                    <div class="rating-best" id="val-rating-best"></div>
+                    <div class="rating-best-row">
+                        <div class="rating-best" id="val-rating-best"></div>
+                        <button type="button" class="btn-primary btn-small btn-trip-link" id="btn-hero-trip" title="Plan a trip around good days">PLAN A TRIP ➔</button>
+                    </div>
                     <div class="species-warning" id="species-warning" hidden></div>
                     <div class="storm-alert" id="storm-alert" hidden>⚡ Thunderstorms. Don't become a Darwinian statistic! Get off the water at the first rumble of thunder and wait 30 minutes after the last.</div>
                 </div>
@@ -194,6 +198,7 @@
                     <button type="button" class="tab" role="tab" id="tab-btn-weather" data-tab="weather" aria-controls="tab-weather">Weather</button>
                     <button type="button" class="tab" role="tab" id="tab-btn-lake" data-tab="lake" aria-controls="tab-lake">Lake</button>
                     <button type="button" class="tab" role="tab" id="tab-btn-log" data-tab="log" aria-controls="tab-log">My Log</button>
+                    <button type="button" class="tab" role="tab" id="tab-btn-trip" data-tab="trip" aria-controls="tab-trip">Trip Planner</button>
                 </div>
 
                 <!-- Where to look -->
@@ -523,6 +528,106 @@
                         <ul class="log-list" id="log-list"></ul>
                     </div>
                 </div>
+
+                <!-- Trip Planner: multi-day scouting, monthly moon windows -->
+                <div class="card tab-panel trip-card" role="tabpanel" id="tab-trip" aria-labelledby="tab-btn-trip" hidden>
+                    <h2>TRIP PLANNER</h2>
+                    <p class="lake-detail" id="trip-lake-target">Plan trips across months and years. Scout Full and New Moon peak feeding windows for your lake and target species.</p>
+                    
+                    <div class="trip-controls" id="trip-controls">
+                        <!-- Saved Trips row -->
+                        <div class="trip-saved-bar">
+                            <div class="trip-saved-select-wrap">
+                                <label for="select-saved-trip" class="detail-label">SAVED TRIPS:</label>
+                                <select id="select-saved-trip" aria-label="Load a saved trip">
+                                    <option value="">-- No saved trips --</option>
+                                </select>
+                            </div>
+                            <div class="trip-saved-actions">
+                                <button type="button" class="btn-primary btn-small" id="btn-save-trip" title="Save this trip">💾 SAVE TRIP</button>
+                                <button type="button" class="btn-primary btn-small btn-danger" id="btn-delete-trip" title="Delete selected trip" hidden>✕ DELETE</button>
+                            </div>
+                        </div>
+
+                        <!-- Month / Year navigation -->
+                        <div class="trip-month-nav">
+                            <div class="trip-month-selects">
+                                <button type="button" class="btn-primary btn-small trip-nav-btn" id="btn-trip-prev" title="Previous month">◀</button>
+                                <select id="select-trip-month" aria-label="Trip Planner Month">
+                                    <option value="0">January</option>
+                                    <option value="1">February</option>
+                                    <option value="2">March</option>
+                                    <option value="3">April</option>
+                                    <option value="4">May</option>
+                                    <option value="5">June</option>
+                                    <option value="6">July</option>
+                                    <option value="7">August</option>
+                                    <option value="8">September</option>
+                                    <option value="9">October</option>
+                                    <option value="10">November</option>
+                                    <option value="11">December</option>
+                                </select>
+                                <select id="select-trip-year" aria-label="Trip Planner Year">
+                                    <option value="2025">2025</option>
+                                    <option value="2026">2026</option>
+                                    <option value="2027">2027</option>
+                                    <option value="2028">2028</option>
+                                    <option value="2029">2029</option>
+                                    <option value="2030">2030</option>
+                                </select>
+                                <button type="button" class="btn-primary btn-small trip-nav-btn" id="btn-trip-next" title="Next month">▶</button>
+                            </div>
+                            <button type="button" class="btn-primary btn-small btn-quiet" id="btn-trip-sync" title="Jump to Mission Date month">📅 Jump to Mission Date</button>
+                        </div>
+
+                        <!-- Moon Milestones -->
+                        <div class="trip-moon-section">
+                            <div class="moon-milestones-header">
+                                <span id="trip-moon-title">Moon Phases &amp; Peak Windows</span>
+                                <span class="data-sub">Tap a peak window to view</span>
+                            </div>
+                            <div class="moon-milestones-grid" id="trip-moon-grid"></div>
+                        </div>
+
+                        <!-- Quick Filters -->
+                        <div class="trip-filters" id="trip-filters">
+                            <button type="button" class="trip-filter-btn active" data-filter="full">🌕 Full Moon (5d)</button>
+                            <button type="button" class="trip-filter-btn" data-filter="new">🌑 New Moon (5d)</button>
+                            <button type="button" class="trip-filter-btn" data-filter="week">7 Days</button>
+                            <button type="button" class="trip-filter-btn" data-filter="all">All Month</button>
+                        </div>
+
+                        <!-- Custom Date Range Picker & Steppers -->
+                        <div class="trip-range-picker" id="trip-range-picker">
+                            <div class="trip-range-header">
+                                <span class="detail-label">ACTIVE DATES:</span>
+                                <span class="trip-range-count" id="trip-range-count">5 days selected</span>
+                            </div>
+                            <div class="trip-range-inputs">
+                                <div class="trip-date-input-group">
+                                    <label for="input-trip-start">START</label>
+                                    <div class="trip-stepper-wrap">
+                                        <button type="button" class="btn-trip-step" id="btn-start-prev" title="Add 1 day before (-1d)">-1d</button>
+                                        <input type="date" id="input-trip-start" aria-label="Trip start date">
+                                        <button type="button" class="btn-trip-step" id="btn-start-next" title="Remove 1 day from start (+1d)">+1d</button>
+                                    </div>
+                                </div>
+                                <span class="trip-range-arrow">➔</span>
+                                <div class="trip-date-input-group">
+                                    <label for="input-trip-end">END</label>
+                                    <div class="trip-stepper-wrap">
+                                        <button type="button" class="btn-trip-step" id="btn-end-prev" title="Remove 1 day from end (-1d)">-1d</button>
+                                        <input type="date" id="input-trip-end" aria-label="Trip end date">
+                                        <button type="button" class="btn-trip-step" id="btn-end-next" title="Add 1 day after (+1d)">+1d</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <p class="tz-note" id="trip-status" hidden></p>
+                    <div class="trip-day-list" id="trip-day-list"></div>
+                </div>
             </section>
         </main>
 
@@ -560,6 +665,7 @@
     <script src="js/geocode.js"></script>
     <script src="js/spots.js"></script>
     <script src="js/map.js"></script>
+    <script src="js/trip.js"></script>
     <script src="js/app.js"></script>
 </body>
 </html>
