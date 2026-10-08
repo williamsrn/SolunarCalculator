@@ -9,6 +9,7 @@ const Geocode = (() => {
     // Overpass is often overloaded (it timed out on every call on 2026-10-08); it runs at the
     // same time as Nominatim, and its answer is used only if it comes within this time
     const OVERPASS_TIMEOUT_MS = 2000;
+    const NOMINATIM_TIMEOUT_MS = 8000;
     const M_PER_DEG_LAT = 110540;
     const M_PER_DEG_LON = 111320;
 
@@ -19,9 +20,16 @@ const Geocode = (() => {
         nextSlot = Math.max(nextSlot, Date.now()) + MIN_INTERVAL_MS;
         if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait));
 
-        const res = await fetch(`${NOMINATIM_URL}/${path}?${new URLSearchParams({ format: 'jsonv2', ...params })}`);
-        if (!res.ok) throw new Error(`Nominatim HTTP ${res.status}`);
-        return res.json();
+        // A stalled request (phones on weak signal) gives up instead of leaving the lookup hanging
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), NOMINATIM_TIMEOUT_MS);
+        try {
+            const res = await fetch(`${NOMINATIM_URL}/${path}?${new URLSearchParams({ format: 'jsonv2', ...params })}`, { signal: controller.signal });
+            if (!res.ok) throw new Error(`Nominatim HTTP ${res.status}`);
+            return await res.json();
+        } finally {
+            clearTimeout(timer);
+        }
     }
 
     function regionOf(result) {

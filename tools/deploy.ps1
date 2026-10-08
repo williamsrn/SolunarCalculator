@@ -14,7 +14,8 @@ if (-not (Test-Path $configPath)) {
 }
 . $configPath
 
-$items = "index.html", "about.html", "references.html", "style.css", "js", "data"
+# .htaccess: the caching rules (browsers check for newer pages and scripts after an upload)
+$items = ".htaccess", "index.html", "about.html", "references.html", "style.css", "js", "data"
 foreach ($i in $items) {
     if (-not (Test-Path $i)) { Write-Host "Missing $i - run from the project folder." -ForegroundColor Red; exit 1 }
 }

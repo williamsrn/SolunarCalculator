@@ -61,6 +61,11 @@ seasonal patterns of the target species.
     saves a snapshot to sessionStorage (`solunar.page`, this tab only: location, spot, date
     if picked, species, water temp, trophic state, My Log fields and temps at depth) and
     restores it when reached by a link or Back (no GPS then). A reload starts fresh.
+  - **Caching (deployed site):** `.htaccess` (sent by `tools/deploy.ps1`) makes browsers check
+    for newer html/js/css/json on every load; before it the server sent no caching rules and
+    phones mixed old and new scripts after an upload (pin names stuck on "Looking up..."). The
+    local scripts and style.css carry `?v=2` to force one fresh download after that fix; with
+    `.htaccess` in place there's no need to bump it on each deploy.
   - **Footer:** "About · Data sources, credits and references" only; the data credits are on
     the References page (with the LAGOS-US "changes made" note CC BY 4.0 asks for).
   - **Coordinates** can be typed or pasted in the picker's "Enter or paste coordinates":

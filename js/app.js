@@ -285,6 +285,23 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    // A lake's display name and note (data/lake_names.json via Geocode), else the lake data's
+    // name. Never fails: a missing or older geocode.js (a phone's cache can mix versions after
+    // an upload) left pin names stuck on "Looking up the place name...".
+    async function labelLake(lake) {
+        try {
+            if (Geocode.lakeLabel) return await Geocode.lakeLabel(lake);
+        } catch (e) {
+            console.warn('Lake names unavailable', e);
+        }
+        return { name: lake.name, note: '' };
+    }
+
+    // A matched lake's label, whether or not it has been looked up yet
+    function lakeLabelOf(match) {
+        return match.label || { name: match.lake.name, note: '' };
+    }
+
     // Names a pin; onName(name, region) can be called twice (a nearby lake first, then a
     // closer creek). Returns whether a name was found.
     // - In a lake of the lake data (match): that lake, with no network lookup.
@@ -292,18 +309,19 @@ document.addEventListener('DOMContentLoaded', () => {
     //   water it finds closer to the pin than the lake replaces it (the user's rule).
     // - Otherwise: whatever the online lookup finds (water first, else the town).
     async function namePin(lat, lon, match, onName) {
-        if (match && !match.onShore && match.label.name) {
-            onName(match.label.name, match.lake.stateName || '');
+        const inLake = match && !match.onShore ? lakeLabelOf(match) : null;
+        if (inLake && inLake.name) {
+            onName(inLake.name, match.lake.stateName || '');
             return true;
         }
         let near = null;
         try {
             near = await LakeDB.lakeAt(lat, lon, NAME_LAKE_M);
-            if (near) near.label = await Geocode.lakeLabel(near.lake);
+            if (near) near.label = await labelLake(near.lake);
         } catch (e) {
             console.warn('Lake data unavailable', e);
         }
-        const lakeName = near && near.label.name ? near.label.name : null;
+        const lakeName = near && lakeLabelOf(near).name ? lakeLabelOf(near).name : null;
         if (lakeName) onName(lakeName, near.lake.stateName || '');
         let place = null;
         try {
@@ -319,12 +337,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // The page's location, named after setLocation (unless the user typed a name meanwhile)
     async function nameLocation(token, lagosPromise) {
-        const match = await lagosPromise;
-        if (token !== locationToken) return;
-        await namePin(state.lat, state.lon, match, (name, region) => {
-            if (token === locationToken && !state.nameEdited) setPlaceName(name, region);
-        });
-        if (token === locationToken) setStatus('');
+        try {
+            const match = await lagosPromise;
+            if (token !== locationToken) return;
+            await namePin(state.lat, state.lon, match, (name, region) => {
+                if (token === locationToken && !state.nameEdited) setPlaceName(name, region);
+            });
+        } catch (e) {
+            console.warn('Naming the location failed', e);
+        } finally {
+            if (token === locationToken) setStatus(''); // never left "Looking up…"
+        }
     }
 
     function geolocate() {
@@ -1377,7 +1400,7 @@ document.addEventListener('DOMContentLoaded', () => {
         let match = null;
         try {
             match = await LakeDB.lakeAt(state.lat, state.lon);
-            if (match) match.label = await Geocode.lakeLabel(match.lake); // name to show, note
+            if (match) match.label = await labelLake(match.lake); // name to show, note
         } catch (e) {
             console.warn('Lake data unavailable', e);
         }
@@ -1424,9 +1447,10 @@ document.addEventListener('DOMContentLoaded', () => {
             note.hidden = false;
             note.textContent = 'Max depth isn\'t on record for this lake. If you know it, enter it in My Log.';
         }
-        valText('lagos-name', match.label.name || 'Unnamed lake');
-        $('lagos-aka').hidden = !match.label.note;
-        valText('lagos-aka', match.label.note);
+        const label = lakeLabelOf(match);
+        valText('lagos-name', label.name || 'Unnamed lake');
+        $('lagos-aka').hidden = !label.note;
+        valText('lagos-aka', label.note || '');
         const place = [lake.county ? `${lake.county} County` : null, lake.stateName].filter(Boolean).join(', ');
         const kind = RESERVOIR_LABELS[lake.reservoir];
         const shore = match.onShore ? `Pin is ${Math.round(match.distanceM * FT_PER_M)} ft off the shoreline` : null;
@@ -2037,6 +2061,8 @@ document.addEventListener('DOMContentLoaded', () => {
         setStatus(draft.reverse ? 'Looking up the place name...' : '');
         draft.lakePromise = findDraftLake(draft); // the lake (also awaited by Save spot)
         draft.lakePromise.then(match => nameDraft(draft, match));
+        // Backstop: even if a download stalls, "Looking up the place name..." doesn't stay up
+        if (draft.reverse) setTimeout(() => { if (picker.draft === draft && draft.naming) setStatus(''); }, 15000);
     }
 
     // After a pick: point to Done (a line above it and a pulse), so the next step is clear
@@ -2068,7 +2094,7 @@ document.addEventListener('DOMContentLoaded', () => {
         let match = null;
         try {
             match = await LakeDB.lakeAt(draft.lat, draft.lon);
-            if (match) match.label = await Geocode.lakeLabel(match.lake);
+            if (match) match.label = await labelLake(match.lake);
         } catch (e) {
             console.warn('Lake data unavailable', e);
         }
@@ -2083,9 +2109,14 @@ document.addEventListener('DOMContentLoaded', () => {
     // page; it stops counting once the pin is replaced or cancelled.
     async function nameDraft(draft, match) {
         if (!draft.reverse || draft.dropped) return;
-        await namePin(draft.lat, draft.lon, match, (name, region) => setDraftName(draft, name, region));
-        draft.naming = false;
-        if (!draft.dropped && !draft.committed) setStatus('');
+        try {
+            await namePin(draft.lat, draft.lon, match, (name, region) => setDraftName(draft, name, region));
+        } catch (e) {
+            console.warn('Naming the pin failed', e);
+        } finally {
+            draft.naming = false;
+            if (!draft.dropped && !draft.committed) setStatus(''); // never left "Looking up…"
+        }
     }
 
     function setDraftName(draft, name, region) {

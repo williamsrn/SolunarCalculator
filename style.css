@@ -2172,6 +2172,25 @@ body.modal-open { overflow: hidden; }
     white-space: nowrap;
 }
 
+/* Phones: score and View Day were side by side on the right, leaving the date ~100 px (it
+   wrapped onto three lines and the moon line was cut off). Now the score sits above View Day
+   in a narrow right column, and the moon and water line wraps. */
+@media (max-width: 640px) {
+    .trip-day-header {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "left score" "left view";
+        gap: 6px 10px;
+        align-items: start;
+    }
+    .trip-day-right { display: contents; }
+    .trip-day-left { grid-area: left; align-items: flex-start; }
+    .trip-score-box { grid-area: score; }
+    .btn-view-day { grid-area: view; justify-self: end; padding: 4px 10px; }
+    .trip-date-title { white-space: nowrap; }
+    .trip-moon-meta { white-space: normal; overflow: visible; }
+}
+
 /* Badges */
 .trip-badge {
     font-size: 0.65rem;

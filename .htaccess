@@ -1,0 +1,15 @@
+# Solunar Tactical: caching rules for the web server (Apache or LiteSpeed, e.g. FastComet).
+# Deployed with the site by tools/deploy.ps1.
+#
+# Pages, scripts, styles and JSON: the browser asks each time whether there's a newer copy
+# (a quick "not modified" when there isn't). Without this the server sent no caching rules,
+# so a phone kept older scripts for days after an upload and mixed them with newer ones.
+<IfModule mod_headers.c>
+    <FilesMatch "\.(html|js|css|json)$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
+    # Lake tiles change only when the lake data is rebuilt: a day is fine
+    <FilesMatch "\.bin$">
+        Header set Cache-Control "max-age=86400"
+    </FilesMatch>
+</IfModule>

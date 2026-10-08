@@ -826,7 +826,7 @@ const Trip = (() => {
         const phaseText = `${phase.name} (${phase.illumination}%)`;
 
         // Water temp text
-        const tempText = surfaceF != null ? `Water ~${Math.round(surfaceF)}°F` : 'Water: entering temp adds seasonal depth';
+        const tempText = surfaceF != null ? `Water ~${Math.round(surfaceF)}°F` : 'No water temp';
 
         // Best bite: the day's best stretch of hours (as in "Bite by hour"; scoreHours().best
         // lists up to 3 stretches { start, end, peak } in time order) and the best time
