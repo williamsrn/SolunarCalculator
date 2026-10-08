@@ -1206,12 +1206,13 @@ footer .footer-sub {
 /* Setup bar: location, date, species, water temperature */
 .setup-bar {
     display: grid;
-    grid-template-columns: 1.6fr 1fr 1.3fr 0.9fr;
+    grid-template-columns: 1fr 215px 1.2fr 150px;
     gap: 12px;
     align-items: start;
     padding: 14px;
 }
 .setup-bar .input-group { margin: 0; }
+.setup-right { display: contents; }
 .loc-btn {
     width: 100%;
     display: flex;
@@ -1233,7 +1234,18 @@ footer .footer-sub {
 .loc-summary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .loc-summary-region { color: var(--text-muted); font-size: 0.88rem; }
 .loc-change { color: var(--accent-secondary); font-weight: 700; font-size: 0.88rem; white-space: nowrap; }
-.setup-water input { border-color: var(--accent-secondary-line); }
+.setup-water input {
+    border-color: var(--accent-secondary-line);
+    padding: 10px 12px;
+}
+.setup-water label {
+    white-space: nowrap;
+}
+.setup-water .field-note {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
 .mission-date-wrap {
     display: flex;
     align-items: stretch;
@@ -1243,6 +1255,7 @@ footer .footer-sub {
 .mission-date-wrap input[type="date"] {
     flex: 1;
     min-width: 0;
+    padding: 10px 8px;
 }
 .btn-mission-step {
     background: var(--bg-input);
@@ -1493,6 +1506,17 @@ body.modal-open { overflow: hidden; }
 @media (min-width: 1000px) {
     .main-grid { grid-template-columns: 440px 1fr; align-items: start; }
     .hero-card { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; }
+    .setup-bar {
+        grid-template-columns: calc(440px - 14px) 1fr;
+        column-gap: 20px;
+        row-gap: 12px;
+    }
+    .setup-right {
+        display: grid;
+        grid-template-columns: 215px 1fr 150px;
+        gap: 12px;
+        min-width: 0;
+    }
 }
 .rating-row { display: flex; justify-content: center; align-items: center; gap: 8px 16px; flex-wrap: wrap; }
 .rating-row .rating-score { white-space: nowrap; }

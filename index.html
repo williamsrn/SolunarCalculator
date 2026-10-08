@@ -48,25 +48,27 @@
                 </button>
                 <div class="field-note loc-coords-line" id="loc-coords"></div>
             </div>
-            <div class="input-group setup-date">
-                <label for="input-date">MISSION DATE</label>
-                <div class="mission-date-wrap">
-                    <button type="button" class="btn-mission-step" id="btn-mission-prev" title="Previous day (-1d)" aria-label="Previous day">−</button>
-                    <input type="date" id="input-date">
-                    <button type="button" class="btn-mission-step" id="btn-mission-next" title="Next day (+1d)" aria-label="Next day">+</button>
+            <div class="setup-right">
+                <div class="input-group setup-date">
+                    <label for="input-date">MISSION DATE</label>
+                    <div class="mission-date-wrap">
+                        <button type="button" class="btn-mission-step" id="btn-mission-prev" title="Previous day (-1d)" aria-label="Previous day">−</button>
+                        <input type="date" id="input-date">
+                        <button type="button" class="btn-mission-step" id="btn-mission-next" title="Next day (+1d)" aria-label="Next day">+</button>
+                    </div>
                 </div>
-            </div>
-            <div class="input-group setup-species">
-                <label for="select-species">SPECIES</label>
-                <select id="select-species">
-                    <option value="" disabled selected>Pick a species…</option>
-                </select>
-                <div class="field-note" id="species-note" aria-live="polite"></div>
-            </div>
-            <div class="input-group setup-water">
-                <label for="input-water-temp">WATER TEMP °F</label>
-                <input type="number" id="input-water-temp" step="0.5" min="32" max="105" placeholder="e.g. 68" title="Surface temperature from your sonar or a thermometer">
-                <div class="field-note" id="water-temp-note" aria-live="polite">Surface reading</div>
+                <div class="input-group setup-species">
+                    <label for="select-species">SPECIES</label>
+                    <select id="select-species">
+                        <option value="" disabled selected>Pick a species…</option>
+                    </select>
+                    <div class="field-note" id="species-note" aria-live="polite"></div>
+                </div>
+                <div class="input-group setup-water">
+                    <label for="input-water-temp">WATER TEMP °F</label>
+                    <input type="number" id="input-water-temp" step="0.5" min="32" max="105" placeholder="e.g. 68" title="Surface temperature from your sonar or a thermometer">
+                    <div class="field-note" id="water-temp-note" aria-live="polite">Surface reading</div>
+                </div>
             </div>
 
             <div id="error-message" class="error-msg" style="display: none;"></div>
