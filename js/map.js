@@ -77,10 +77,10 @@ const MapPicker = (() => {
         lakeOutline = L.polygon(rings, {
             interactive: false,
             fillRule: 'evenodd',
-            color: '#ff7b00',
+            color: '#ff9a3d',
             weight: 2,
             opacity: 0.9,
-            fillColor: '#ff7b00',
+            fillColor: '#ff9a3d',
             fillOpacity: 0.08,
         }).addTo(map);
     }

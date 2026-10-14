@@ -1,17 +1,21 @@
 :root {
     color-scheme: dark; /* native date picker, dropdowns and scrollbars match the theme */
-    --bg-base: #0a0b0d;
-    --bg-card: rgba(22, 25, 30, 0.7);
-    --bg-input: #121419;
-    --border-color: #2a2e37;
-    --text-main: #e0e6ed;
-    --text-muted: #8b949e;
-    --accent-primary: #ff7b00; /* Tactical Amber/Orange */
-    --accent-glow: rgba(255, 123, 0, 0.3);
-    --accent-secondary: #6dc993; /* Tactical green, muted for the dark theme */
-    --accent-secondary-soft: rgba(109, 201, 147, 0.14);
-    --accent-secondary-line: rgba(109, 201, 147, 0.4);
-    --danger: #ff3333;
+    /* Brightened a step for easier reading (feedback from older users, 2026-10-12): lighter
+       background, cards and inputs that stand out from it, brighter grey text and accents.
+       Was: base #0a0b0d, card rgba(22,25,30,.7), input #121419, border #2a2e37, text #e0e6ed,
+       muted #8b949e, orange #ff7b00, green #6dc993, danger #ff3333. */
+    --bg-base: #14171c;
+    --bg-card: #1d2128;
+    --bg-input: #262b33;
+    --border-color: #454c58;
+    --text-main: #f3f5f8;
+    --text-muted: #b8c0ca;
+    --accent-primary: #ff9a3d; /* Tactical Amber/Orange */
+    --accent-glow: rgba(255, 154, 61, 0.3);
+    --accent-secondary: #80e0a7; /* Tactical green */
+    --accent-secondary-soft: rgba(128, 224, 167, 0.14);
+    --accent-secondary-line: rgba(128, 224, 167, 0.45);
+    --danger: #ff5c5c;
     
     /* Orbitron (wide, display) only for the logo, card titles and the big score; everything
        else uses Atkinson Hyperlegible Next, designed to be easy to read */
@@ -39,8 +43,8 @@ body {
     font-family: var(--font-body);
     line-height: 1.6;
     background-image: 
-        radial-gradient(circle at 15% 50%, rgba(255, 123, 0, 0.05), transparent 25%),
-        radial-gradient(circle at 85% 30%, rgba(109, 201, 147, 0.03), transparent 25%);
+        radial-gradient(circle at 15% 50%, rgba(255, 154, 61, 0.05), transparent 25%),
+        radial-gradient(circle at 85% 30%, rgba(128, 224, 167, 0.03), transparent 25%);
     min-height: 100vh;
 }
 
@@ -89,8 +93,8 @@ header {
     letter-spacing: 0.05em;
     white-space: nowrap;
     color: var(--accent-primary);
-    background: rgba(255, 123, 0, 0.12);
-    border: 1px solid rgba(255, 123, 0, 0.35);
+    background: rgba(255, 154, 61, 0.12);
+    border: 1px solid rgba(255, 154, 61, 0.35);
     padding: 2px 8px;
     border-radius: 12px;
     opacity: 0;
@@ -334,7 +338,7 @@ button {
 }
 
 .btn-icon:hover {
-    background: rgba(255, 123, 0, 0.1);
+    background: rgba(255, 154, 61, 0.1);
     box-shadow: 0 0 10px var(--accent-glow);
 }
 
@@ -358,7 +362,7 @@ button {
 .btn-danger:hover:not(:disabled) {
     background: var(--danger);
     color: var(--bg-base);
-    box-shadow: 0 0 15px rgba(255, 51, 51, 0.3);
+    box-shadow: 0 0 15px rgba(255, 92, 92, 0.3);
 }
 
 .btn-link {
@@ -394,7 +398,7 @@ button {
 
 /* Darken OpenStreetMap tiles to match the theme (other layers are left as-is) */
 .tiles-dark {
-    filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9);
+    filter: invert(1) hue-rotate(180deg) brightness(1.05) contrast(0.95);
 }
 
 .map-pin {
@@ -893,10 +897,10 @@ details.fish-group summary {
 
 .error-msg {
     color: var(--danger);
-    background: rgba(255, 51, 51, 0.1);
+    background: rgba(255, 92, 92, 0.1);
     padding: 10px;
     border-radius: var(--radius);
-    border: 1px solid rgba(255, 51, 51, 0.3);
+    border: 1px solid rgba(255, 92, 92, 0.3);
     margin-top: 15px;
     font-size: 0.9rem;
     text-align: center;
@@ -975,23 +979,23 @@ details.fish-group summary {
     touch-action: manipulation;
 }
 
-.bite-svg .night { fill: rgba(120, 140, 200, 0.07); }
+.bite-svg .night { fill: rgba(120, 140, 200, 0.1); }
 .bite-svg .grid { stroke: var(--border-color); stroke-width: 0.5; }
 .bite-svg .grid-good { stroke-dasharray: 3 3; }
-.bite-svg .axis { fill: var(--text-muted); font-size: 9px; font-family: var(--font-body); }
+.bite-svg .axis { fill: var(--text-muted); font-size: 10px; font-family: var(--font-body); }
 .bite-svg .axis-x { text-anchor: middle; }
 .bite-svg .axis-y { text-anchor: end; }
 .bite-svg .bar { transition: opacity 0.15s ease; }
-.bite-svg .bar-poor { fill: #3a3f47; }
-.bite-svg .bar-fair { fill: rgba(255, 123, 0, 0.35); }
-.bite-svg .bar-good { fill: rgba(255, 123, 0, 0.65); }
+.bite-svg .bar-poor { fill: #5a616d; }
+.bite-svg .bar-fair { fill: rgba(255, 154, 61, 0.5); }
+.bite-svg .bar-good { fill: rgba(255, 154, 61, 0.8); }
 .bite-svg .bar-verygood { fill: var(--accent-primary); }
 .bite-svg .bar-excellent { fill: var(--accent-secondary); }
-.bite-svg .bar-veto { fill: rgba(255, 51, 51, 0.35); }
+.bite-svg .bar-veto { fill: rgba(255, 92, 92, 0.35); }
 .bite-svg .bar.selected { stroke: var(--text-main); stroke-width: 1; }
 .bite-svg .hit { fill: transparent; cursor: pointer; }
 .bite-svg .band-major { fill: var(--accent-primary); }
-.bite-svg .band-minor { fill: rgba(255, 123, 0, 0.45); }
+.bite-svg .band-minor { fill: rgba(255, 154, 61, 0.45); }
 .bite-svg .now { stroke: var(--accent-secondary); stroke-width: 1.5; stroke-dasharray: 2 2; }
 
 .bite-legend {
@@ -1013,7 +1017,7 @@ details.fish-group summary {
 }
 
 .bite-legend .key-major { background: var(--accent-primary); }
-.bite-legend .key-minor { background: rgba(255, 123, 0, 0.45); }
+.bite-legend .key-minor { background: rgba(255, 154, 61, 0.45); }
 .bite-legend .key-night { background: rgba(120, 140, 200, 0.25); }
 .bite-legend .key-now { height: 0; border-top: 2px dashed var(--accent-secondary); border-radius: 0; }
 
@@ -1277,7 +1281,7 @@ footer .footer-sub {
 }
 .btn-mission-step:hover {
     border-color: var(--accent-primary);
-    background: rgba(255, 123, 0, 0.15);
+    background: rgba(255, 154, 61, 0.15);
     box-shadow: 0 0 8px var(--accent-glow);
 }
 .setup-bar .error-msg { grid-column: 1 / -1; }
@@ -1350,9 +1354,9 @@ footer .footer-sub {
 }
 .apply-field.editing .apply-btn { display: block; }
 .apply-ok { right: 40px; color: var(--accent-secondary); border-color: var(--accent-secondary-line); }
-.apply-undo { right: 4px; color: var(--danger); border-color: rgba(255, 51, 51, 0.4); }
+.apply-undo { right: 4px; color: var(--danger); border-color: rgba(255, 92, 92, 0.4); }
 .apply-ok:hover { background: var(--accent-secondary-soft); }
-.apply-undo:hover { background: rgba(255, 51, 51, 0.12); }
+.apply-undo:hover { background: rgba(255, 92, 92, 0.12); }
 .log-fields { align-items: flex-start; }
 @media (max-width: 400px) { .log-fields { align-items: stretch; } } /* stacked: full width */
 
@@ -1460,8 +1464,8 @@ body.modal-open { overflow: hidden; }
 .loc-dialog .error-msg { margin: 0; }
 .error-msg.is-notice {
     color: var(--accent-primary);
-    background: rgba(255, 123, 0, 0.08);
-    border-color: rgba(255, 123, 0, 0.4);
+    background: rgba(255, 154, 61, 0.08);
+    border-color: rgba(255, 154, 61, 0.4);
 }
 .loc-dialog-foot {
     display: flex;
@@ -1578,11 +1582,19 @@ body.modal-open { overflow: hidden; }
 @media (max-width: 760px) {
     .top-bar { flex-wrap: wrap; }
     .top-links a:first-child { margin-left: 0; }
-    .setup-bar { grid-template-columns: 1fr 1fr; }
+}
+/* Below the desktop layout (1000 px): two columns that can shrink (the 4-column bar overflowed
+   from 761 to 999 px, and at 375 px the date stepper's minimum width pushed the bar ~12 px
+   past the card). Narrow phones give the date stepper its own row. */
+@media (max-width: 999px) {
+    .setup-bar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     .setup-loc, .setup-species { grid-column: 1 / -1; }
     .setup-water { order: 2; }
     .setup-species { order: 3; }
     .setup-bar .error-msg { order: 4; }
+}
+@media (max-width: 480px) {
+    .setup-date { grid-column: 1 / -1; }
 }
 
 /* The angler's own weather (Weather tab) and the thunderstorm warning (hero) */
@@ -1606,8 +1618,8 @@ body.modal-open { overflow: hidden; }
     margin-top: 12px;
     padding: 10px 12px;
     border-radius: var(--radius);
-    border: 1px solid rgba(255, 51, 51, 0.55);
-    background: rgba(255, 51, 51, 0.1);
+    border: 1px solid rgba(255, 92, 92, 0.55);
+    background: rgba(255, 92, 92, 0.1);
     color: #ffb3b3;
     font-weight: 700;
     text-align: left;
@@ -1815,7 +1827,7 @@ body.modal-open { overflow: hidden; }
 .moon-milestone-card.peak-full .moon-card-name { color: var(--accent-primary); }
 
 .moon-card-badge {
-    font-size: 0.6rem;
+    font-size: 0.72rem;
     font-weight: 800;
     padding: 1px 4px;
     border-radius: 3px;
@@ -1948,8 +1960,8 @@ body.modal-open { overflow: hidden; }
     font-size: 0.75rem;
     font-weight: 700;
     color: var(--accent-primary);
-    background: rgba(255, 123, 0, 0.12);
-    border: 1px solid rgba(255, 123, 0, 0.35);
+    background: rgba(255, 154, 61, 0.12);
+    border: 1px solid rgba(255, 154, 61, 0.35);
     border-radius: 4px;
     padding: 2px 8px;
     font-family: var(--font-heading);
@@ -2033,7 +2045,7 @@ body.modal-open { overflow: hidden; }
     text-align: center;
 }
 .btn-trip-extender:hover {
-    background: rgba(255, 123, 0, 0.08);
+    background: rgba(255, 154, 61, 0.08);
     border-color: var(--accent-primary);
     color: var(--accent-primary);
 }
@@ -2055,11 +2067,11 @@ body.modal-open { overflow: hidden; }
     transition: border-color 0.2s ease;
 }
 .trip-day-card:hover {
-    border-color: rgba(109, 201, 147, 0.4);
+    border-color: rgba(128, 224, 167, 0.4);
 }
 .trip-day-card.top-pick {
-    border: 2px solid rgba(109, 201, 147, 0.8);
-    background: rgba(22, 25, 30, 0.9);
+    border: 2px solid rgba(128, 224, 167, 0.8);
+    background: var(--bg-card);
 }
 
 /* Card Tier 1: Header Row */
@@ -2088,7 +2100,7 @@ body.modal-open { overflow: hidden; }
     flex-shrink: 0;
 }
 .trip-dow {
-    font-size: 0.65rem;
+    font-size: 0.72rem;
     font-weight: 700;
     color: var(--text-muted);
     text-transform: uppercase;
@@ -2193,7 +2205,7 @@ body.modal-open { overflow: hidden; }
 
 /* Badges */
 .trip-badge {
-    font-size: 0.65rem;
+    font-size: 0.72rem;
     font-weight: 700;
     padding: 1px 6px;
     border-radius: 4px;
@@ -2201,14 +2213,14 @@ body.modal-open { overflow: hidden; }
     text-transform: uppercase;
 }
 .badge-forecast {
-    background: rgba(109, 201, 147, 0.15);
+    background: rgba(128, 224, 167, 0.15);
     color: var(--accent-secondary);
-    border: 1px solid rgba(109, 201, 147, 0.35);
+    border: 1px solid rgba(128, 224, 167, 0.35);
 }
 .badge-outlook {
     background: transparent;
     color: var(--text-muted);
-    border: 1px dashed rgba(139, 148, 158, 0.6);
+    border: 1px dashed rgba(184, 192, 202, 0.6);
 }
 /* Outlook days with no weather of the angler's: rated on moon, sun and season only, so the
    card is quieter (dashed, no fill) and its conditions line says so */
@@ -2221,17 +2233,17 @@ body.modal-open { overflow: hidden; }
     font-style: italic;
 }
 .badge-past {
-    background: rgba(139, 148, 158, 0.15);
+    background: rgba(184, 192, 202, 0.15);
     color: var(--text-muted);
-    border: 1px solid rgba(139, 148, 158, 0.3);
+    border: 1px solid rgba(184, 192, 202, 0.3);
 }
 .badge-top-pick {
-    background: rgba(109, 201, 147, 0.25);
+    background: rgba(128, 224, 167, 0.25);
     color: var(--accent-secondary);
     font-weight: 800;
 }
 .badge-custom {
-    background: rgba(255, 123, 0, 0.2);
+    background: rgba(255, 154, 61, 0.2);
     color: var(--accent-primary);
 }
 
@@ -2264,7 +2276,7 @@ body.modal-open { overflow: hidden; }
     flex-wrap: wrap;
 }
 .detail-label {
-    font-size: 0.68rem;
+    font-size: 0.72rem;
     font-weight: 700;
     color: var(--text-muted);
     letter-spacing: 0.05em;
@@ -2289,8 +2301,8 @@ body.modal-open { overflow: hidden; }
     font-family: var(--font-body);
     font-weight: 600;
     color: var(--accent-primary);
-    background: rgba(255, 123, 0, 0.12);
-    border: 1px solid rgba(255, 123, 0, 0.4);
+    background: rgba(255, 154, 61, 0.12);
+    border: 1px solid rgba(255, 154, 61, 0.4);
     border-radius: 4px;
     padding: 3px 8px;
     cursor: pointer;
@@ -2298,10 +2310,10 @@ body.modal-open { overflow: hidden; }
     white-space: nowrap;
 }
 .btn-adjust-badge:hover {
-    background: rgba(255, 123, 0, 0.25);
+    background: rgba(255, 154, 61, 0.25);
     border-color: var(--accent-primary);
     color: #ffffff;
-    box-shadow: 0 0 8px rgba(255, 123, 0, 0.35);
+    box-shadow: 0 0 8px rgba(255, 154, 61, 0.35);
 }
 
 /* Inline Adjust Drawer */
