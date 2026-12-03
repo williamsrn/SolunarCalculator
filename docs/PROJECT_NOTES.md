@@ -5,14 +5,16 @@
 > people: `docs/HOW_THE_RATING_WORKS.md`.
 
 A running record of what the app does, how it's built, what was decided and why,
-and what could come next. Written 2026-10-02 at version 1.4; updated 2026-10-03 for v1.5.
+and what could come next. Written 2026-10-02 at version 1.4; brought up to date
+2026-12-03 at v1.14. Sections 4 (data builds), 6 (research) and 7 (decisions) are mostly
+history and say so where values changed later; the rest describes the app as it is now.
 
 ---
 
 ## 1. What the app is
 
 A static web app (HTML/CSS/plain JavaScript, no build step) for planning fishing
-and hunting around solunar periods, with:
+around solunar periods, with:
 - moon and sun timing
 - weather
 - lake data
@@ -24,32 +26,36 @@ double-clicking `index.html`. From disk (`file://`), the OpenStreetMap street ma
 `data/species.json` and the lake tiles all fail to load. The Esri map layers still
 work.
 
-### Main cards (top to bottom)
-1. **Target Area:**
-   - Location: GPS, map pin, search, manual coordinates, saved spots.
-   - Editable location name, with a note that names come from OpenStreetMap and can
-     be wrong.
-   - Map with Map (OpenStreetMap, default), Dark (Esri dark gray) and Satellite (Esri)
-     layers. The matched lake's outline is drawn in orange.
-2. **Mission:**
-   - Date, and target species (23 profiles, grouped).
-   - Species traits and notes.
-   - A warning if `species.json` has problems.
-3. **Solunar Activity:**
+### Layout (v1.13 onward; full detail in `docs/PROJECT_STATE.md` §3)
+- **Setup bar** at the top: location button (opens the location picker dialog: GPS, saved
+  spots, search, map, coordinates), Mission date with −/+ steppers, species (30 profiles,
+  grouped; starts on "Pick a species…" each visit) and surface water temperature.
+- **Hero:** day rating, stars, best time, "Plan a trip", the bite-by-hour chart and the
+  reasons ("Why", 3 shown, "Show all").
+- **Tabs:** Where to Look, Solunar, Weather, Lake, My Log, Trip Planner.
+- **Pages:** `about.html` (pitch, how the rating works, glossary, safety) and
+  `references.html` (the research sources, and the data credits).
+- The map in the picker has Map (OpenStreetMap, default), Dark (Esri dark gray) and
+  Satellite (Esri) layers; the matched lake's outline is drawn in orange.
+
+### What the tabs show
+1. **Solunar tab and hero:**
    - Times shown in the location's own time zone.
-   - Day rating 1–10 with half stars (0–5; each point is half a star), best period, and a ▲▼✖• list of reasons.
+   - Day rating 1–10 with stars (score ÷ 2, drawn to the nearest quarter star), best
+     period, and a ▲▼✖• list of reasons.
    - Major periods (moon overhead/underfoot, about 2 hours) and minor periods
      (moonrise/moonset, about 1 hour), each with its own score, weather and a
      "☀ Aligns with sunrise/sunset" badge.
    - **Bite by hour (v1.5):** a bar per clock hour colored by rating, night shading, the
      major/minor windows underneath, a "now" line on today's date and "Best hours: …".
-     Tap or hover a bar for its score and main reasons.
+     Tap or hover a bar for its score and main reasons; hours are labeled by what drives
+     their timing ("Dawn", "Before dawn", "After dusk", a period…).
    - **Sun:** sunrise, sunset, solar noon (time and the sun's height), daylength with the
      change from yesterday, and civil/nautical/astronomical twilight start (dawn) and
      end (dusk). Far north it says "All night", "Never this dark" or "Never this light"
      when a twilight doesn't start or end that day.
    - Moon phase.
-4. **Where to Look:**
+2. **Where to Look:**
    - The species' seasonal phase for the entered water temperature and the season.
    - Depth, with "Here: about X–Y ft" from the thermocline and a shallow-lake note.
    - Where, when, mood, a big-fish note, a check-regulations note on spawning phases,
@@ -59,11 +65,14 @@ work.
    - From the lake's fish surveys (v1.7): forage tips for the cisco, gizzard shad, smelt or
      alewife present (phase tip first), and a note when the target species was never
      recorded there.
-5. **Weather** (Open-Meteo):
+   - Species traits and notes; a warning if `species.json` has problems.
+3. **Weather** (Open-Meteo):
    - High/low, precipitation, wind, clouds.
    - Pressure with its 3-hour trend.
    - Past dates come from the historical archive; forecasts reach about 15 days ahead.
-6. **Water Body:**
+   - "Adjust weather": the angler's own sky, rain, wind and air temperature from a chosen
+     hour, saved per lake and date; replaces the forecast in the rating.
+4. **Lake** (was the Water Body card):
    - LAGOS lake data block: name, TSI badge, county/state, lake type, depth, acres,
      length, elevation, shoreline, streams.
    - **Fish in this lake (v1.7, MidFish):** survey years and the state lake id with a link
@@ -72,17 +81,20 @@ work.
      trophy length, years caught) or "not recorded"; every species as chips grouped Game /
      Pan / Rough / Forage / Other (▲ high, ▼ low catch rate), tap for details.
    - Trophic state: summer water samples on a sliding scale.
-   - Lake layers and turnover panel.
+   - Lake layers and turnover panel; dissolved oxygen estimate (or measured). "?" buttons
+     explain what's estimated.
    - Trophic dropdown: "X (Auto)" plus manual choices including in-between classes.
-   - Surface water temperature.
-   - Advanced: max-depth override, measured oxygen, turnover temperature override,
-     thermocline (from sonar), temperatures at depth (rows), notes, "Save reading to
-     spot log", and the spot log list.
-   - Dissolved oxygen estimate (or measured).
-7. **Footer credits:** Open-Meteo, Water Quality Portal, OpenStreetMap/Esri, LAGOS-US
-   (CC BY 4.0), then "© 2026 - µTec LLC" and "Powered by microTec LLC" (same as the
-   user's Dynamic 32-Bit Word Converter). Hovering the logo shows a "Powered by µTec LLC"
-   tag (hidden under 640 px wide).
+5. **My Log** (was "Advanced"): max-depth override, measured oxygen, turnover temperature
+   override, thermocline (from sonar), temperatures at depth (rows), notes, "Save reading to
+   spot log", and the spot log list. Each field says whether the rating uses the angler's
+   value or an estimate. (The surface water temperature moved to the setup bar.)
+6. **Trip Planner (v1.14):** a range of days (Full Moon window by default, New Moon, 7 days,
+   whole month or custom), each day's rating, best hours, moon and weather line, tagged
+   Forecast, Outlook or Past; per-day "Adjust" (weather and water temp); Saved Trips; "View
+   Day" opens the day on the main page.
+7. **Footer:** "About · Data sources, credits and references" (the data credits are on the
+   References page since 2026-10-07), then "© 2026 - µTec LLC". Hovering the logo shows a
+   "Powered by µTec LLC" tag (hidden under 640 px wide).
 
 ---
 
@@ -93,8 +105,11 @@ work.
 - **Commits:** the user commits. Stage the changes (`git add -A`) and provide a
   commit message; don't commit.
 - **Units:** imperial (°F, ft, mph, inHg, acres).
-- **Look:** a dark "tactical" theme. The accent green was muted to `#6dc993`; neon
-  was too harsh. Badges use a tinted outline, not a solid fill.
+- **Look:** a dark "tactical" theme. The accent green was muted to `#6dc993` early on (neon
+  was too harsh); on 2026-10-14 the whole theme was brightened a step for older users
+  (green `#80e0a7`, orange `#ff9a3d`, lighter background, cards and grey text). Badges use a
+  tinted outline, not a solid fill. Small text in Atkinson Hyperlegible Next (Orbitron was
+  hard to read small).
 - **No TSI in the Target Area name** (it lives in the Water Body card only).
 - **Editable data:** species and environmental data should be easy to edit. JSON
   is fine; binary is fine for bulk numeric data.
@@ -111,23 +126,30 @@ work.
 
 | File | Role |
 |---|---|
-| `index.html` | Markup for all cards; loads CDN libraries (pinned, with integrity hashes) and the `js/` scripts in order. |
-| `style.css` | Theme (CSS variables), layout, responsive rules. |
+| `index.html` | Markup for the setup bar, location picker dialog, hero and tabs; loads CDN libraries (pinned, with integrity hashes) and the `js/` scripts in order (local scripts carry `?v=2`, a one-time cache-buster). |
+| `about.html`, `references.html` | About page; References page (sources by topic, search and filters, data credits) driven by `js/references.js` and `data/references.json`. |
+| `style.css` | Theme (CSS variables in `:root`), layout, responsive rules. |
+| `.htaccess` | Caching rules for the web server: html/js/css/json revalidated on every load (before it, phones mixed old and new scripts after an upload). Sent by `tools/deploy.ps1`. |
 | `js/timezone.js` | Time zones via Intl plus tz-lookup: zoned day bounds, formatting. |
 | `js/solunar.js` | Astronomy Engine: transits, rise/set, moon phase (signed days from new/full), periods and windows, sunrise/sunset alignment badges. |
-| `js/weather.js` | Open-Meteo forecast and archive (hourly, imperial), pressure trend, day summary. |
+| `js/weather.js` | Open-Meteo forecast and archive (hourly, imperial), pressure trend, day summary, the angler's weather override (`withOverride`), and `fetchRange` for the Trip Planner (one forecast + one archive request per range; days marked forecast, outlook or past). |
+| `js/watertemp.js` | Surface water temperature estimated from air temperatures; used by the rating simulation, not shown in the app yet. |
 | `js/fishdb.js` | Loads `data/fish/` (index + the tile for a lake's center; tries the neighbor tile near an edge) and words the summaries: abundance labels, catch/size lines, grouping, target-species entries, agency links. |
-| `js/lakedb.js` | Loads `data/lakes/` tiles, decodes the binary format, finds the lake containing the pin (or within 150 m of shore). |
+| `js/lakedb.js` | Loads `data/lakes/` tiles, decodes the binary format, finds the lake containing the pin (or within 150 m of shore; the naming code asks within 300 m). |
 | `js/lake.js` | Trophic state: LAGOS values, or the Water Quality Portal limited to sites on the matched lake (2 mi from the pin without an outline). TSI sliding scale, oxygen saturation and estimate. |
 | `js/species.js` | Loads and validates `data/species.json` (defaults merge, phases, turnover effect); `phaseFor()`. |
 | `js/turnover.js` | Stratification class, season, turnover temperature, thermocline estimate or measurement, phase label, rating factor. |
-| `js/scoring.js` | Day rating: solunar score × conditions (pressure, wind, light, rain, full-moon night shift, seasonal phase activity, turnover, spawn-moon bonus, oxygen), hard stops, labels, stars. `scoreHours()` scores every clock hour for the chart. |
+| `js/scoring.js` | Day rating: solunar timing score (sunrise/sunset, periods, moon phase) × conditions (pressure, wind, light, night, moonlight, rain, seasonal phase activity, turnover, spawn-moon bonus, oxygen), through the fitted rating curve; hard stops score 0; labels and half-star counts. `scoreHours()` scores every clock hour for the chart. See section 5. |
 | `js/bitechart.js` | Draws the hour-by-hour SVG chart (redraws at the container width on resize). |
-| `js/geocode.js` | Nominatim search and reverse lookup (throttled to 1 request/s) plus an Overpass "which lake contains this point" fallback (5 s limit). Used only when the pin isn't on a LAGOS lake. |
+| `js/geocode.js` | Nominatim search and reverse lookup (throttled to 1 request/s, 8 s timeout) asked at the same time as an Overpass "which lake contains this point" lookup (2 s limit); returns how far the named water is from the pin. Lake-name aliases from `data/lake_names.json` (shown name, a note, and search by other names, e.g. "Lake Geneva, WI" finds Geneva Lake). Used only when the pin isn't on a LAGOS lake. |
 | `js/spots.js` | Saved spots in localStorage (`solunar.spots.v1`): name, region, lat/lon, lakeId (LAGOS id, v1.11), trophic choice, maxDepthFt, turnoverTempF, and a `log` of readings `{date, time, surfaceF, profile[{depthFt,tempF,doMgL}], thermoclineFt, notes}`; trend and latest-reading helpers; `sameLakeSpot()` finds an existing spot on the same lake. |
 | `js/map.js` | Leaflet map, draggable pin, layer switcher, lake outline. |
-| `js/app.js` | Wires everything: location flow, rendering, rating, Where to Look, spot log. |
+| `js/trip.js` | Trip Planner tab: month and range, day cards, per-day overrides (`solunar.wx.*`, `solunar.water.*`), Saved Trips (`solunar.trips.v1`). Each day is rated by app.js's `rateDay()`, passed in at `Trip.init`. |
+| `js/references.js` | The References page: topics, type labels, search and filters. |
+| `js/app.js` | Wires everything: location picker and naming, setup bar, the shared day rating `rateDay()`, rendering, Where to Look, spot log, tabs, session snapshot (entries kept across About/References visits). |
 | `data/species.json` | Species profiles (see section 6). |
+| `data/lake_names.json` | Lake names that differ from LAGOS-US, by LAGOS id (shown name, other names, state, a point, a note); edited by hand. |
+| `data/references.json` | The References page's sources, built by `tools/build_references.py` from the research source inventory. |
 | `data/README.md` | Field guide for editing `species.json`. |
 | `data/lakes/` | `index.json` plus 900 binary tiles (about 24.7 MB total, 16.9 MB gzipped; median tile 14 KB, largest 232 KB / 160 KB gzipped; only the tile under the pin loads). |
 | `tools/build_lakes.py` | Builds `data/lakes/` from the LAGOS-US downloads (standard library only, about 3 minutes; `--include` picks the lakes). |
@@ -135,11 +157,16 @@ work.
 | `tools/build_fish.py` | Builds `data/fish/` from MidFish (needs `pip install duckdb`; about 75 s). See section 4. |
 | `tools/fish_species_map.json` | Editable species dictionary for the fish build: MidFish names and aliases → one code, display name, app species id, group (game/pan/rough/forage/other), length categories (`psd`), `maxIn`, `forage`, `preferTargeted`; `exclude`/`excludePatterns`; `stateExclude`. |
 | `data/fish/` | `index.json` (species names, gears, credits) plus 152 JSON tiles (14 MB raw, median tile 23 KB; largest ~777 KB raw / ~114 KB gzipped), keyed by the LAGOS lake center on the same 1° grid as `data/lakes`. Read by `js/fishdb.js`. |
-| `tests/*.test.mjs` | Node built-in test runner (`npm test`, Node 18+; no dependencies). `tests/load.mjs` runs the browser scripts in a VM context with stub `fetch`/`localStorage`. Covers TSI, turnover, thermocline, phases, hourly scoring, spot log, lake tile decoding and point-in-lake lookup (the stub `fetch` also reads binary files). |
+| `tests/*.test.mjs` | Node built-in test runner (`npm test`, Node 18+; no dependencies; 79 tests in 11 files). `tests/load.mjs` runs the browser scripts in a VM context with stub `fetch`/`localStorage` (a test can replace a context global, e.g. a stub `fetch`). Covers TSI, turnover, thermocline, phases, scoring and hourly scoring, spot log, lake tile decoding and point-in-lake lookup, fish data, water estimate, the References page data, weather ranges and the Trip Planner's day inputs and moon dates. |
 | `package.json` | Only holds the `npm test` script; the app has no build step or dependencies. |
 | `docs/HOW_THE_RATING_WORKS.md` | Plain-language explanation of the rating, lake model, phases, chart and fish data, with a worked example. |
 | `tools/species_json.py` | Reads/writes `species.json` in its hand-edited layout (`--check` verifies the layout). Use it for scripted edits. |
 | `tools/export_tables.py` | Writes spreadsheet (CSV) views: `docs/tables/species_settings.csv`, `species_phases.csv`, `species_tips.csv`, and `build/tables/lake_fish.csv` (97k rows, git-ignored). |
+| `tools/rating_sim.mjs`, `tools/rating_fit.mjs` | Rating calibration: simulate many lakes and species over past years (worker threads, cached sun/moon days; lake lists `tools/rating_sim_lakes*.json`), and re-rate from a dump / fit the curve (`--calibrate`). See `docs/plans/RATING_CALIBRATION_SIM.md`. |
+| `tools/weather_backfill.mjs`, `tools/weather_backfill_run.ps1` | Slow download of archive weather (2000-2025) for the simulation; the .ps1 runs it from the SolunarWeatherBackfill scheduled task and keeps Windows awake meanwhile. |
+| `tools/build_references.py` | Builds `data/references.json` from the research source inventory. |
+| `tools/deploy.ps1` | Deploys the site over SSH (pages, `.htaccess`, `style.css`, `js/`, `data/`); settings in git-ignored `tools/deploy.config.ps1` (copy `deploy.config.example.ps1`). |
+| `docs/PROJECT_STATE.md` | The handoff snapshot (read first). |
 | `docs/PROJECT_NOTES.md` | This file. |
 
 **Pinned libraries (CDN):**
@@ -163,8 +190,8 @@ All three have SRI hashes.
 | Nominatim | Place search, reverse names | 1 request/s policy. |
 | Overpass API | Lake containing a point | Often overloaded (504s). Only a fallback now. |
 | USGS/EPA Water Quality Portal | Trophic data for lakes without LAGOS data | CSV; CORS OK; filtered to sites on the lake outline. |
-| **LAGOS-US** (EDI) | Lake data file | DEPTH edi.1043.1, LOCUS edi.854.1, LIMNO edi.1439.5, RESERVOIR edi.1016.2. All four are CC BY 4.0 (from each package's EML "Intellectual Rights"; LOCUS confirmed 2026-10-02 from `locus_metadata.xml`). Credit LAGOS-US in the footer. |
-| MGLP crosswalk (from GLAHF) | LAGOS id ↔ state lake ids | `reference_only/mglp_crosswalks_csv/` (exported with `tools/read_filegdb.py`): WI WBIC, MN DOWLKNUM, MI MDNRID, SD, IA, IN, HydroLAKES. Not used in the app yet. |
+| **LAGOS-US** (EDI) | Lake data file | DEPTH edi.1043.1, LOCUS edi.854.1, LIMNO edi.1439.5, RESERVOIR edi.1016.2. All four are CC BY 4.0 (from each package's EML "Intellectual Rights"; LOCUS confirmed 2026-10-02 from `locus_metadata.xml`). Credited on the References page (with the changes made for the app, as CC BY asks). |
+| MGLP crosswalk (from GLAHF) | LAGOS id ↔ state lake ids | `reference_only/mglp_crosswalks_csv/` (exported with `tools/read_filegdb.py`): WI WBIC, MN DOWLKNUM, MI MDNRID, SD, IA, IN, HydroLAKES. Used by `tools/build_fish.py` to match MidFish surveys to LAGOS lakes. |
 | GLAHF hub (hub.glahf.org) | Great Lakes layers (future) | 187 datasets: spawning atlas, reefs, substrate, bathymetry, temperatures, upwelling. Download **GeoJSON** for spatial layers and **CSV** for tables; avoid Shapefile, KML and Access/FileGDB. |
 
 ### Fish data build (`tools/build_fish.py`, 2026-10-03)
@@ -262,45 +289,37 @@ All three have SRI hashes.
 ## 5. Models and key numbers
 
 ### Solunar and the rating (`js/scoring.js`)
-- **Windows:** major ±60 min, minor ±30 min, twilight ±60 min.
-- **Solunar score:** `1 + 9 × (0.45·phase + 0.55·period)`, then pulled toward 5.5 by
-  `lunar.sensitivity`.
-  - Phase: new/full moon influence fades out over 5 days.
-  - Period: type weight × (0.35 + 0.65 × closeness to sunrise/sunset), where
-    closeness is full credit within 30 min and none beyond 120 min.
-- **Conditions multiply the score**, combined and capped at ×0.4–×1.6:
-  - pressure (3-hour change; steady below 0.02 in, full effect at 0.06 in;
-    post-front high pressure at 30.20+)
-  - wind vs. the species' ideal range
-  - light (daytime only): brightness = clear sky × sun height (full glare from 50° up), ×
-    `lowLightPreference`; bright high sun at 1 PM hurts light-shy fish more than bright low
-    sun at 8 AM (v1.9)
-  - night (after sunset): the phase's `night` value, else the species' `light.night`
-    (1 = no difference; v1.9, research in `reference_only/research/research-night-feeding.md`
-    and the angler pass `research-night-angler-pass.md`). A night bonus (value above 1) is
-    scaled by lake clarity (full at 10+ ft, 60% at 6 ft, 25% at 3 ft; unknown 75%) and the
-    preceding daylight's cloud (full after ≤30% cloud, half after ≥80%; unknown 85%)
-    (v1.10). Penalties (daytime feeders) aren't scaled.
-- **Full explanation for people:** `docs/HOW_THE_RATING_WORKS.md` (every factor and number,
-  a worked example computed by the real code, where each piece lives).
-  - heavy rain (0.25 in/hr or more)
-  - full-moon night shift
-  - **seasonal phase activity**
-  - **turnover**
-  - spawn-moon bonus
-  - oxygen
-- **Hard stops** (period drops to 1): `lethalMax` water temperature, or oxygen below
-  75% of the species minimum.
+Current as of v1.13/v1.14 (the rating was reworked and calibrated in v1.13; the v1.4-era
+formula that used to be here, `0.45·phase + 0.55·period`, is gone). **Every factor and
+number, with a worked example: `docs/HOW_THE_RATING_WORKS.md`.** Calibration history:
+`docs/PROJECT_STATE.md` §6 and `docs/calibration/`.
+- **Windows:** major ±60 min, minor ±30 min (muskie: 30 min before moonrise / after moonset).
+- **Timing score** (1–10): `1 + 9 × (0.40 × sunrise/sunset + 0.25 × period + 0.35 × phase)`.
+  Only the moon-phase share is scaled by `lunar.sensitivity` (floor 0.6); the share a
+  species doesn't use goes to the other two, so every species can reach the full range.
+  Minors weigh 1.0, majors 0.9 (0.8 for some species). Dawn and dusk are day-rating
+  candidates on their own.
+- **Night:** for night feeders the night counts in the sunrise/sunset part (as darkness ×
+  how strong their night bite is), never stacked with the dawn/dusk credit; daytime
+  feeders get a night penalty multiplier. Darkness goes by sun height (civil, nautical,
+  astronomical twilight). Hourly labels "Before dawn" / "After dusk".
+- **Conditions multiply the timing score:** pressure trend, wind (capped by lake size),
+  light (cloud × sun height), moonlight (only with the moon up), heavy rain, seasonal
+  phase activity, turnover, spawning moon, oxygen. Penalties count in full; boosts are
+  tempered by rank (1 / 0.9 / 0.8 / 0.7); the total is capped at ×0.4–×1.6.
+  Thunderstorms give a warning only.
+- **Rating curve:** raw = timing × conditions goes through the fitted `CURVE_KNOTS`
+  (draft5, 178 lakes) so the bands come up about as often as the agreed targets; a
+  species' `ratingStretch` (channel catfish) spreads raw values above 7 first.
+- **Hard stops** score **0** (no stars): lethal water with no cool deep water (with a cool
+  refuge it's ×0.75 instead), or oxygen far below the species' minimum.
 - **Labels:** POOR below 3, FAIR 3–5, GOOD 5–6.5, VERY GOOD 6.5–8.5, EXCELLENT 8.5+.
-  Stars = score ÷ 2, rounded to half stars (1 = ½, 5 = 2½, 9 = 4½, 10 = 5 of 5).
-- **Hourly scores (`scoreHours`):** each clock hour is sampled at its middle.
-  - Period value: a period's full value inside its window, fading to 0 within 60 min
-    past either edge; the strongest period wins.
-  - Dawn/dusk without a period: 0.3 × closeness to sunrise/sunset.
-  - The moon-phase part is scaled by how close a period is (dawn/dusk alone get half),
-    so hours between periods score low.
-  - Conditions use that hour's weather and oxygen. Inside a period the hour scores the
-    same as the period (tested). The day rating still comes from the periods.
+  Stars = score ÷ 2: the page draws them to the nearest quarter star (each cut where that
+  share of the star's area is lit); `Scoring.starsFor` and the calibration targets count
+  half stars.
+- **Hourly scores (`scoreHours`):** each clock hour is sampled at its middle with that
+  hour's weather; inside a period the hour scores like the period. The day rating comes
+  from the periods and dawn/dusk, not the hours.
   - "Best hours": runs of hours within 10% of the top hour and at least 5 (GOOD), up to 3.
 
 ### Trophic state on a sliding scale (`js/lake.js`)
@@ -329,10 +348,11 @@ All three have SRI hashes.
   - Unknown depth: probability by TSI (0.75 → 0.25).
 - **Season:** cooling from Aug 1 (Aug 15 below 36°N) through Jan 31, with the
   southern hemisphere shifted. A spot-log trend (±2°F over 14 days) overrides it.
-- **Turnover temperature:** 53°F at 43°N, ±0.5°F per degree of latitude, −1°F if
-  over 100 ft deep, +1°F if under 40 ft deep. Clamped 46–62°F; the user's value
-  overrides it. The "turnover likely" window is ±3°F (Geneva about 49–55°F, Delavan
-  about 50–56°F, which fits the user's "low to mid 50s").
+- **Turnover temperature:** 53°F at 43°N, ±0.5°F per degree of latitude, adjusted for
+  depth since draft5 (`TURNOVER_BY_DEPTH`: up to +6°F for shallow stratified lakes at
+  20 ft, down to −4°F at 100+ ft, the deep-lake drop full from 46°N and a quarter of it at
+  43°N), clamped 43–64°F; the user's value overrides it. The "turnover likely" window is
+  ±3°F (Geneva and Delavan still land in the user's "low to mid 50s").
 - **Phases:**
   - Cooling: stratified (more than 12°F above the turnover temperature), pre (3–12°F
     above), turnover (±3°F), post (below).
@@ -341,9 +361,12 @@ All three have SRI hashes.
 - **Multipliers:**
   - Turnover: TSI 35 → 0.85, 45 → 0.75, 55 → 0.65, 70 → 0.55; dystrophic 0.75.
   - Scaled by species `turnover.effect` (full, twoThirds, half, none; positive =
-    1.08; scatterThenBreakout = 0.85, then 1.15 after).
+    1.08; scatterThenBreakout = 0.85, then 1.15 after, fading out as the water cools
+    6–12°F below the turnover temperature (stripers; draft6)).
   - Pre-turnover 1.08 north of 40°N; post-turnover 0.95 just after, then 1.10
-    (1.03 below 43°F); spring turnover 0.95 (0.90 if TSI 50+).
+    (1.03 below 43°F; not for lake, brown and brook trout since draft6, whose boost is
+    the spawn at turnover); spring turnover 0.95 (0.90 if TSI 50+). Exact current values:
+    `docs/HOW_THE_RATING_WORKS.md` §2 and §5.
   - Blended by the probability that the lake stratifies.
 - **Thermocline:**
   - Entered value, else the steepest drop in a depth reading (≥ 2°F per 3 ft), else
@@ -361,8 +384,9 @@ All three have SRI hashes.
   season (season-specific phases win over `any`). Outside every band, the nearest
   band is used.
 - The phase marked `turnover` is used when the lake model says turnover.
-- The surface temperature comes from the typed value, else a spot-log reading within
-  2 days. Logged depth profiles are used for 10 days.
+- The surface temperature for a date comes from that day's own Trip Planner value, else
+  the setup bar's typed value, else a spot-log reading within 2 days. Logged depth
+  profiles are used for 10 days.
 
 ---
 
@@ -370,10 +394,11 @@ All three have SRI hashes.
 
 - **Profiles:** 30: General plus 29 species. Added 2026-10-03 (research in
   `reference_only/research/research-new-species.md`): White Bass, Sauger, Burbot (Eelpout,
-  `deepWater`), Bullheads (black/yellow/brown, Pan fish), and a new "Rough fish" group:
-  Common Carp, Buffalo (bigmouth/smallmouth), Freshwater Drum (Sheepshead). Forage tips
+  `deepWater`; moved from Game to Rough fish on 2026-10-07), Bullheads (black/yellow/brown,
+  Pan fish), and a new "Rough fish" group: Common Carp, Buffalo (bigmouth/smallmouth),
+  Freshwater Drum (Sheepshead). Gar are planned (research first; `PROJECT_STATE.md` §7). Forage tips
   (`forage`, species- and phase-level) for 18 predators keyed by cisco, gizzard_shad,
-  rainbow_smelt, alewife (shown once the app reads data/fish).
+  rainbow_smelt, alewife (shown from `data/fish/` since v1.7).
 - **Original 23:**
   - Largemouth, Smallmouth, Striped Bass, **Hybrid Striped Bass (new)**, Walleye,
     Yellow Perch, Northern Pike, Muskie
@@ -387,10 +412,12 @@ All three have SRI hashes.
     mood, thermocline band, big-fish notes and closed-season flags
   - optional `spawnMoonBonus` (bluegill, redear) and `releaseWarningF` (muskie 78,
     striper 77)
-- **Corrections applied from the research:**
+- **Corrections applied from the research (v1.4; many values changed again in the v1.13
+  calibration, see `PROJECT_STATE.md` §6; the current values are in `data/species.json`
+  and the CSV views in `docs/tables/`):**
   - walleye optimal 64–77
-  - perch lunar 0.2 (daytime feeders)
-  - pike lunar 0.3
+  - perch lunar 0.2 (daytime feeders) — raised to 0.6 in draft3 (the moon always matters)
+  - pike lunar 0.3 — raised to 0.8 in draft3; its new/full moon weights to 1.0 in draft6
   - flathead fullMoonWeight 0.2
   - bass pressure sensitivity 0.5
   - lake trout 46–54
@@ -450,7 +477,9 @@ All three have SRI hashes.
 - Imperial units only. Times in the location's time zone.
 - Minor periods weigh more than major by default; new moon more than full (species
   override this).
-- 1–10 score with 0–5 half stars (changed from 0–4 in v1.8: each point = half a star).
+- 1–10 score with 0–5 stars (changed from 0–4 in v1.8: each point = half a star); drawn
+  to the nearest quarter star since 2026-10-08 (counted in half stars for calibration).
+- Hard stops score 0 (no stars) since v1.13 (were 1).
 - Map: OpenStreetMap default, plus Esri Dark and Satellite (OSM won on detail; the
   app will be hosted).
 - Lake naming: LAGOS outline match first; Overpass/Nominatim only as a fallback;
@@ -481,15 +510,18 @@ All three have SRI hashes.
 - **Sub-basin names** (e.g. "Vermilion (East)"): not possible with LAGOS outlines.
   Needs Minnesota DNR hydrography sub-basin polygons (DOW xx-01/02) or Wisconsin
   equivalents.
-- **Browser caching during development:** reload hard after updating JS files.
+- **Browser caching during development:** reload hard after updating JS files. On the
+  deployed site `.htaccess` makes browsers check for new files on every load.
 - **Saved spots and logs** are per browser (localStorage). There's no sync until a
   backend and accounts exist.
 - **Thermocline month factor** is a smooth seasonal curve; it doesn't use the year's
   actual weather (a hot spring stratifies early), and southern reservoirs stratify
   earlier than the curve assumes.
-- **Hourly chart:** night-feeding species (walleye in summer, catfish) aren't boosted at
-  night beyond the full-moon effect; the phase "when" text says it instead. Could add a
-  per-phase day/night preference later.
+- ~~Hourly chart: night-feeding species aren't boosted at night~~ (fixed: night values
+  per species and phase since v1.9; night feeders' nights count in the timing since draft8).
+- **Pins off the lake data's outlines** are named online (Overpass and Nominatim); Overpass
+  is often overloaded, and the nearest-water name can be a creek. A pin within 300 m of a
+  lake in the data is named after the lake unless the creek is closer.
 - **The "pre-turnover" multiplier** uses latitude only; southern creek-arm partial
   turnover isn't modeled.
 
@@ -497,7 +529,11 @@ All three have SRI hashes.
 
 ## 9. Possible next steps
 
-1. **Fish species present per lake:** use the MGLP crosswalk (LAGOS id → WI WBIC,
+Status as of 2026-12-03: the current list is in `docs/PROJECT_STATE.md` §7; done items are
+struck through here.
+
+1. ~~**Fish species present per lake**~~ (done in v1.7 from MidFish, `data/fish/`; the
+   state-agency sources below are still options for newer surveys): use the MGLP crosswalk (LAGOS id → WI WBIC,
    MN DOW, MI ids) to attach state agency survey data (species present, catch
    rates, stocking) in the build. Research done 2026-10-03
    (`reference_only/research/research-state-fish-data.md`):
@@ -522,21 +558,23 @@ All three have SRI hashes.
    showing "Main Lake (Sub-basin)".
 5. **Spawn and seasonal alerts:** e.g. the bluegill full-moon window, a turnover
    watch from the spot log trend.
-6. **Wikidata enrichment:** alternate names ("Geneva Lake" vs "Lake Geneva") and
-   Wikipedia links.
+6. **Wikidata enrichment:** alternate names and Wikipedia links. (Hand-made aliases exist
+   since 2026-10-07: `data/lake_names.json`, e.g. "Geneva Lake" vs "Lake Geneva".)
 7. **AI lake intel** (optional): summarized fishing reports per named lake, cached.
    Needs a backend.
 8. **Hosting:** a backend for accounts and syncing spots/logs, and possibly an
    Esri key for production map use.
 9. **Measured-trend turnover confidence** score from the spot log.
 10. ~~Day/night preference per phase~~ (done in v1.9).
-11. **More tests:** Solunar (needs Astronomy Engine in Node), oxygen estimate, LAGOS tile
-    decoding.
+11. **More tests:** Solunar (needs Astronomy Engine in Node; the Trip Planner's moon test
+    uses a stand-in), oxygen estimate. (LAGOS tile decoding: done in v1.12.)
 
 ### Ideas backlog (from the user, 2026-10-03)
 Recorded so they don't get lost; not started unless noted.
 
-12. **Muskie data (must-have; the user fishes muskie).** The MidFish CPUE file has no
+12. ~~**Muskie data**~~ (done in v1.7: muskie presence, survey catch and sizes from the
+    MidFish hive, tiger muskie aliases merged; muskie-specific agency layers are still
+    options). The MidFish CPUE file has no
     muskie, so use the 280 MB MidFish hive (all species) for muskie presence, survey
     catch and sizes. Caveat: standard nets catch few muskie, so survey CPUE undersells
     muskie lakes. Add muskie-specific sources: MN DNR "Muskie Lakes" layer (Geospatial
@@ -565,10 +603,11 @@ Recorded so they don't get lost; not started unless noted.
     lower the weight of weather factors for far-out dates, e.g. days 1–3 reliable,
     4–7 fair, 8–15 rough (trend only); for past dates, note that it's archive data.
     Mark the rating "weather is a rough guess this far out".
-16. **Trip planner:** pick a date range (and spots/species), see each day's rating, best
-    hours and moon phase side by side, then save/share the plan. Uses the same models;
-    far-out days lean on moon and season, with the forecast-confidence note.
-17. **Tooltips / glossary:** explain terms where they appear (TSI, trophic states,
+16. ~~**Trip planner**~~ (done in v1.14: date range, each day's rating, best hours, moon
+    and weather, Saved Trips; days past the forecast are marked Outlook. Not built:
+    sharing a plan, comparing spots).
+17. **Tooltips / glossary** (partly: "?" buttons on the Lake tab, glossary on the About
+    page): explain terms where they appear (TSI, trophic states,
     thermocline, turnover, major/minor periods, zenith/nadir, CPUE, DO). Tap-friendly
     (an ⓘ button that toggles a short note) rather than hover-only `title` text.
 
@@ -666,7 +705,35 @@ Recorded so they don't get lost; not started unless noted.
       parallel worker threads with `--jobs` and a sun/moon cache, ~8x faster, same output),
       `tools/rating_fit.mjs` (re-rate from a dump, `--calibrate`)
   - **UI:** setup bar (location, mission date, species, water temp), rating hero with the bite
-    chart and reasons, tabs (Where to Look, Timing, Weather, Lake, My Log); location picker
-    dialog; Atkinson Hyperlegible Next font; your-weather override; About and References pages
-    (`data/references.json`); deploy script
+    chart and reasons, tabs (Where to Look, Timing → renamed Solunar, Weather, Lake, My Log);
+    location picker dialog (Done/Cancel, picks apply on Done); typed readings apply on leaving
+    the field; default lake Geneva Lake when there's no GPS; lake-name aliases
+    (`data/lake_names.json`); Atkinson Hyperlegible Next font; your-weather override; About
+    and References pages (`data/references.json`); deploy script
   - 71+ tests
+- **v1.13 calibration follow-ups (2026-10-07, after the release; `PROJECT_STATE.md` §6):**
+  draft6–draft11: pike moon weights; trout/striper turnover; night vs dawn/dusk (no double
+  counting; "Before dawn"/"After dusk" labels); night as prime time for night feeders;
+  majors 0.9 for muskie, walleye and catfish; catfish pressure and `ratingStretch`; burbot
+  moved to Rough fish; faster simulation (worker threads, sun/moon cache)
+- **v1.14 (2026-10-08):**
+  - **Trip Planner tab** (`js/trip.js`): month navigator with New/Full Moon windows, range
+    presets (Full Moon by default) and custom dates, day cards with rating, best hours,
+    moon and weather, Forecast/Outlook/Past tags, per-day Adjust (weather from an hour and
+    water temp), Saved Trips, "Plan a trip" buttons, "View Day"; `Weather.fetchRange`
+  - Mission date −/+ steppers; 3 reasons shown before "Show all"
+- **v1.14 fixes (2026-10-08 to 2026-10-14):**
+  - planner days rated by the main page's own `rateDay()` (a copied rating had drifted);
+    planner syncs only while its tab is open (was 11 weather requests per location change);
+    best-bite times, weather line, local moon dates, quieter Outlook rows; a day's own water
+    temp wins on that day on both pages
+  - stars drawn to the nearest quarter, cut by area
+  - place names: Overpass and Nominatim asked at once (off-lake names ~2 s, was 5–6 s),
+    lookups kept after Done, never stuck on "Looking up…"
+  - `.htaccess` caching rules (phones mixed old and new scripts after an upload) and `?v=2`
+    on scripts; data credits moved to the References page; entries kept across
+    About/References visits
+  - brighter theme for older users; setup bar fits phones and tablets (four columns only from
+    1000 px)
+  - `tools/weather_backfill_run.ps1`: the keep-awake constant fixed for PowerShell 5.1
+  - 79 tests

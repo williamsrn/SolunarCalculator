@@ -25,7 +25,7 @@ Every candidate time of the day gets a score from 1 to 10:
 - dawn (sunrise)
 - dusk (sunset)
 
-The best of them is the **day rating**. Stars = score ÷ 2, in half stars.
+The best of them is the **day rating**. Stars = score ÷ 2. The page draws them to the nearest quarter star; the star bands below (and the calibration targets) count half stars.
 
 ```
 score = rating curve( timing score × conditions )      0 if a hard stop applies
@@ -116,6 +116,10 @@ points:
   and species the bands above come up about as often as the targets.
 - **Re-fitting:** after changes to the rating, run `node tools/rating_fit.mjs <run> --calibrate`
   on a new simulation dump.
+- **Stretch for weakly weather-driven species** (`ratingStretch` in `data/species.json`, default
+  1): before the curve, raw values above 7 (a "good" day) are spread out, raw' = 7 + (raw − 7) ×
+  stretch; lower days are unchanged. Channel catfish use 1.06, so their best days can still rate
+  near 10 though little of the modeled weather moves them.
 
 ---
 

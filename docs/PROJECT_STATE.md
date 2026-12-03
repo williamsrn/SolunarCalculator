@@ -1,8 +1,8 @@
 # Project state and handoff (read this first)
 
 Snapshot for picking the work back up in a new chat or after a compaction. Updated
-2026-10-08 at **v1.14**. The detailed running record is `docs/PROJECT_NOTES.md`; the rating
-is explained for people in `docs/HOW_THE_RATING_WORKS.md`.
+2026-12-03 at **v1.14** (last code change 2026-10-14). The detailed running record is
+`docs/PROJECT_NOTES.md`; the rating is explained for people in `docs/HOW_THE_RATING_WORKS.md`.
 
 ## 1. What this is
 
@@ -12,8 +12,9 @@ seasonal patterns of the target species.
 
 - **Run locally:** `python -m http.server 8765` in the repo root, then open
   http://localhost:8765. Opening `index.html` from disk breaks the data loads.
-- **Hosting:** it is meant to be hosted on a web server.
-- **Tests:** `npm test` (Node built-in runner, 48 tests; nothing to install).
+- **Hosting:** a static web host (Apache/LiteSpeed); deployed with `tools/deploy.ps1` over SSH,
+  which also sends `.htaccess` (caching rules, §3).
+- **Tests:** `npm test` (Node built-in runner, 79 tests in 11 files; nothing to install).
 - **Data builds:** need Python 3 and the downloads in `reference_only/` (git-ignored).
   `tools/build_fish.py` also needs DuckDB (`pip install duckdb`).
 
@@ -25,9 +26,11 @@ seasonal patterns of the target species.
   questions before acting when asked to.
 - **Units and look:**
   - Imperial units throughout.
-  - Dark "tactical" theme with muted green `#6dc993` and amber accents.
-  - The user finds the Orbitron font hard to read at small sizes. A fix was mocked up
-    (§6.3), not applied.
+  - Dark "tactical" theme with green `#80e0a7` and amber `#ff9a3d` accents. Brightened a step
+    on 2026-10-14 for older users (feedback: "a little brighter might help"); the old values
+    are noted at the top of `style.css`. Colors are CSS variables in `:root`.
+  - The user found Orbitron hard to read at small sizes: since v1.13 it is used only for the
+    logo, card titles and the big score; everything else is Atkinson Hyperlegible Next.
 - **Experience:** the user is an experienced Midwest angler and muskie fisherman. Their
   on-the-water knowledge has corrected the models several times (turnover temperatures,
   muskie night bite, tiger muskie, Geneva's big walleye), so ask.
@@ -41,14 +44,16 @@ seasonal patterns of the target species.
 - **Docs:** keep this file, `docs/PROJECT_NOTES.md` and `docs/HOW_THE_RATING_WORKS.md`
   current; the user compacts chats often.
 
-## 3. What the app does now (v1.13)
+## 3. What the app does now (v1.14)
 
-- **Layout (v1.13, in progress):**
+- **Layout:**
   - **Setup bar** at the top: location (a button showing the place; "Change location" opens
     the picker; the coordinates and their source under it, e.g. "42.5650, -88.5050 · GPS"),
-    **Mission date**, species (every visit starts on "Pick a species…", not remembered, the
-    user's call; the rating uses General until one is picked; the old saved choice
-    `solunar.species` is removed) and **surface water temperature**.
+    **Mission date** (with −/+ day steppers), species (every visit starts on "Pick a
+    species…", not remembered, the user's call; the rating uses General until one is picked;
+    the old saved choice `solunar.species` is removed) and **surface water temperature**.
+    Four columns from 1000 px wide (lined up with the hero and tabs below); below that two
+    columns that can shrink; under 480 px the date gets its own row.
   - **No GPS on the first load** (blocked, no fix or no GPS in the browser): the page shows
     the default lake, **Geneva Lake, WI** (42.565, -88.505, LAGOS 4394), with a quiet gray
     notice at the top of the setup bar ("ⓘ GPS blocked: showing Geneva Lake" / "To use GPS,
@@ -138,7 +143,9 @@ seasonal patterns of the target species.
     with no lake match, within 0.25 mi.
 - **Mission:** date, plus 30 species profiles (game, pan and rough fish).
 - **Solunar Activity:**
-  - Day rating 1–10, 5 half stars, best period, reasons.
+  - Day rating 1–10, 5 stars (score ÷ 2) drawn to the nearest quarter star, each cut where
+    that share of its area is lit; the calibration targets still count half stars
+    (`Scoring.starsFor`). Best period, reasons.
   - Major and minor periods with sunrise/sunset alignment.
   - Hour-by-hour bite chart.
   - Sun: sunrise, sunset, solar noon and its height, day length, civil/nautical/
@@ -165,7 +172,7 @@ seasonal patterns of the target species.
   - the conditions total is capped at ×0.4–1.6
   - hard stops for lethal water or very low oxygen
 
-## 4. Recent work (v1.5 → v1.13)
+## 4. Recent work (v1.5 → v1.14)
 
 | Version | What |
 |---|---|
@@ -178,7 +185,8 @@ seasonal patterns of the target species.
 | v1.11 | Night rule only in full darkness (sun below −6°; fixes dawn periods counted as night); saved-spot "same lake" prompt; plan docs; this file |
 | v1.12 | All-lakes build: `build_lakes.py --include named10` adds every named lake ≥ 10 acres (23,533 → 62,729 lakes; tiles 15.5 → 24.6 MB); lake tile tests (47). Staged after it: all 7,825 fish-survey lakes included (63,459 lakes, 24.7 MB); calmer "max depth isn't on record" note; sample-count wording; 48 tests |
 | v1.13 | **Rating rework and calibration** (draft1–draft5, §6): timing = sunrise/sunset + periods (minors ahead) + moon phase; tempered boosts; fitted rating curve (`CURVE_KNOTS`); research-based phase activity, wind, moon and muskie fall values; spawn date gates; turnover by depth; cool refuge; hard stops = 0 stars. **New layout** (setup bar with water temp, rating hero, tabs), readable font, location picker dialog, **your weather** override, **About** and **References** pages, deploy script; simulation and fit tools (`tools/rating_sim.mjs`, `tools/rating_fit.mjs`); 71+ tests |
-| v1.14 | **Trip Planner tab** (tab 6, `js/trip.js`): multi-day scouting across any month and year; month navigator with New & Full Moon milestone cards (±2d peak windows); presets synced to Mission Date; 2-tier responsive card layout; `Weather.fetchRange` (batched forecast & archive); shared `Trip.evaluateDay`; per-day water temp & weather overrides; "Plan a trip" shortcuts in Hero and Picker; 77 tests |
+| v1.14 | **Trip Planner tab** (tab 6, `js/trip.js`): multi-day scouting across any month and year; month navigator with New & Full Moon milestone cards (±2d peak windows); presets synced to Mission Date; 2-tier responsive card layout; Saved Trips; `Weather.fetchRange` (batched forecast & archive); per-day water temp & weather overrides; "Plan a trip" shortcuts in Hero and Picker. Mission date −/+ steppers; 3 reasons shown |
+| v1.14 fixes (2026-10-08 to 10-14) | Planner days rated by the main page's own `rateDay()` (a copied rating had drifted); planner only syncs while its tab is open (was 11 weather requests per location change); best-bite times, weather line, local moon dates, outlook rows, Adjust water/"From" hour; **quarter-fill stars**; place names asked of Overpass and Nominatim at once, never stuck on "Looking up…"; **`.htaccess` caching rules** (phones mixed old and new scripts after an upload) and `?v=2` on scripts; footer credits moved to the References page; entries kept across About/References visits; **brighter theme**; setup bar fits phones and tablets; `tools/weather_backfill_run.ps1` fix (a hex constant read as negative in PowerShell 5.1); 79 tests |
 
 ## 5. Key findings worth remembering
 
@@ -365,15 +373,10 @@ simulation over many lakes. Everything: `docs/plans/RATING_CALIBRATION_SIM.md`; 
      Later the user plans to request creel data from state DNRs.
   4. ~~Update `docs/HOW_THE_RATING_WORKS.md` and release v1.13~~ **Done 2026-10-07** (the
      explainer is current, with a worked example; About page checked).
-  5. **Trip planner: handed to the UI session** (`docs/plans/TRIP_PLANNER.md`, design agreed with
-     the user): a sixth tab, "Trip Planner", using the setup
-     bar's lake and species; a start and end date (up to about a month); one row per day with
-     rating and stars, best time and best hours, moon phase and a one-line weather summary; rows
-     marked Forecast (≤ ~15 days), Outlook (moon, sun and season only, styled differently) or
-     Past (archive); "Adjust" on each row opens the same weather override plus that day's water
-     temperature (outlook days use the setup bar's temperature unless changed); tapping a day sets
-     the main date. Buttons "Plan a trip" by the rating's best time and by "Save spot" go straight
-     to the tab (no dialog). Not now: comparing lakes, saving/sharing plans.
+  5. ~~**Trip planner**~~ **Done (v1.14, 2026-10-08; details in §3):** built to the design in
+     `docs/plans/TRIP_PLANNER.md`, plus Saved Trips (`solunar.trips.v1`) and a default range of
+     the Full Moon window (the user's call: trips are usually planned around it). Not built:
+     comparing lakes, sharing plans.
   6. ~~**UI fixes the user asked for (2026-10-07)**~~ **Done (2026-10-07,
      `docs/plans/UI_FIXES.md`):** the location picker is a dialog (full screen on phones) with
      Done / Cancel, picks apply only on Done, the water temp is kept on the same lake and
@@ -482,17 +485,18 @@ simulation over many lakes. Everything: `docs/plans/RATING_CALIBRATION_SIM.md`; 
 
 | What | Where |
 |---|---|
-| App code | `index.html`, `about.html`, `references.html`, `style.css`, `js/*.js` (`app.js` wiring; `scoring.js` rating; `solunar.js`, `weather.js` (incl. your weather), `watertemp.js` (estimate), `lake.js`, `lakedb.js`, `fishdb.js`, `turnover.js`, `species.js`, `spots.js`, `bitechart.js`, `map.js`, `geocode.js`, `timezone.js`, `references.js`) |
-| References data | `data/references.json`, built by `tools/build_references.py` from `reference_only/research/source-inventory/sources.csv`; rerun after new research |
+| App code | `index.html`, `about.html`, `references.html`, `style.css`, `js/*.js` (`app.js` wiring and the shared day rating `rateDay()`; `scoring.js` rating; `trip.js` Trip Planner; `solunar.js`, `weather.js` (incl. your weather and `fetchRange`), `watertemp.js` (estimate), `lake.js`, `lakedb.js`, `fishdb.js`, `turnover.js`, `species.js`, `spots.js`, `bitechart.js`, `map.js`, `geocode.js` (place search and names, lake-name aliases), `timezone.js`, `references.js`) |
+| Server config | `.htaccess` (caching rules; deployed by `tools/deploy.ps1`) |
 | Species settings | `data/species.json` (guide `data/README.md`); spreadsheets in `docs/tables/` |
+| Lake name aliases | `data/lake_names.json` (by LAGOS id: shown name, other names for search, state, a point, a note); edit by hand |
 | Lake tiles | `data/lakes/` (built by `tools/build_lakes.py` from LAGOS-US; `--include` picks the lakes, default `named10`) |
 | Fish survey tiles | `data/fish/` (built by `tools/build_fish.py` + `tools/fish_species_map.json` from MidFish) |
-| Tools | `tools/build_lakes.py`, `tools/build_fish.py`, `tools/export_tables.py`, `tools/species_json.py`, `tools/read_filegdb.py`, `tools/build_references.py`, `tools/rating_sim.mjs` + `tools/rating_fit.mjs` (calibration; lake lists `tools/rating_sim_lakes*.json`), `tools/weather_backfill.mjs` (slow archive download 2000-2025), `tools/deploy.ps1` (SSH deploy; config `tools/deploy.config.ps1` is git-ignored) |
+| Tools | `tools/build_lakes.py`, `tools/build_fish.py`, `tools/export_tables.py`, `tools/species_json.py`, `tools/read_filegdb.py`, `tools/build_references.py`, `tools/rating_sim.mjs` + `tools/rating_fit.mjs` (calibration; lake lists `tools/rating_sim_lakes*.json`), `tools/weather_backfill.mjs` (slow archive download 2000-2025) + `tools/weather_backfill_run.ps1` (runs it from the SolunarWeatherBackfill scheduled task and keeps Windows awake meanwhile), `tools/deploy.ps1` (SSH deploy; config `tools/deploy.config.ps1` is git-ignored) |
 | Calibration | `docs/calibration/*.md` (one report per run), `build/sim/runs/<label>/` (this machine only; never delete `build/sim/wx_*.json`), `build/sim/RUNS.md` |
-| References page data | `tools/build_references.py` → `data/references.json`; rerun after new research (run `inventory.py` in `reference_only/research/source-inventory/` first) |
+| References page data | `data/references.json`, built by `tools/build_references.py` from `reference_only/research/source-inventory/sources.csv`; rerun after new research (run `inventory.py` in `reference_only/research/source-inventory/` first) |
 | Tests | `tests/*.test.mjs`, `tests/load.mjs` (`npm test`) |
 | Explainer | `docs/HOW_THE_RATING_WORKS.md` |
 | Running record | `docs/PROJECT_NOTES.md` |
-| Plans | `docs/plans/WEATHER_STORY_PLAN.md`, `docs/plans/ALL_LAKES_BUILD.md` (done), `docs/plans/RATING_CALIBRATION_SIM.md`, `docs/plans/RESEARCH_METHODS.md` (how research chats work and record what they used), `docs/plans/RESEARCH_*.md` (briefs, done), `docs/plans/REFERENCES_BUILD.md` (done), `docs/plans/WEATHER_BACKFILL.md`, `docs/plans/UI_FIXES.md`, `docs/plans/TRIP_PLANNER.md` |
+| Plans | `docs/plans/WEATHER_STORY_PLAN.md`, `docs/plans/ALL_LAKES_BUILD.md` (done), `docs/plans/RATING_CALIBRATION_SIM.md`, `docs/plans/RESEARCH_METHODS.md` (how research chats work and record what they used), `docs/plans/RESEARCH_*.md` (briefs, done), `docs/plans/REFERENCES_BUILD.md` (done), `docs/plans/WEATHER_BACKFILL.md`, `docs/plans/RAIN_INFLOW.md`, `docs/plans/UI_FIXES.md` (done), `docs/plans/TRIP_PLANNER.md` (done) |
 | Downloads | `reference_only/` (git-ignored): LAGOS-US modules (DEPTH edi.1043.1, LOCUS edi.854.1 and the full package, LIMNO edi.1439.5, RESERVOIR edi.1016.2), MGLP crosswalks (`.gdb` + CSV), MidFish (`midfish/`) |
 | Research | `reference_only/research/`: `research-{bass,catfish,panfish,percids-esocids,trout,turnover}.md` (seasonal patterns), `research-new-species.md`, `research-state-fish-data.md` (state agency data and terms), `research-night-feeding.md` + `research-night-angler-pass.md` (night values), `research-weather-fronts.md` (step 4), `research-moon.md` + `research-moon-followup-{A,B}.md` (moon effects by species, with tournament, TrophyCatch, Escanaba, Oneida and Michigan reanalyses; data and scripts in `moon-*` folders), `research-muskie-prespawn.md` (pre-spawn behaviour and spring season rules for 37 states and provinces; parts and `muskie-seasons.json` in `muskie-prespawn-parts/`), `source-inventory/` (`RESOURCE_COUNTS.md` marketing counts, `inventory.py`, `sources.csv`), `midfish-exploration.txt` |
