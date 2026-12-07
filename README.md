@@ -2,7 +2,7 @@
 
 A static web application (HTML, CSS, and plain JavaScript — no build step, no runtime dependencies) for fishing trip planning. It combines astronomical solunar and twilight timing, hourly weather forecasts and archives, limnological lake data, historical agency fish surveys, and 30 species profiles into a calibrated 1–10 day rating, hourly bite chart, and multi-day Trip Planner.
 
-**Live app:** https://microtecllc.com/SolunarCalculator/index.html
+**Live app:** https://williamsrn.github.io/SolunarCalculator/
 
 ---
 
