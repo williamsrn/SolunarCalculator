@@ -2,7 +2,7 @@
 
 This page explains, in plain terms, how Solunar Tactical turns the moon, sun, weather, water
 and the target species into the day rating, the "Bite by hour" chart and the "Where to Look"
-advice. It is current for **v1.13** (2026-10-07). Every number comes from the code, and the
+advice. It is current for **v1.14** (2026-10-14). Every number comes from the code, and the
 file that holds it is named so you can find and change it.
 
 - **Species settings** (editable, no code): `data/species.json`, with the field guide in
